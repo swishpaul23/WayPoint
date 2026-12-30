@@ -7,7 +7,7 @@ import { STATUS } from '../components/status'
 import { useCourse } from '../components/useCourse'
 import { CATALOG, creditsOf, findCourse } from '../data/catalog'
 import { ADVISOR, DEGREE_CREDITS, GRAD_GPA, PROGRAMS } from '../data/sample'
-import { leavesOf, stillToChoose, type AuditArea, type AuditCourse } from '../engine/audit'
+import { leavesOf, stillToChoose, unfinished, type AuditArea, type AuditCourse } from '../engine/audit'
 import { gpa, gradeNeeded, levelOf, POINTS } from '../engine/grades'
 import { blockedBy } from '../engine/rules'
 import { termName } from '../engine/terms'
@@ -69,12 +69,12 @@ function Area({ program, area }: { program: string; area: AuditArea }) {
   const askAdvisor = useAskAdvisor()
   const left = stillToChoose(area, creditsOf)
   return (
-    <details className="area" open={area.done < area.need}>
-      <summary><span className="chev"><Icon name="chevron" /></span><span className="grow">{area.name}</span><span className="area-bar"><i style={{ width: `${area.need ? (area.done / area.need) * 100 : 0}%` }} /></span><span className="small num">{area.done}/{area.need}</span></summary>
+    <details className="area" open={area.status !== 'met'}>
+      <summary><span className="chev"><Icon name="chevron" /></span><span className="grow">{area.name}{unfinished(area) && <span className="muted small"> Credits done, but not every rule is met</span>}</span><span className="area-bar"><i style={{ width: `${area.need ? (area.done / area.need) * 100 : 0}%` }} /></span><span className="small num">{area.done}/{area.need}</span></summary>
       {area.courses.map((c) => <Course key={c.code} program={program} area={area} c={c} />)}
       {left > 0 && <div className="area-row"><span className="dot none" /><span className="grow">{left} credits still to choose</span><Link className="link" to="/app/courses">Find a course</Link></div>}
       {area.reasons.map((r) => (
-        <div className="area-row" key={r.text}><span className="dot now" /><span className="grow">{r.text}</span><button type="button" className="link" onClick={() => askAdvisor(`Hi ${ADVISOR.short}, I have a question about ${area.name.toLowerCase()}. The app can’t check this rule: ${r.text}.`)}>Ask an advisor</button></div>
+        <div className="area-row" key={r.text}><span className={`dot ${STATUS[r.status].tone}`} /><span className="grow">{r.text}</span>{r.status === 'needs_advisor' && <button type="button" className="link" onClick={() => askAdvisor(`Hi ${ADVISOR.short}, I have a question about ${area.name.toLowerCase()}. The app can’t check this rule: ${r.text}.`)}>Ask an advisor</button>}</div>
       ))}
     </details>
   )

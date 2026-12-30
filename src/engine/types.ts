@@ -5,15 +5,29 @@ export type Filter = {
   level_max?: number
   courses?: string[]
   exclude?: string[]
+  exclude_subjects?: string[]
+  /** WQB labels. Matches a course that carries any of them. */
+  designations?: string[]
 }
 
 export type Rule =
   | { type: 'all' | 'any'; of: Rule[] }
   | { type: 'n_of'; n: number; of: Rule[] }
   | { type: 'course'; course: string; min_grade?: Grade; concurrent?: boolean }
-  | { type: 'courses_from'; min_courses?: number; min_units?: number; filter: Filter; min_grade?: Grade }
-  | { type: 'units'; min: number; filter?: Filter }
+  | { type: 'courses_from'; min_courses?: number; min_units?: number; filter: Filter; min_grade?: Grade
+      /** Courses from at least this many of the groups. One course stands for one group. */
+      min_groups?: number; groups?: Filter[]
+      /** "No more than one of these counts." */
+      limits?: { filter: Filter; max_courses?: number; max_units?: number }[] }
+  /** `max` closes a course to students with more units than that. */
+  | { type: 'units'; min?: number; max?: number; filter?: Filter }
   | { type: 'gpa'; min: number; filter?: Filter }
+  /** `program_units` is what the program asks for in total, so a new student isn't told this is done. */
+  | { type: 'residency'; min_fraction: number; program_units: number; filter?: Filter }
+  /** Open only to students in one of these programs. `name` is how to say it. */
+  | { type: 'program'; programs: string[]; name: string }
+  /** Advice. Never passes or blocks anything. */
+  | { type: 'note'; text: string }
   | { type: 'manual'; reason: string }
 
 export type Grade = 'A+' | 'A' | 'A-' | 'B+' | 'B' | 'B-' | 'C+' | 'C' | 'C-' | 'D' | 'F'
@@ -34,6 +48,10 @@ export type Attempt = {
   term: TermId | null
   state: 'completed' | 'enrolled' | 'draft'
   grade?: Grade | Mark
+  /** WQB labels from the term it was taken. */
+  designations?: string[]
+  /** Missing means we don't know. */
+  atSfu?: boolean
 }
 
 export type Course = {

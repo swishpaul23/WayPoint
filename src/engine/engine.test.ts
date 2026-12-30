@@ -40,7 +40,7 @@ describe('course rules', () => {
     expect(evaluate({ type: 'n_of', n: 2, of: [need('X 100'), need('X 200'), need('X 300')] }, { attempts }).status).toBe('in_progress')
   })
   it('never passes a rule type it does not know', () => {
-    expect(evaluate({ type: 'residency' } as unknown as Rule, { attempts: [] }).status).toBe('needs_advisor')
+    expect(evaluate({ type: 'something_new' } as unknown as Rule, { attempts: [] }).status).toBe('needs_advisor')
   })
   it('does not let failed or unfinished courses fill a unit rule', () => {
     const rule: Rule = { type: 'units', min: 6 }

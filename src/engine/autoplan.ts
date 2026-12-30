@@ -1,4 +1,4 @@
-import { audit, leavesOf, type AuditArea, type Program } from './audit'
+import { auditAll, leavesOf, type AuditArea, type Program } from './audit'
 import { failed, levelOf } from './grades'
 import { attemptsOf, COOP_MAX_CREDITS, coursesIn, evaluate, statusOf, type Context } from './rules'
 import { termRange } from './terms'
@@ -103,6 +103,7 @@ function workLeft({ programs, find, ctx, overrides, start, end, degreeCredits }:
 
 function openSlots(programs: Program[], ctx: Context, overrides: Record<string, string>, degreeCredits: number): Slot[] {
   const retaking = (code: string) => ctx.attempts.some((a) => a.code === code && a.state !== 'completed')
+  const audited = auditAll(programs, ctx, overrides)
   const open = programs.flatMap((program, i) => {
     const rest = leavesOf(program.areas).find((l) => l.takesRest)?.id
     const read = (a: AuditArea, parent = ''): { area: string; credits: number; rest: boolean }[] => {
@@ -110,7 +111,7 @@ function openSlots(programs: Program[], ctx: Context, overrides: Record<string, 
       const have = credits(a.courses.filter((c) => c.status !== 'low_grade' || retaking(c.code)))
       return [{ area: `${i ? `${program.name}: ` : ''}${parent}${a.name}`, credits: Math.max(0, a.need - have), rest: !i && a.id === rest }]
     }
-    return audit(program, ctx, overrides).areas.flatMap((a) => read(a))
+    return audited[i]!.areas.flatMap((a) => read(a))
   })
 
   const kept = new Map(ctx.attempts.filter((a) => !a.grade || !failed(a.grade)).map((a) => [a.code, a.credits]))
