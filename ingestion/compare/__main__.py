@@ -1,6 +1,7 @@
-"""python -m compare ~/Downloads/transcript.pdf
+"""python -m compare transcript.pdf progress-report.pdf
 
 Checks your own transcript against the program rules, to compare with SFU's Academic Progress Report.
+The report is optional, and only read for which courses your test and transfer credit stands for.
 Everything stays in out/compare on this computer. SFU's public course list is asked for each course's labels.
 Prints counts only: no names, courses or grades.
 """
@@ -19,6 +20,7 @@ from transcript.parse import parse
 from transcript.redact import redact
 
 from .labels import add_labels
+from .progress import elsewhere
 
 INGESTION = Path(__file__).parents[1]
 RULES = "2027-spring"
@@ -29,6 +31,7 @@ def main() -> int:
     known = sorted(f.stem for f in (INGESTION / "programs" / "drafts" / RULES).glob("*.json"))
     args = argparse.ArgumentParser(prog="compare", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     args.add_argument("transcript", type=Path, help="your unofficial transcript PDF from goSFU")
+    args.add_argument("report", type=Path, nargs="?", help="your Academic Progress Report PDF")
     args.add_argument("--programs", nargs="+", choices=known, default=DEFAULT, metavar="PROGRAM", help="any of: " + ", ".join(known))
     options = args.parse_args()
 
@@ -37,25 +40,30 @@ def main() -> int:
     if not pages:
         print("Run python -m pages 2027/spring first.", file=sys.stderr)
         return 1
+    reading = "transcript"
     try:
         record = parse(redact(options.transcript.expanduser().read_bytes()))
+        reading = "Progress Report"
+        transferred = elsewhere(options.report.expanduser().read_bytes()) if options.report else []
     except OSError:
         print("That file couldn't be opened. Check the name, and drag the file into the Terminal to paste its full path.", file=sys.stderr)
         return 1
     except TranscriptError as error:
-        hint = " This needs the unofficial transcript, not the Academic Progress Report." if error.code == "not_recognized" else ""
-        print(f"Could not read this transcript: {error.code}.{hint}", file=sys.stderr)
+        hint = " Give the unofficial transcript first, then the Academic Progress Report." if error.code == "not_recognized" else ""
+        print(f"Could not read this {reading}: {error.code}.{hint}", file=sys.stderr)
         return 1
 
     folder = out / "compare"
     folder.mkdir(parents=True, exist_ok=True)
+    if options.report:
+        print(f"Found {len(transferred)} test and transfer courses in your Progress Report.")
     print(f"Read {len(record['attempts'])} courses. Looking up their labels, which takes about a second each the first time.")
     cache = folder / "labels.json"
     labels = json.loads(cache.read_text()) if cache.exists() else {}
     unsure = add_labels(Api(), record["attempts"], labels)
     write_private(cache, json.dumps(labels).encode())
     write_private(folder / "record.json", json.dumps({
-        "transcript": record, "unlabelled": unsure, "programs": options.programs, "rules": RULES, "no_credit": _no_credit(pages),
+        "transcript": record, "transferred": transferred, "unlabelled": unsure, "programs": options.programs, "rules": RULES, "no_credit": _no_credit(pages),
         "no_degree_units": [c for p in pages for c in p["no_degree_units"]]}).encode())
 
     try:

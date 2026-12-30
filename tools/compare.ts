@@ -1,13 +1,16 @@
 import { fromTranscript, type Transcript } from '../src/account/transcript'
 import { auditAll, type AuditArea } from '../src/engine/audit'
 import type { NoCredit } from '../src/engine/credit'
+import { ALL_GRADES } from '../src/engine/grades'
 import { toPrograms, type StoredProgram } from '../src/engine/requirements'
 import { termName } from '../src/engine/terms'
-import type { Status, TermId } from '../src/engine/types'
+import type { Attempt, Status, TermId } from '../src/engine/types'
 
 /** What `python -m compare` saves. */
 export type Input = {
   transcript: Omit<Transcript, 'attempts'> & { attempts: (Transcript['attempts'][number] & { designations: string[] })[] }
+  /** Test and transfer courses, from the Progress Report. */
+  transferred: { code: string; title: string; units: number; designations: string[]; term: TermId; grade: string }[]
   unlabelled: string[]
   programs: string[]
   no_credit: Record<string, NoCredit[]>
@@ -22,9 +25,17 @@ export function compare(input: Input, stored: Record<string, StoredProgram>): Re
   const read = fromTranscript(t, termOn(t))
   const labels = new Map(t.attempts.map((a) => [`${a.code}|${a.term}`, a.designations]))
   // The transcript lists only courses taken at SFU. Transfer credit is a single total.
-  const attempts = read.attempts.map((a) => ({ ...a, atSfu: true, designations: labels.get(`${a.code}|${a.term}`) ?? [] }))
+  const taken = read.attempts.map((a): Attempt => ({ ...a, atSfu: true, designations: labels.get(`${a.code}|${a.term}`) ?? [] }))
+  const moved = input.transferred.map((c): Attempt => ({
+    code: c.code, title: c.title, credits: c.units, term: c.term, state: 'completed', atSfu: false, designations: c.designations,
+    // An unfamiliar mark still means SFU gave credit.
+    grade: ALL_GRADES.find((g) => g === c.grade) ?? 'CR',
+  }))
+  const attempts = [...taken, ...moved]
+  const named = moved.reduce((n, a) => n + a.credits, 0)
+  const unnamed = Math.max(0, read.transferCredits - named)
   const audited = auditAll(input.programs.flatMap((c) => toPrograms(stored[c]!)), {
-    attempts, programs: input.programs, admitted: { sfu: read.admitted }, transferCredits: read.transferCredits,
+    attempts, programs: input.programs, admitted: { sfu: read.admitted }, transferCredits: unnamed,
     noCredit: input.no_credit, noDegreeUnits: input.no_degree_units,
   })
   const leaves = (a: AuditArea): AuditArea[] => (a.children.length ? a.children.flatMap(leaves) : [a])
@@ -38,7 +49,8 @@ export function compare(input: Input, stored: Record<string, StoredProgram>): Re
     })),
     checks: [
       ...read.checks,
-      ...(read.transferCredits ? [`${read.transferCredits} transfer or test units count toward your totals only. The transcript doesn’t say which courses they stand for, so a course you transferred shows as missing here.`] : []),
+      ...(unnamed ? [`${unnamed} transfer or test units count toward your totals only, because we don’t know which courses they stand for. Those courses show as missing here.`] : []),
+      ...(named > read.transferCredits ? [`Your Progress Report lists ${named} test and transfer units, but your transcript shows ${read.transferCredits}. Check that both are from the same day.`] : []),
       ...(input.unlabelled.length ? [`SFU’s course list doesn’t give labels for ${[...new Set(input.unlabelled)].join(', ')}. They count here without any writing, quantitative or breadth label.`] : []),
     ],
   }
@@ -77,8 +89,11 @@ ${report.programs.map((p) => `<h2>${esc(p.name)}</h2>${p.rows.map(row).join('')}
 </main><footer><div><button type="button">Copy the result</button><span role="status">Nothing picked yet</span><textarea readonly hidden aria-label="Result to copy"></textarea></div></footer>
 <script>${SUMMARY}
 const all=[...document.querySelectorAll('fieldset')],status=document.querySelector('[role=status]'),box=document.querySelector('textarea');
+const KEY='compare-picks',load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return {}}};
 const picks=()=>all.map(f=>({id:f.dataset.id,ours:f.dataset.ours,sfu:f.querySelector('input:checked')?.value}));
-document.addEventListener('change',()=>{status.textContent=picks().filter(p=>p.sfu).length+' of '+all.length+' picked'});
+const count=()=>{const n=picks().filter(p=>p.sfu).length;status.textContent=n?n+' of '+all.length+' picked':'Nothing picked yet'};
+const kept=load();all.forEach(f=>{const i=[...f.querySelectorAll('input')].find(i=>i.value===kept[f.dataset.id]);if(i)i.checked=true});count();
+document.addEventListener('change',()=>{count();try{localStorage.setItem(KEY,JSON.stringify(Object.fromEntries(picks().filter(p=>p.sfu).map(p=>[p.id,p.sfu]))))}catch{}});
 document.querySelector('button').addEventListener('click',async()=>{box.value=summary(picks());try{await navigator.clipboard.writeText(box.value);status.textContent='Copied. Paste it in the chat'}catch{box.hidden=false;box.select();status.textContent='Copy the text below'}});
 </script></body></html>`
 }

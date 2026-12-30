@@ -10,6 +10,7 @@ import pytest
 import fake_transcript as fake
 from compare import __main__ as command
 from compare.labels import add_labels
+from compare.progress import elsewhere
 
 
 class Sfu:
@@ -94,3 +95,44 @@ def test_out_is_never_committed():
     root = Path(__file__).parents[2]
     done = subprocess.run(["git", "check-ignore", "ingestion/out/compare/report.html"], cwd=root, capture_output=True)
     assert done.returncode == 0
+
+
+def progress_report():
+    """Made up, with the same columns as SFU's."""
+    import pymupdf
+    doc = pymupdf.open()
+    rows = [("CHEM", "121", "General Chem/Lab I", "4.00", "Q/B-Sci", "2023 FA", "TR", "Test Credit"),
+            ("BISC", "1XX", "Biological Sciences 100 div", "3.00", "", "2023 FA", "A", "Transferred"),
+            ("BISC", "1XX", "Biological Sciences 100 div", "3.00", "", "2023 FA", "A", "Transferred"),
+            ("ARCH", "131", "Human Origins", "3.00", "B-Soc/Sci", "2024 SP", "B", "Taken")]
+    for table in (rows, rows[:2]):
+        page = doc.new_page()
+        page.insert_text((60, 40), f"Student ID: {fake.NUMBER}")
+        page.insert_text((60, 60), fake.NAME)
+        columns = (60, 85, 150, 330, 370, 420, 470, 510)
+        for x, word in zip((60, 150, 330, 370, 420, 470, 510), ("Course", "Course Title", "Units", "WQB", "Term", "Grade", "Status")):
+            page.insert_text((x, 100), word, fontsize=8)
+        for i, row in enumerate(table):
+            for x, word in zip(columns, row):
+                page.insert_text((x, 114 + 14 * i), word, fontsize=8)
+    return doc.tobytes()
+
+
+def test_reads_test_and_transfer_courses_once_and_nothing_else():
+    found = elsewhere(progress_report())
+    assert found[0] == {"code": "CHEM 121", "title": "General Chem/Lab I", "units": 4.0, "designations": ["B-Sci", "Q"], "term": "2023-7", "grade": "TR"}
+    assert [c["code"] for c in found] == ["CHEM 121", "BISC 1XX", "BISC 1XX (2)"]
+    assert not any(p in json.dumps(found) for p in fake.PRIVATE)
+
+
+@pytest.mark.skipif(not (Path(__file__).parents[2] / "node_modules").exists(), reason="run npm install first")
+def test_uses_the_progress_report(workspace, tmp_path, monkeypatch, capfd):
+    (tmp_path / "t.pdf").write_bytes(fake.build())
+    (tmp_path / "r.pdf").write_bytes(progress_report())
+    assert run(monkeypatch, tmp_path / "t.pdf", tmp_path / "r.pdf") == 0
+    printed = "".join(capfd.readouterr())
+    assert "Found 3 test and transfer courses" in printed and "CHEM" not in printed
+    assert "CHEM 121 (TR)" in (workspace / "out" / "compare" / "report.html").read_text()
+    # The same file twice is an easy mistake.
+    assert run(monkeypatch, tmp_path / "t.pdf", tmp_path / "t.pdf") == 1
+    assert "Could not read this Progress Report" in capfd.readouterr().err

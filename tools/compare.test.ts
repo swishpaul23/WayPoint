@@ -12,7 +12,7 @@ const course = (code: string, grade: string | null, term = '2025-1', designation
   ({ code, title: code, term, state: grade ? 'completed' as const : 'enrolled' as const, units_attempted: units, grade, designations })
 const input = (attempts: Input['transcript']['attempts'], extra: Partial<Input> = {}): Input => ({
   transcript: { issued: '2026-12-24', first_term: '2024-7', program: null, transfer_units: 0, test_units: 0, attempts, issues: [] },
-  unlabelled: [], programs: ['sfu-major', 'bus-major', 'bus-finance'], no_credit: {}, no_degree_units: [], ...extra,
+  transferred: [], unlabelled: [], programs: ['sfu-major', 'bus-major', 'bus-finance'], no_credit: {}, no_degree_units: [], ...extra,
 })
 const status = (i: Input) => Object.fromEntries(compare(i, stored).programs.flatMap((p) => p.rows).map((r) => [r.id, r.status]))
 
@@ -36,6 +36,26 @@ describe('compare', () => {
     const i = input([course('BUS 237', 'B')])
     i.transcript.transfer_units = 30
     expect(compare(i, stored).checks.join()).toContain('30 transfer or test units')
+  })
+})
+
+describe('test and transfer credit', () => {
+  const moved = (code: string, units: number, grade: string, designations: string[] = []) => ({ code, title: code, units, grade, designations, term: '2023-7' })
+  const list = [moved('ECON 103', 3, 'TR', ['Q', 'B-Soc']), moved('ECON 105', 3, 'TR', ['Q', 'B-Soc']), moved('CHEM 121', 4, 'TR', ['Q', 'B-Sci']), moved('PHYS 101', 3, 'TR', ['Q', 'B-Sci']), moved('MATH 157', 3, 'TR', ['Q']), moved('BISC 1XX', 3, 'A'), moved('CMNS 1XX', 3, 'CR')]
+  const i = input([course('BUS 237', 'B')], { transferred: list })
+  i.transcript.transfer_units = 22
+  it('counts exam credit for the courses and breadth it stands for', () => {
+    const s = status(i)
+    for (const id of ['bus-major/ld-micro', 'bus-major/ld-macro', 'bus-major/ld-math', 'bus-major:wqb/b-soc', 'bus-major:wqb/b-sci']) expect(s[id], id).toBe('met')
+  })
+  it('counts each unit once', () => {
+    const row = compare(i, stored).programs[0]!.rows.find((r) => r.id === 'sfu-major/units')!
+    expect(row.reasons.join()).toContain('you have 25')
+    expect(compare(i, stored).checks).toEqual([])
+  })
+  it('says when the two files disagree', () => {
+    const wrong = input([course('BUS 237', 'B')], { transferred: list })
+    expect(compare(wrong, stored).checks.join()).toContain('lists 22')
   })
 })
 

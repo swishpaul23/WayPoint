@@ -11,7 +11,7 @@ export const POINTS: Record<Grade, number> = {
 export const GRADES = Object.keys(POINTS) as Grade[]
 
 /** Marks without a letter. null means it gives credit but stays out of the GPA. */
-const MARKS: Record<Mark, number | null> = { P: null, CR: null, CC: null, FD: 0, N: 0 }
+const MARKS: Record<Mark, number | null> = { P: null, CR: null, CC: null, TR: null, FD: 0, N: 0 }
 export const ALL_GRADES = [...GRADES, ...(Object.keys(MARKS) as Mark[])]
 
 export const pointsOf = (g: Grade | Mark): number | null => (g in POINTS ? POINTS[g as Grade] : MARKS[g as Mark])
@@ -27,8 +27,21 @@ export function meetsGrade(grade: Grade | Mark, min: Grade): boolean | null {
   return points >= POINTS[min]
 }
 
+/**
+ * As above, for one course on a record. Some marks do say which grade they stand for:
+ * for Fall 2023 only, SFU let students swap a letter for P (C- or higher) or CR (D), and P met minimum grades,
+ * program requirements and WQB. SFU's own Progress Report counts exam credit (TR) where a C- is needed.
+ */
+export function attemptMeets({ grade, term, atSfu }: Pick<Attempt, 'grade' | 'term' | 'atSfu'>, min: Grade): boolean | null {
+  const swapped = term === '2023-7' && atSfu !== false
+  if (swapped && grade === 'CR') return meetsGrade('D', min)
+  if (grade === 'TR' || (swapped && grade === 'P')) return meetsGrade('C-', min) || null
+  return meetsGrade(grade!, min)
+}
+
 export const subjectOf = (code: string) => code.split(' ')[0] ?? ''
-export const levelOf = (code: string) => Number(code.match(/\d+/)?.[0] ?? 0)
+/** "BISC 1XX" is transfer credit at the 100 level. */
+export const levelOf = (code: string) => Number(code.match(/\d[\dX]*/)?.[0].replaceAll('X', '0') ?? 0)
 
 export function matches({ code, designations, credits }: Pick<Attempt, 'code' | 'designations' | 'credits'>, f: Filter = {}): boolean {
   if (f.units_min !== undefined && credits < f.units_min) return false
@@ -54,9 +67,12 @@ export function countedAttempts(attempts: Attempt[]): Attempt[] {
   return [...best.values()]
 }
 
+/** Grades from another school stay out of an SFU GPA. */
+const inGpa = (a: Attempt, filter?: Filter) => a.atSfu !== false && matches(a, filter) && pointsOf(a.grade!) !== null
+
 /** Unrounded. null when nothing graded matches. */
 export function gpa(attempts: Attempt[], filter?: Filter): number | null {
-  const graded = countedAttempts(attempts).filter((a) => matches(a, filter) && pointsOf(a.grade!) !== null)
+  const graded = countedAttempts(attempts).filter((a) => inGpa(a, filter))
   const units = graded.reduce((n, a) => n + a.credits, 0)
   if (!units) return null
   return graded.reduce((n, a) => n + pointsOf(a.grade!)! * a.credits, 0) / units
@@ -70,7 +86,7 @@ export const earnedCredits = (attempts: Attempt[]) =>
  * Returns null when even A+ is not enough.
  */
 export function gradeNeeded(attempts: Attempt[], remainingCredits: number, target: number, filter?: Filter): Grade | null {
-  const graded = countedAttempts(attempts).filter((a) => matches(a, filter) && pointsOf(a.grade!) !== null)
+  const graded = countedAttempts(attempts).filter((a) => inGpa(a, filter))
   const units = graded.reduce((n, a) => n + a.credits, 0)
   const points = graded.reduce((n, a) => n + pointsOf(a.grade!)! * a.credits, 0)
   const reaches = (g: Grade) =>
