@@ -1,11 +1,14 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { hasAccounts } from '../account/client'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icon'
 import { ADVISOR, CURRENT_TERM, DEGREE_CREDITS, REGISTRATION_OPENS, SCHEDULE } from '../data/sample'
 import { termName } from '../engine/terms'
 import { useStore } from '../state/store'
 
+// Rooms and times are made up, so real accounts don't show them.
+const MEETINGS = hasAccounts ? [] : SCHEDULE
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']
 
 function clock(minutes: number, withPeriod = true) {
@@ -54,7 +57,7 @@ export function Overview() {
           </div>
           <div className="lines">
             {current.map((a) => {
-              const m = SCHEDULE.find((s) => s.code === a.code)
+              const m = MEETINGS.find((s) => s.code === a.code)
               return (
                 <div className="line" key={a.code}>
                   <span className="line-code">{a.code}</span>
@@ -65,7 +68,7 @@ export function Overview() {
             })}
             {!current.length && <p className="empty">No courses in progress this term.</p>}
           </div>
-          {current.length > 0 && (
+          {current.length > 0 && MEETINGS.length > 0 && (
             <div className="row between">
               <button type="button" className="btn soft" onClick={() => setWeek(true)}>View weekly schedule<Icon name="arrow" size={14} /></button>
               <button type="button" className="link" aria-expanded={details} onClick={() => setDetails(!details)}>{details ? 'Hide details' : 'Show details'}<span className={details ? 'flip' : ''}><Icon name="chevron" size={14} /></span></button>
@@ -128,7 +131,7 @@ function Week({ credits, onClose }: { credits: number; onClose: () => void }) {
           <div className="week-cols">
             {DAYS.map((d, day) => (
               <div key={d}>
-                {SCHEDULE.filter((m) => m.days.includes(day)).map((m) => (
+                {MEETINGS.filter((m) => m.days.includes(day)).map((m) => (
                   <div key={m.code} className="week-block" style={{ top: (m.start - START) * SCALE, height: (m.end - m.start) * SCALE - 4 }}>
                     <b>{m.code}</b>{clock(m.start, false)} – {clock(m.end, false)}<i>{m.room}</i>
                   </div>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useAccount } from '../account/Account'
 import { BRAND } from '../brand'
 import { termName } from '../engine/terms'
 import { useStore } from '../state/store'
@@ -31,6 +32,7 @@ const CRUMBS: Record<string, string[]> = {
 
 export function Shell() {
   const { state, dispatch } = useStore()
+  const { status } = useAccount()
   const { pathname } = useLocation()
   const main = useRef<HTMLElement>(null)
   const crumbs = CRUMBS[pathname] ?? []
@@ -77,7 +79,8 @@ export function Shell() {
         <header>
           <div className="crumbs">Workspace{crumbs.map((c) => <span key={c}>{c}</span>)}</div>
           <div className="row gap-16">
-            <span className="unofficial">Unofficial. Not run by SFU. Sample data.</span>
+            <SaveNote />
+            <span className="unofficial">Unofficial. Not run by SFU. {status === 'demo' ? 'Sample data.' : 'Sample courses and rules.'}</span>
             <AccountMenu />
           </div>
         </header>
@@ -89,8 +92,17 @@ export function Shell() {
   )
 }
 
+const SAVE_NOTE = { saved: 'Saved', saving: 'Saving…', failed: 'Not saved. Retrying…' }
+
+function SaveNote() {
+  const { status, saving } = useAccount()
+  if (status === 'demo') return null
+  return <span className="save-note" role="status" data-state={saving}>{SAVE_NOTE[saving]}</span>
+}
+
 function AccountMenu() {
   const { state } = useStore()
+  const { status, signOut } = useAccount()
   const [open, setOpen] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -108,6 +120,7 @@ function AccountMenu() {
           {[['profile', 'Profile'], ['settings', 'Account settings'], ['appearance', 'Appearance']].map(([to, label]) => (
             <Link key={to} to={`/app/${to}`} onClick={() => setOpen(false)}>{label}</Link>
           ))}
+          {status !== 'demo' && <button type="button" onClick={() => void signOut()}>Sign out</button>}
         </div>
       )}
     </div>

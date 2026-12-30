@@ -5,7 +5,7 @@ Built from the Raylight screens. React, TypeScript and Vite.
 ```
 npm install
 npm run dev        # http://localhost:5173
-npm test           # rules engine
+npm test           # rules engine, saving, input checks
 npm run build      # type check, then dist/ for Vercel
 ```
 
@@ -17,6 +17,37 @@ Vercel builds from GitHub, using `vercel.json`. Every pushed branch gets its own
 
 The site can only load scripts and data from its own address. If a feature needs an outside service, add it to `Content-Security-Policy` in `vercel.json`.
 
+## Accounts and database
+
+Leave the settings below out and the app runs as a demo on sample data, with nothing saved. Add them and it uses real accounts.
+
+How it works: Supabase Auth signs the student in with Google. The browser sends that sign-in token to `/api/me`, which checks it and reads or saves the student's record in Postgres. The browser never talks to the database itself.
+
+### Set up Supabase
+
+1. In **SQL Editor**, run the files in `db/migrations` in order: `001`, `002`, `003`.
+2. Make a password with `openssl rand -hex 24`, then run this with it filled in. The API signs in as this limited user, never as `postgres`.
+   ```sql
+   create role waypoint_api login password 'PASTE_IT_HERE' in role api_rw;
+   ```
+3. In [Google Cloud](https://console.cloud.google.com/auth/clients), create an OAuth client of type **Web application**. Its redirect URI is `https://YOUR-REF.supabase.co/auth/v1/callback`.
+4. In Supabase under **Authentication > Sign In / Providers**, turn on Google with that client's ID and secret, and turn off Email.
+5. Under **Authentication > URL Configuration**, set the Site URL to the live site and add these redirect URLs: the live site's `/start`, and `http://localhost:5173/start`.
+
+### Settings
+
+Copy `.env.example` to `.env.local` for your laptop, and add the same three in Vercel under **Settings > Environment Variables**. Redeploy after changing them.
+
+`DATABASE_URL` comes from Supabase's **Connect** button, **Transaction pooler**. Change the user from `postgres.YOUR-REF` to `waypoint_api.YOUR-REF` and use the password from step 2.
+
+### Test the database rules
+
+These need an empty Postgres 15 or newer, never the real one. Without the setting they are skipped.
+
+```
+TEST_DATABASE_URL=postgres://postgres@localhost:5432/empty_db npm test
+```
+
 ## Where things are
 
 | Path | What |
@@ -25,18 +56,23 @@ The site can only load scripts and data from its own address. If a feature needs
 | `src/data` | Sample catalog, programs and student. **Not real SFU rules.** Swap these for API calls. |
 | `src/state/store.tsx` | All app state and every action |
 | `src/components/guide.ts` | Turns what a student says into pages to open |
+| `src/account` | Google sign-in, loading and autosave |
+| `api`, `server` | The API: checks the token and the input, then reads or saves |
+| `db/migrations` | Tables and access rules. Only `003` is specific to Supabase |
 | `src/pages`, `src/styles` | Screens and design tokens |
 
 ## Not connected yet
 
-- Google and SFU sign-in. The buttons just continue.
-- Transcript reading. The PDF is never opened, and a sample student loads instead.
-- Advisor chat. Messages stay in the browser.
+- SFU sign-in (CAS). Google only for now.
+- Transcript reading. The demo loads a sample student instead. With an account, students type their courses in.
+- Advisor chat. Messages aren't sent or saved.
 - The search-backed chatbot. Course help uses fixed answers.
 - Writing, quantitative and breadth (WQB) rules, course offerings, and any program besides the two samples.
 
 ## Privacy
 
-- Student details and grades stay in `sessionStorage`, which clears with the tab. Only display settings last longer.
-- Nothing is logged or sent to an outside service.
+- With an account, student details and grades are saved in our Supabase database and nowhere else. The browser keeps only the sign-in and display settings.
+- In the demo, they stay in `sessionStorage`, which clears with the tab.
+- The API logs the kind of error only, never what was sent. The API runs in Montréal (`regions` in `vercel.json`).
+- Deleting an account removes the record and the Google sign-in straight away. Supabase's own backups, on paid plans, keep a copy until they expire.
 - The guide only uses on-device speech recognition. Without it, students type. Do not switch to the ordinary browser speech API: it can send audio to the cloud.

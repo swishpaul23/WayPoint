@@ -1,0 +1,90 @@
+import type { Attempt, Grade } from '../src/engine/types'
+
+// What the browser and the API send each other. Imports in server/ and api/ need the
+// .js ending, because Vercel runs these files as plain ES modules.
+
+/** The part of the app's state that is saved. */
+export type StudentRecord = {
+  profile: { name: string; preferred: string; studentNumber: string; admitted: string; graduation: string }
+  attempts: Attempt[]
+  coop: Record<string, { course: string | null }>
+  overrides: Record<string, string>
+}
+export type Me = {
+  /** Our own user id, never the sign-in service's. */
+  id: string
+  name: string
+  version: number
+  /** null until the student finishes setting up. */
+  record: StudentRecord | null
+}
+
+export class BadRecord extends Error {}
+
+const GRADES: Grade[] = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D', 'F']
+const TERM = /^20([0-3]\d|4[0-5])-[147]$/
+const CODE = /^[A-Z]{2,5} \d{3}[A-Z]?$/
+const MAX_ITEMS = 300
+
+type Fields = Record<string, unknown>
+const isObject = (v: unknown): v is Fields => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+// Messages name the field, never its value, so they are safe to log.
+function object(v: unknown, field: string): Fields {
+  if (!isObject(v)) throw new BadRecord(`${field} must be an object`)
+  return v
+}
+function text(v: unknown, field: string, max = 200): string {
+  if (typeof v !== 'string' || v.trim().length > max || v.includes('\0')) throw new BadRecord(`${field} must be text up to ${max} characters`)
+  return v.trim()
+}
+function term(v: unknown, field: string): string {
+  if (typeof v !== 'string' || !TERM.test(v)) throw new BadRecord(`${field} must be a term`)
+  return v
+}
+function entries(v: unknown, field: string): [string, unknown][] {
+  const list = Object.entries(object(v, field))
+  if (list.length > MAX_ITEMS) throw new BadRecord(`${field} has too many entries`)
+  return list
+}
+
+function attempt(v: unknown): Attempt {
+  const a = object(v, 'course')
+  if (typeof a.code !== 'string' || !CODE.test(a.code)) throw new BadRecord('course code must look like CMPT 225')
+  if (a.state !== 'completed' && a.state !== 'enrolled' && a.state !== 'draft') throw new BadRecord('course state is unknown')
+  const credits = typeof a.credits === 'number' ? Math.round(a.credits * 10) / 10 : NaN
+  if (!(credits >= 0 && credits <= 15)) throw new BadRecord('course credits must be between 0 and 15')
+  const base = { code: a.code, title: text(a.title, 'course title'), credits, state: a.state as Attempt['state'] }
+  if (a.state === 'draft') return { ...base, term: a.term === null ? null : term(a.term, 'course term') }
+  if (a.state === 'enrolled') return { ...base, term: term(a.term, 'course term') }
+  if (!GRADES.includes(a.grade as Grade)) throw new BadRecord('completed course needs a letter grade')
+  return { ...base, term: term(a.term, 'course term'), grade: a.grade as Grade }
+}
+
+/** Copies only known fields, so a request can't set things like where a grade came from. */
+export function parseRecord(v: unknown): StudentRecord {
+  const r = object(v, 'record')
+  const p = object(r.profile, 'profile')
+  const name = text(p.name, 'name')
+  if (!name) throw new BadRecord('name is required')
+  const studentNumber = text(p.studentNumber, 'student number').replace(/\s/g, '')
+  if (studentNumber && !/^\d{9}$/.test(studentNumber)) throw new BadRecord('student number must have 9 digits')
+  if (!Array.isArray(r.attempts) || r.attempts.length > MAX_ITEMS) throw new BadRecord('courses must be a list')
+  const attempts = r.attempts.map(attempt)
+  if (new Set(attempts.map((a) => `${a.code}|${a.term}`)).size !== attempts.length)
+    throw new BadRecord('the same course is listed twice in one term')
+  return {
+    profile: {
+      name, studentNumber,
+      preferred: text(p.preferred, 'preferred name'),
+      admitted: term(p.admitted, 'admission term'),
+      graduation: p.graduation === '' ? '' : term(p.graduation, 'graduation term'),
+    },
+    attempts,
+    coop: Object.fromEntries(entries(r.coop, 'co-op terms').map(([t, c]) => {
+      const course = object(c, 'co-op term').course
+      return [term(t, 'co-op term'), { course: course === null ? null : text(course, 'co-op course', 80) }]
+    })),
+    overrides: Object.fromEntries(entries(r.overrides, 'moved courses').map(([k, area]) => [text(k, 'moved course', 80), text(area, 'area', 80)])),
+  }
+}
