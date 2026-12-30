@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { DEGREE_CREDITS } from '../data/sample'
 import { FULL_TIME, graduationChoices, MAX_COOPS, MAX_LOAD, NORMAL_LOAD, type Choice, type Plan } from '../engine/autoplan'
 import { earnedCredits } from '../engine/grades'
@@ -11,12 +11,21 @@ import { Icon } from './Icon'
 const FIT = { ok: '', heavy: ' · heavy load', too_soon: ' · too soon' }
 const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`
 
+const FOLDED = 'waypoint.autoplan.folded'
+const readFolded = () => { try { return localStorage.getItem(FOLDED) === '1' } catch { return false } }
+const saveFolded = (on: boolean) => { try { localStorage.setItem(FOLDED, on ? '1' : '0') } catch { /* Storage can be blocked. It still folds for now. */ } }
+
+/** `ready` terms of `total` have been handed over from their skeletons. */
+export type Progress = { ready: number; total: number }
+
 /** The choices behind auto plan. Changing any of them makes a new plan straight away. */
-export function AutoPlan() {
+export function AutoPlan({ progress }: { progress: Progress | null }) {
   const { state, dispatch, derived } = useStore()
   const { auto, attempts, coop, overrides, profile } = state
   const { graduation, transferCredits } = profile
   const id = useId()
+  const [folded, setFolded] = useState(readFolded)
+  const fold = (on: boolean) => { setFolded(on); saveFolded(on) }
   const choices = useMemo(
     () => (auto.on ? graduationChoices(planInput({ attempts, coop, overrides, auto, profile: { graduation: '', transferCredits } }), GRADUATION_TERMS) : []),
     [auto, attempts, coop, overrides, transferCredits],
@@ -32,11 +41,17 @@ export function AutoPlan() {
   return (
     <section className="card auto" aria-labelledby={`${id}-title`}>
       <div className="row between gap-16">
-        <div><h2 id={`${id}-title`}>Auto plan</h2><p className="small">Fills every term up to graduation, and updates as you change these.</p></div>
-        <button type="button" role="switch" className="switch" aria-labelledby={`${id}-title`} aria-checked={auto.on} onClick={() => dispatch({ type: 'auto', auto: { on: !auto.on } })}><i /></button>
+        <div className="grow"><h2 id={`${id}-title`}>Auto plan</h2>
+          {auto.on && folded ? (progress ? <Building {...progress} /> : <p className="small">{derived.plan ? summary(derived.plan, graduation, coops) : 'Choose when you want to graduate to see your plan.'}</p>)
+            : <p className="small">Fills every term up to graduation, and updates as you change these.</p>}
+        </div>
+        <div className="row gap-12">
+          <button type="button" role="switch" className="switch" aria-labelledby={`${id}-title`} aria-checked={auto.on} onClick={() => { if (!auto.on) fold(false); dispatch({ type: 'auto', auto: { on: !auto.on } }) }}><i /></button>
+          {auto.on && <button type="button" className="x fold-btn" aria-expanded={!folded} aria-controls={`${id}-body`} aria-label={folded ? 'Show auto plan options' : 'Hide auto plan options'} title={folded ? 'Show options' : 'Hide options'} onClick={() => fold(!folded)}><span className={`chev ${folded ? '' : 'flip'}`}><Icon name="chevron" /></span></button>}
+        </div>
       </div>
       {auto.on && (
-        <>
+        <div className="fold" id={`${id}-body`} data-open={!folded} inert={folded}><div>
           <div className="auto-choices">
             <div><label htmlFor={`${id}-grad`}>Graduate in</label>
               <select id={`${id}-grad`} value={graduation} onChange={(e) => graduate(e.target.value)}>
@@ -55,16 +70,41 @@ export function AutoPlan() {
               </span>
             </div>
           </div>
-          <div role="status">{derived.plan ? <Verdict plan={derived.plan} graduation={graduation} choices={choices} coops={coops} graduate={graduate} /> : <p className="auto-verdict">Choose when you want to graduate to see your plan.</p>}</div>
-        </>
+          <div className="auto-status">
+            {progress && <Building {...progress} />}
+            <div role="status" data-hidden={!!progress}>{derived.plan ? <Verdict plan={derived.plan} graduation={graduation} choices={choices} coops={coops} graduate={graduate} /> : <p className="auto-verdict">Choose when you want to graduate to see your plan.</p>}</div>
+          </div>
+        </div></div>
       )}
     </section>
   )
 }
 
+const loadsOf = (plan: Plan) => plan.study
+  .map((t) => [...plan.attempts.filter((a) => isDraft(a) && a.term === t), ...(plan.slots[t] ?? [])].reduce((n, x) => n + x.credits, 0))
+  .filter((n) => n > 0)
+
+/** What the folded block says, so the result stays in view. */
+function summary(plan: Plan, graduation: TermId, coops: number) {
+  const loads = loadsOf(plan)
+  const [low, high] = [Math.min(...loads), Math.max(...loads)]
+  return [
+    plan.ok ? termName(graduation) : `${termName(graduation)} is too soon`,
+    plan.ok && loads.length > 0 && `${low === high ? low : `${low} to ${high}`} credits a term${plan.heavy ? ', heavy' : ''}`,
+    coops > 0 && plural(coops, 'co-op term'),
+  ].filter(Boolean).join(' · ')
+}
+
+const Building = ({ ready, total }: Progress) => (
+  <div className="building" role="progressbar" aria-label="Planning your terms" aria-valuemin={0} aria-valuemax={total} aria-valuenow={ready}>
+    <span className="small">Planning your terms…</span>
+    <span className="building-bar"><i style={{ transform: `scaleX(${(ready + 1) / (total + 1)})` }} /></span>
+  </div>
+)
+
 function Verdict({ plan, graduation, choices, coops, graduate }: { plan: Plan; graduation: TermId; choices: Choice[]; coops: number; graduate: (t: TermId) => void }) {
   const { state } = useStore()
-  const loads = plan.study.map((t) => [...plan.attempts.filter((a) => isDraft(a) && a.term === t), ...(plan.slots[t] ?? [])].reduce((n, x) => n + x.credits, 0)).filter((n) => n > 0)
+  const loads = loadsOf(plan)
   const [low, high] = [Math.min(...loads), Math.max(...loads)]
   const lighter = choices.find((c) => c.fit === 'ok' && c.term > graduation)
   const soonest = choices.find((c) => c.fit !== 'too_soon')

@@ -30,7 +30,6 @@ export function Requirements() {
     <>
       <div className="row between wrap gap-16 top">
         <div>
-          <div className="eyebrow">Degree planning</div>
           <h1>Requirement areas</h1>
           <p className="sub">
             Your whole major{minor && ' and minor'}, using the {termName(calendar)} calendar.{' '}
@@ -38,10 +37,7 @@ export function Requirements() {
               : `You were admitted in ${termName(state.profile.admitted)}, and that calendar isn’t loaded yet, so check these with an advisor.`}
           </p>
         </div>
-        <div className="row gap-12">
-          <Glide className="quiet" label="View" options={VIEWS} value={view} onChange={(id) => setParams({ view: id }, { replace: true })} />
-          <Link className="btn soft" to="/app/plan"><Icon name="back" size={14} />Degree plan</Link>
-        </div>
+        <Glide className="quiet" label="View" options={VIEWS} value={view} onChange={(id) => setParams({ view: id }, { replace: true })} />
       </div>
       <div key={view} className="view" data-guide="requirements">
         {view === 'list' ? <Checklist /> : view === 'grades' ? <Grades /> : <RequirementGraph programs={derived.programs} />}

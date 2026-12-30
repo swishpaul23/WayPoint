@@ -37,7 +37,7 @@ export function Landing() {
     <div className="landing">
       <header>
         <div className="logo"><span className="mark"><Icon name="compass" size={21} /></span>{BRAND}<span className="unofficial-tag">Unofficial</span></div>
-        <nav aria-label="Page"><a href="#why">Why us</a><a href="#features">Features</a><a href="#mission">Mission</a><Link className="login" to="/app">Log in</Link></nav>
+        <nav aria-label="Page"><a href="#why">Why us</a><a href="#features">Features</a><a href="#mission">Mission</a><Link className="login" to="/app">Sign in</Link></nav>
       </header>
 
       <main>

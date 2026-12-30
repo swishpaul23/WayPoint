@@ -30,7 +30,6 @@ export function Messages() {
 
   return (
     <>
-      <div className="eyebrow">Academic advising</div>
       <h1>Advisor messages</h1>
       <p className="sub">Ask a question when it works for you. No appointment needed.</p>
       <div className="split messages">

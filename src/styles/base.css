@@ -4,6 +4,7 @@ html { scroll-behavior: smooth; }
 body { background: var(--bg); color: var(--text); font: 400 16px/1.45 'Geist Variable', system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
 h1 { font-size: 30px; line-height: 34px; font-weight: 500; letter-spacing: -0.02em; text-wrap: balance; }
 h2 { font-size: 20px; line-height: 26px; font-weight: 500; letter-spacing: -0.01em; }
+p { text-wrap: pretty; }
 h3 { font-size: 18px; font-weight: 500; }
 b { font-weight: 500; }
 small, .small { font-size: 14px; color: var(--muted); }
@@ -45,7 +46,7 @@ aside :focus-visible, .hero-card :focus-visible, .mission :focus-visible, .landi
 .btn.danger-outline { background: var(--surface); border-color: var(--danger); color: var(--danger); }
 .btn.danger-outline:hover { background: var(--tint); }
 .btn.danger-fill { background: #b3261e; }
-.link { display: inline-flex; align-items: center; gap: 4px; color: var(--red-text); font-size: 15px; font-weight: 500; white-space: nowrap; }
+.link { min-height: 28px; display: inline-flex; align-items: center; gap: 4px; color: var(--red-text); font-size: 15px; font-weight: 500; white-space: nowrap; }
 .link:hover { text-decoration: underline; }
 .link.quiet { color: var(--muted); }
 .pill-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 92px; min-height: 34px; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line); color: var(--red-text); font-size: 14px; font-weight: 500; white-space: nowrap; transition: background 0.15s, scale 0.15s; }
@@ -55,7 +56,7 @@ aside :focus-visible, .hero-card :focus-visible, .mission :focus-visible, .landi
 .pill-btn.solid:hover { background: var(--red-hover); }
 .x { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; color: var(--red-text); flex: none; }
 .x:hover { background: var(--tint); }
-.title-btn { text-align: left; }
+.title-btn { min-height: 28px; text-align: left; }
 .title-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 24px; }
@@ -80,7 +81,7 @@ select { width: auto; padding-right: 8px; }
 .glide.quiet :is(button:hover, [aria-pressed='true']) { color: var(--text); }
 .glide.quiet i { background: var(--raised); box-shadow: 0 1px 4px rgb(34 24 26 / 0.2); }
 
-.dialog { margin: auto; width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 0; border-radius: 32px; background: var(--surface); color: var(--text); box-shadow: var(--shadow); overflow: auto; animation: rise 0.28s var(--ease); }
+.dialog { margin: auto; width: min(520px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 0; border-radius: 20px; background: var(--surface); color: var(--text); box-shadow: var(--shadow); overflow: auto; animation: rise 0.28s var(--ease); }
 .dialog::backdrop { background: var(--scrim); animation: fade 0.2s; }
 .dialog-body { padding: 26px; }
 .dialog.wide { width: min(828px, calc(100vw - 32px)); }
@@ -104,7 +105,7 @@ select { width: auto; padding-right: 8px; }
 }
 @media (max-width: 760px) {
   input:not([type='file']), select, textarea { font-size: 18px; }
-  .fields { flex-direction: column; gap: 0; }
+  .fields { flex-direction: column; gap: 16px; }
   .glide.quiet { display: grid; width: 100%; }
   .glide.quiet button { padding-inline: 4px; font-size: 14px; }
 }

@@ -76,7 +76,7 @@ function SignIn({ onNext }: { onNext: () => void }) {
   return (
     <div className="box">
       <div className="step">Step 1 of 3</div><h1>{demo ? 'Create your account' : 'Sign in or create your account'}</h1><p className="sub">Use any Google account.</p>
-      <button type="button" className="btn soft tall block" onClick={() => (demo ? onNext() : void signIn())}><b>G</b>Continue with Google</button>
+      <button type="button" className="btn soft tall block" onClick={() => (demo ? onNext() : void signIn())}>Continue with Google</button>
       <p className="fine">We never ask for your SFU password.</p>
       {problem && <p className="error" role="alert">{problem}</p>}
       {demo && <p className="fine">Preview: sign-in isn’t connected yet, so this button just continues.</p>}

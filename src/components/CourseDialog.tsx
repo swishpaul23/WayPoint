@@ -40,8 +40,6 @@ function Card({ course, onClose, onCheck }: { course: Course; onClose: () => voi
       )}
       <h3 className="label">Instructor</h3>
       <div className="row gap-12"><span className="avatar">?</span><div>To be announced<div className="small">From the course outline for the term</div></div></div>
-      <h3 className="label">Student reviews</h3>
-      <div className="inset">Sample review<div className="muted">Placeholder showing where a student’s comment on workload and exams would go.</div></div>
       <div className="dialog-actions">
         {record ? (
           <div className="taken">

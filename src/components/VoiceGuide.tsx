@@ -48,8 +48,8 @@ export function VoiceGuide() {
   if (mode === 'open') return <Listening onClose={finish} onDone={(steps) => setTour({ steps, at: 0 })} />
   return (
     <div className="orb-dock">
-      <span className="orb-hint">Stuck? Talk it out</span>
-      <button type="button" ref={orb} className="orb" aria-label="Open the guide" onClick={() => setMode('open')}><Bars heights={[12, 22, 28, 18, 24]} /></button>
+      <span className="orb-hint" aria-hidden="true">Stuck? Talk it out</span>
+      <button type="button" ref={orb} className="orb" aria-label="Stuck? Talk it out" onClick={() => setMode('open')}><Bars heights={[12, 22, 28, 18, 24]} /></button>
     </div>
   )
 }
