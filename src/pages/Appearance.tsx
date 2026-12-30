@@ -1,12 +1,18 @@
+import { useSyncExternalStore } from 'react'
 import { Glide } from '../components/Glide'
 import { useStore, type SideColor } from '../state/store'
 
 const MODES = [['light', 'Light'], ['dark', 'Dark'], ['system', 'System']] as const
 const COLORS: [SideColor, string][] = [['red', 'Red'], ['charcoal', 'Charcoal'], ['navy', 'Navy'], ['forest', 'Forest'], ['plum', 'Plum']]
 
+const system = window.matchMedia('(prefers-color-scheme: dark)')
+const watchSystem = (changed: () => void) => { system.addEventListener('change', changed); return () => system.removeEventListener('change', changed) }
+
 export function Appearance() {
   const { state, dispatch } = useStore()
   const a = state.appearance
+  const systemDark = useSyncExternalStore(watchSystem, () => system.matches)
+  const showing = a.mode === 'system' ? (systemDark ? 'dark' : 'light') : a.mode
   return (
     <div className="narrow wide-ish">
       <h1>Appearance</h1>
@@ -16,7 +22,7 @@ export function Appearance() {
       <div className="themes">
         {(['light', 'dark'] as const).map((theme) => (
           <section className="card" key={theme}>
-            <div className="row between"><h2>{theme === 'light' ? 'Light' : 'Dark'} theme</h2>{(a.mode === theme || a.mode === 'system') && <span className="active-tag">Active</span>}</div>
+            <div className="row between"><h2>{theme === 'light' ? 'Light' : 'Dark'} theme</h2>{showing === theme && <span className="active-tag">In use</span>}</div>
             <div className="theme-preview" data-theme={theme} data-side={a[theme]} aria-hidden="true"><div><i /><i /><i /></div><div><i /><b /><i /><i /></div></div>
             <div className="swatches" role="group" aria-label={`Sidebar colour for the ${theme} theme`}>
               {COLORS.map(([id, label]) => <button type="button" key={id} data-side={id} aria-label={label} title={label} aria-pressed={a[theme] === id} onClick={() => dispatch({ type: 'appearance', appearance: { [theme]: id } })} />)}

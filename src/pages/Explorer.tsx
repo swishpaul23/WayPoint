@@ -57,7 +57,6 @@ function Search({ query, onSearch }: { query: string; onSearch: (q: string) => v
   const input = useRef<HTMLInputElement>(null)
   // Typed text is kept here because URL updates are deferred and would drop fast keystrokes.
   const [text, setText] = useState(query)
-  const wide = active || text !== ''
   useEffect(() => { if (document.activeElement !== input.current) setText(query) }, [query])
   useEffect(() => {
     if (!active) return
@@ -66,7 +65,7 @@ function Search({ query, onSearch }: { query: string; onSearch: (q: string) => v
     return () => document.removeEventListener('pointerdown', away)
   }, [active])
   return (
-    <form ref={form} role="search" className="search" data-wide={wide} data-guide="search" onSubmit={(e) => { e.preventDefault(); setActive(false) }}
+    <form ref={form} role="search" className="search" data-guide="search" onSubmit={(e) => { e.preventDefault(); setActive(false) }}
       onKeyDown={(e) => { if (e.key === 'Escape') { setActive(false); input.current?.blur() } }}>
       <button type="button" className="search-btn" aria-label="Search courses" onClick={() => { setActive(true); input.current?.focus() }}><Icon name="search" /></button>
       <input ref={input} type="search" aria-label="Search by course code or title" placeholder="Search by course code or title" value={text} onFocus={() => setActive(true)} onChange={(e) => { setText(e.target.value); onSearch(e.target.value) }} />

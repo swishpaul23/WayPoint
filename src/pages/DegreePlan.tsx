@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { AutoPlan } from '../components/AutoPlan'
 import { Icon } from '../components/Icon'
 import { useToast } from '../components/Toast'
+import { usePlanReveal } from '../components/usePlanReveal'
 import { useCourse } from '../components/useCourse'
 import { creditsOf, findCourse } from '../data/catalog'
 import { COOP_COURSES, CURRENT_TERM, DEGREE_CREDITS } from '../data/sample'
@@ -21,6 +22,9 @@ export function DegreePlan() {
   const toast = useToast()
   const [picked, setPicked] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
+  // Dragging a course isn't in here: it should land at once.
+  const total = derived.upcoming.length
+  const ready = usePlanReveal(JSON.stringify([state.auto, state.profile.graduation]), total, derived.plan !== null)
   const { plan, coop } = derived
   const drafts = derived.attempts.filter(isDraft)
   const slotsIn = (term: TermId) => plan?.slots[term] ?? []
@@ -63,7 +67,7 @@ export function DegreePlan() {
         <Link to="/app/requirements"><span>Requirement areas</span><b>{openAreas} open</b><small className="row between">{Math.max(0, DEGREE_CREDITS - derived.credits)} credits to go<em>View<Icon name="arrow" size={13} /></em></small></Link>
       </div>
 
-      <AutoPlan />
+      <AutoPlan progress={ready < total ? { ready, total } : null} />
 
       <div className="split plan">
         <div className="grow">
@@ -73,7 +77,7 @@ export function DegreePlan() {
             {!current.length && <p className="empty">No courses in progress.</p>}
           </Term>
           <h2 className="label">Upcoming</h2>
-          {derived.upcoming.map((term, i) => <Upcoming key={plan ? `${term} ${drafts.some((a) => a.term === term) || slotsIn(term).length > 0}` : term} term={term} first={i === 0} drafts={drafts.filter((a) => a.term === term)} slots={slotsIn(term)} drag={drag} />)}
+          {derived.upcoming.map((term, i) => <Upcoming key={plan ? `${term} ${drafts.some((a) => a.term === term) || slotsIn(term).length > 0}` : term} term={term} first={i === 0} drafts={drafts.filter((a) => a.term === term)} slots={slotsIn(term)} loading={i >= ready} drag={drag} />)}
           {past.length > 0 && <h2 className="label">Past</h2>}
           {past.map((term) => {
             const rows = state.attempts.filter((a) => a.term === term && a.state === 'completed')
@@ -145,7 +149,7 @@ type Drag = {
   roomFor: (term: TermId, code: string) => { ok: boolean; reason?: string }
 }
 
-function Upcoming({ term, first, drafts, slots, drag }: { term: TermId; first: boolean; drafts: Attempt[]; slots: Slot[]; drag: Drag }) {
+function Upcoming({ term, first, drafts, slots, loading, drag }: { term: TermId; first: boolean; drafts: Attempt[]; slots: Slot[]; loading: boolean; drag: Drag }) {
   const { state, dispatch, derived } = useStore()
   const toast = useToast()
   const course = useCourse()
@@ -175,6 +179,9 @@ function Upcoming({ term, first, drafts, slots, drag }: { term: TermId; first: b
     <section
       className="term"
       data-coop={!!coop}
+      data-loading={loading}
+      aria-busy={loading}
+      inert={loading}
       data-over={over}
       data-guide={first ? 'next-term' : undefined}
       onDragOver={(e) => { if (e.dataTransfer.types.includes(DRAG_TYPE)) { e.preventDefault(); setOver(true) } }}

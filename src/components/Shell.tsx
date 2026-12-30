@@ -60,12 +60,22 @@ export function Shell() {
   const { status } = useAccount()
   const { pathname } = useLocation()
   const main = useRef<HTMLElement>(null)
+  /** Reading down the page: the floating buttons step aside until the student scrolls back up. */
+  const [away, setAway] = useState(false)
+  const lastTop = useRef(0)
+  const onScroll = (e: React.UIEvent<HTMLElement>) => {
+    const top = e.currentTarget.scrollTop
+    if (Math.abs(top - lastTop.current) < 8) return
+    setAway(top > lastTop.current && top > 24)
+    lastTop.current = top
+  }
   const trail = TRAILS.find((t) => t.at(-1)!.to === pathname.replace(/\/$/, '')) ?? []
   const page = trail.at(-1)?.label
 
   useEffect(() => {
     document.title = page ? `${page} · ${BRAND}` : BRAND
     main.current?.scrollTo(0, 0)
+    setAway(false)
   }, [page])
 
   useEffect(() => {
@@ -80,7 +90,7 @@ export function Shell() {
   }, [state.collapsed, dispatch])
 
   return (
-    <div className="shell" data-collapsed={state.collapsed}>
+    <div className="shell" data-collapsed={state.collapsed} data-away={away}>
       <a className="skip" href="#main">Skip to content</a>
       <aside>
         <Link to="/" className="logo"><span className="mark"><Icon name="compass" size={21} /></span><span className="text">{BRAND}</span></Link>
@@ -105,11 +115,11 @@ export function Shell() {
           <Breadcrumbs trail={trail} />
           <div className="row gap-16">
             <SaveNote />
-            <span className="unofficial">Unofficial. Not run by SFU. {status === 'demo' ? 'Sample data.' : 'Sample courses and rules.'}</span>
+            <span className="unofficial">Unofficial.<span className="long"> Not run by SFU.</span> {status === 'demo' ? 'Sample data.' : 'Sample courses and rules.'}</span>
             <AccountMenu />
           </div>
         </header>
-        <main id="main" ref={main} tabIndex={-1}><div className="page" key={pathname}><Outlet /></div></main>
+        <main id="main" ref={main} tabIndex={-1} onScroll={onScroll}><div className="page" key={pathname}><Outlet /></div></main>
       </div>
       <CourseDialog />
       <VoiceGuide />

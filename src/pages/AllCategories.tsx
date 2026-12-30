@@ -18,7 +18,6 @@ export function AllCategories() {
   const shown = SUBJECTS.filter((s) => s.subject.startsWith(letter))
   return (
     <>
-      <div className="eyebrow">Course explorer</div>
       <h1>All categories</h1>
       <p className="sub">Pick a letter to filter by course code.</p>
       <div className="letters" role="group" aria-label="Filter by first letter">
