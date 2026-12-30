@@ -8,6 +8,7 @@ import { Icon } from './Icon'
 export function AddMenu({ course, solid = false }: { course: Course; solid?: boolean }) {
   const { state, dispatch, derived } = useStore()
   const [open, setOpen] = useState(false)
+  const [below, setBelow] = useState(false)
   const [pulse, setPulse] = useState(0)
   const box = useRef<HTMLDivElement>(null)
   const id = useId()
@@ -20,6 +21,12 @@ export function AddMenu({ course, solid = false }: { course: Course; solid?: boo
     document.addEventListener('pointerdown', away)
     return () => document.removeEventListener('pointerdown', away)
   }, [open])
+
+  const toggle = () => {
+    // Opens upwards unless the page header would cover it.
+    if (!open && !solid) setBelow(box.current!.getBoundingClientRect().top < 400)
+    setOpen(!open)
+  }
 
   const add = (term: string | null) => {
     dispatch({ type: 'addDraft', code: course.code, term })
@@ -37,14 +44,14 @@ export function AddMenu({ course, solid = false }: { course: Course; solid?: boo
         if (e.key === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); setOpen(false); box.current?.querySelector('button')?.focus() }
       }}
     >
-      <button type="button" className={solid ? 'pill-btn solid' : 'pill-btn'} aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+      <button type="button" className={solid ? 'pill-btn solid' : 'pill-btn'} aria-expanded={open} aria-controls={id} onClick={toggle}>
         {draft ? <><Icon name="check" size={13} />{draft.term ? termName(draft.term) : 'Unassigned'}</> : solid ? 'Add to plan' : <><Icon name="plus" size={13} />Add</>}
         {solid && <Icon name="chevron" size={13} />}
         <span className="sr-only">{course.code}</span>
       </button>
       {pulse > 0 && <i className="ring" key={pulse} />}
       {open && (
-        <div className="menu" id={id}>
+        <div className={`menu ${below ? 'below' : ''}`} id={id}>
           <div className="menu-title">{draft ? 'Move to' : 'Add to draft'}</div>
           <button type="button" onClick={() => add(null)}>{derived.plan ? 'Let auto plan place it' : 'Unassigned (place later)'}</button>
           {derived.upcoming.map((term) => {

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { AddMenu } from '../components/AddMenu'
 import { Glide } from '../components/Glide'
 import { Icon } from '../components/Icon'
 import { RequirementGraph } from '../components/RequirementGraph'
@@ -90,6 +91,7 @@ function Course({ program, area, c }: { program: string; area: AuditArea; c: Aud
   const required = leavesOf(source.areas).some((l) => l.required?.includes(c.code))
   const choices = leavesOf(source.areas)
   const key = `${program}:${c.code}`
+  const listed = findCourse(c.code)
 
   return (
     <div className="area-row">
@@ -110,6 +112,7 @@ function Course({ program, area, c }: { program: string; area: AuditArea; c: Aud
           </select>
         </label>
       )}
+      {listed && (c.status === 'missing' || c.status === 'planned') && <AddMenu course={listed} />}
       <span className={`status ${status.tone}`}>{status.label}</span>
     </div>
   )

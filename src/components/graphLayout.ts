@@ -22,10 +22,10 @@ export const MIN_WIDTH = 680
 /** From here up, programs sit next to each other. */
 const SIDE_BY_SIDE = 1000
 const MARGIN = 16
-const GAP = 20
+const GAP = 24
 const STEPS = 420
 /** Resting distance from a node to its parent. */
-const REACH = { root: 0, area: 170, group: 135, course: 112 }
+const REACH = { root: 0, area: 180, group: 142, course: 118 }
 
 /** Space a node takes up, with its label. `up` and `down` are measured from the ball's centre. */
 export function boxOf(n: GraphNode) {

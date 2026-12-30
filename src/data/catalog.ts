@@ -28,6 +28,16 @@ export const EXPLORER: Course[] = [
 
 /** Known to the rules but only listed, not described. */
 const OTHERS: Course[] = [
+  // The sample programs require these, so they need to open and be added like any other.
+  { code: 'CS 101', title: 'Intro to Computing', credits: 3 },
+  { code: 'CS 120', title: 'Computing Science I', credits: 3 },
+  { code: 'CS 125', title: 'Computing Science II', credits: 3 },
+  { code: 'CS 220', title: 'Data Structures', credits: 3 },
+  { code: 'CS 230', title: 'Discrete Structures', credits: 3 },
+  { code: 'CS 250', title: 'Computer Architecture', credits: 3 },
+  { code: 'CS 300', title: 'Operating Systems', credits: 3 },
+  { code: 'CS 320', title: 'Databases', credits: 3 },
+  { code: 'ECON 105', title: 'Macroeconomics', credits: 3 },
   { code: 'BISC 101', title: 'General Biology', credits: 4 },
   { code: 'BISC 102', title: 'General Biology', credits: 4 },
   { code: 'CMNS 110', title: 'Communication Studies', credits: 3 },
