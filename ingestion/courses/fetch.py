@@ -1,4 +1,6 @@
 """Saves one term's undergraduate courses to a file, a department at a time, so a stopped run can go on."""
+from __future__ import annotations  # macOS ships Python 3.9
+
 import json
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path

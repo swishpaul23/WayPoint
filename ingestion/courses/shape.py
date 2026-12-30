@@ -1,4 +1,6 @@
 """Turns SFU's wording into the values the catalog stores. Nothing is guessed: odd values raise."""
+from __future__ import annotations  # macOS ships Python 3.9
+
 import html
 import re
 
