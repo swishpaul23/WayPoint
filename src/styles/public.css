@@ -110,6 +110,9 @@
 .center-link { display: flex; margin: 14px auto 0; color: var(--muted); }
 .progress { height: 8px; margin: 12px 0 18px; border-radius: 4px; background: var(--track); overflow: hidden; }
 .progress i { display: block; height: 100%; background: var(--red); transition: width 0.3s var(--ease); }
+.progress.busy i { width: 35%; animation: busy 1.4s ease-in-out infinite; }
+@keyframes busy { from { transform: translateX(-100%); } to { transform: translateX(290%); } }
+.note ul { margin: 4px 0 0; padding-left: 18px; list-style: disc; }
 .read-steps { line-height: 2; }
 .read-steps li::before { content: '○'; display: inline-block; width: 20px; }
 .read-steps [data-state='next'] { color: var(--muted); }

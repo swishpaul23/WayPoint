@@ -12,6 +12,8 @@ export type Profile = {
   program: string
   admitted: TermId
   graduation: TermId | ''
+  /** From another school or exams. One total, because the transcript doesn't list them by course. */
+  transferCredits: number
 }
 
 export const SAMPLE_PROFILE: Profile = {
@@ -21,6 +23,7 @@ export const SAMPLE_PROFILE: Profile = {
   program: 'Computer science, B.S.',
   admitted: '2024-7',
   graduation: '2028-1',
+  transferCredits: 0,
 }
 
 const done = (term: TermId, rows: [string, string, Grade][]): Attempt[] =>

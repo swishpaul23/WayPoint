@@ -5,6 +5,9 @@
   "installCommand": "npm ci",
   "buildCommand": "npm test && npm run build",
   "outputDirectory": "dist",
+  "functions": {
+    "api/upload.py": { "maxDuration": 30, "excludeFiles": "{src,server,db,public,dist,node_modules,ingestion/tests}/**" }
+  },
   "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }],
   "headers": [
     {

@@ -1,6 +1,6 @@
-import { matches, meetsGrade } from './grades'
-import { attemptsOf, evaluate, type Context } from './rules'
-import type { Attempt, Filter, Grade, Reason, Rule, Status } from './types'
+import { beats, failed, matches } from './grades'
+import { attemptsOf, evaluate, statusOf, type Context } from './rules'
+import type { Attempt, Filter, Grade, Mark, Reason, Rule, Status } from './types'
 
 export type Area = {
   id: string
@@ -20,7 +20,7 @@ export type Area = {
 
 export type Program = { id: string; name: string; short: string; calendarTerm: string; areas: Area[] }
 
-export type AuditCourse = { code: string; title?: string; credits: number; status: Status; grade?: Grade }
+export type AuditCourse = { code: string; title?: string; credits: number; status: Status; grade?: Grade | Mark }
 
 export type AuditArea = {
   id: string
@@ -51,10 +51,10 @@ export function audit(program: Program, ctx: Context, overrides: Record<string, 
   const latest = new Map<string, Attempt>()
   const weight = { completed: 2, enrolled: 1, draft: 0 }
   for (const a of ctx.attempts) {
-    if (a.grade === 'F') continue
+    if (a.grade && failed(a.grade)) continue
     const seen = latest.get(a.code)
     const better = !seen || weight[a.state] > weight[seen.state] ||
-      (a.grade && seen.grade && meetsGrade(a.grade, seen.grade))
+      (a.grade && seen.grade && beats(a.grade, seen.grade) >= 0)
     if (better) latest.set(a.code, a)
   }
 
@@ -77,8 +77,7 @@ export function audit(program: Program, ctx: Context, overrides: Record<string, 
     const min = area.minGrade ?? 'D'
     const courses: AuditCourse[] = byArea.get(area.id)!.map((a) => ({
       code: a.code, title: a.title, credits: a.credits, grade: a.grade,
-      status: a.state === 'enrolled' ? 'in_progress' : a.state === 'draft' ? 'planned'
-        : a.grade && !meetsGrade(a.grade, min) ? 'low_grade' : 'met',
+      status: statusOf(a, min),
     }))
     for (const code of area.required ?? [])
       if (!attemptsOf(code, ctx).length) courses.push({ code, credits: 0, status: 'missing' })

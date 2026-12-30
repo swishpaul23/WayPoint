@@ -1,5 +1,5 @@
 import postgres from 'postgres'
-import type { Attempt, Grade } from '../src/engine/types'
+import type { Attempt } from '../src/engine/types'
 import type { Me, StudentRecord } from './record.js'
 
 export type Sql = postgres.Sql
@@ -36,10 +36,11 @@ type Row = {
   sfu_id: string | null
   admitted: number | null
   graduation: number | null
+  transfer: number
   overrides: Record<string, string>
   version: number
   onboarded: boolean
-  attempts: { code: string; title: string; credits: number; term: number | null; status: keyof typeof STATE; grade: Grade | null }[]
+  attempts: { code: string; title: string; credits: number; term: number | null; status: keyof typeof STATE; grade: Attempt['grade'] | null }[]
   coop: { term: number; course: string | null }[]
 }
 
@@ -48,7 +49,7 @@ export const load = (sql: Sql, sub: string): Promise<Me> =>
     const [found] = await tx<{ data: Row }[]>`
       SELECT jsonb_build_object(
         'name', u.name, 'preferred', s.preferred_name, 'sfu_id', s.sfu_id,
-        'admitted', s.admission_term, 'graduation', s.graduation_term,
+        'admitted', s.admission_term, 'graduation', s.graduation_term, 'transfer', s.transfer_units,
         'overrides', s.area_overrides, 'version', s.version, 'onboarded', s.onboarded_at IS NOT NULL,
         'attempts', (SELECT coalesce(jsonb_agg(jsonb_build_object('code', raw_code, 'title', title, 'credits', units,
                        'term', term, 'status', status, 'grade', grade) ORDER BY id), '[]')
@@ -63,7 +64,7 @@ export const load = (sql: Sql, sub: string): Promise<Me> =>
       record: !r.onboarded ? null : {
         profile: {
           name: r.name, preferred: r.preferred, studentNumber: r.sfu_id ?? '',
-          admitted: toTerm(r.admitted!), graduation: r.graduation ? toTerm(r.graduation) : '',
+          admitted: toTerm(r.admitted!), graduation: r.graduation ? toTerm(r.graduation) : '', transferCredits: r.transfer,
         },
         attempts: r.attempts.map((a): Attempt => ({
           code: a.code, title: a.title, credits: a.credits, term: a.term ? toTerm(a.term) : null,
@@ -84,6 +85,7 @@ export const save = (sql: Sql, sub: string, version: number, r: StudentRecord): 
         preferred_name = ${r.profile.preferred}, sfu_id = ${r.profile.studentNumber || null},
         admission_term = ${toCode(r.profile.admitted)}::int,
         graduation_term = ${r.profile.graduation ? toCode(r.profile.graduation) : null}::int,
+        transfer_units = ${r.profile.transferCredits}::numeric,
         area_overrides = ${tx.json(r.overrides)}::jsonb
       WHERE user_id = ${id}::uuid AND version = ${version}::int
       RETURNING version`

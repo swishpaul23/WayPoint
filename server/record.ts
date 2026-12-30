@@ -1,11 +1,11 @@
-import type { Attempt, Grade } from '../src/engine/types'
+import type { Attempt } from '../src/engine/types'
 
 // What the browser and the API send each other. Imports in server/ and api/ need the
 // .js ending, because Vercel runs these files as plain ES modules.
 
 /** The part of the app's state that is saved. */
 export type StudentRecord = {
-  profile: { name: string; preferred: string; studentNumber: string; admitted: string; graduation: string }
+  profile: { name: string; preferred: string; studentNumber: string; admitted: string; graduation: string; transferCredits: number }
   attempts: Attempt[]
   coop: Record<string, { course: string | null }>
   overrides: Record<string, string>
@@ -21,7 +21,7 @@ export type Me = {
 
 export class BadRecord extends Error {}
 
-const GRADES: Grade[] = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D', 'F']
+const GRADES = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D', 'F', 'P', 'CR', 'CC', 'FD', 'N'] as const satisfies Attempt['grade'][]
 const TERM = /^20([0-3]\d|4[0-5])-[147]$/
 const CODE = /^[A-Z]{2,5} \d{3}[A-Z]?$/
 const MAX_ITEMS = 300
@@ -38,6 +38,11 @@ function text(v: unknown, field: string, max = 200): string {
   if (typeof v !== 'string' || v.trim().length > max || v.includes('\0')) throw new BadRecord(`${field} must be text up to ${max} characters`)
   return v.trim()
 }
+function units(v: unknown, field: string, max: number): number {
+  const n = typeof v === 'number' ? Math.round(v * 10) / 10 : NaN
+  if (!(n >= 0 && n <= max)) throw new BadRecord(`${field} must be between 0 and ${max}`)
+  return n
+}
 function term(v: unknown, field: string): string {
   if (typeof v !== 'string' || !TERM.test(v)) throw new BadRecord(`${field} must be a term`)
   return v
@@ -52,13 +57,13 @@ function attempt(v: unknown): Attempt {
   const a = object(v, 'course')
   if (typeof a.code !== 'string' || !CODE.test(a.code)) throw new BadRecord('course code must look like CMPT 225')
   if (a.state !== 'completed' && a.state !== 'enrolled' && a.state !== 'draft') throw new BadRecord('course state is unknown')
-  const credits = typeof a.credits === 'number' ? Math.round(a.credits * 10) / 10 : NaN
-  if (!(credits >= 0 && credits <= 15)) throw new BadRecord('course credits must be between 0 and 15')
+  const credits = units(a.credits, 'course credits', 15)
   const base = { code: a.code, title: text(a.title, 'course title'), credits, state: a.state as Attempt['state'] }
   if (a.state === 'draft') return { ...base, term: a.term === null ? null : term(a.term, 'course term') }
   if (a.state === 'enrolled') return { ...base, term: term(a.term, 'course term') }
-  if (!GRADES.includes(a.grade as Grade)) throw new BadRecord('completed course needs a letter grade')
-  return { ...base, term: term(a.term, 'course term'), grade: a.grade as Grade }
+  const grade = GRADES.find((g) => g === a.grade)
+  if (!grade) throw new BadRecord('completed course needs a grade')
+  return { ...base, term: term(a.term, 'course term'), grade }
 }
 
 /** Copies only known fields, so a request can't set things like where a grade came from. */
@@ -79,6 +84,7 @@ export function parseRecord(v: unknown): StudentRecord {
       preferred: text(p.preferred, 'preferred name'),
       admitted: term(p.admitted, 'admission term'),
       graduation: p.graduation === '' ? '' : term(p.graduation, 'graduation term'),
+      transferCredits: units(p.transferCredits ?? 0, 'transfer credits', 200),
     },
     attempts,
     coop: Object.fromEntries(entries(r.coop, 'co-op terms').map(([t, c]) => {
