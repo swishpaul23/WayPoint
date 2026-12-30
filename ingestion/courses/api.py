@@ -27,11 +27,18 @@ class Api:
 
     def get(self, *path: str):
         """The JSON at this path, or None when SFU says it doesn't exist."""
-        where = "/".join(path)
+        return self._ask(BASE + "/".join(path), json.loads)
+
+    def page(self, url: str):
+        """The page's HTML, or None when it doesn't exist."""
+        return self._ask(url, lambda body: body.decode("utf-8"))
+
+    def _ask(self, url: str, read):
+        where = url.split("sfu.ca/", 1)[-1]
         for attempt in range(TRIES):
             self._pace()
             try:
-                return json.loads(self._read(BASE + where))
+                return read(self._read(url))
             except urllib.error.HTTPError as error:
                 if error.code == 404:
                     return None

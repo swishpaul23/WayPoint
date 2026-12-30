@@ -55,6 +55,8 @@ export type Attempt = {
   designations?: string[]
   /** Missing means we don't know. */
   atSfu?: boolean
+  /** Set by the engine: an earlier course may already hold this credit. */
+  creditUnsure?: boolean
 }
 
 export type Course = {

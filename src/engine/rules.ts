@@ -1,4 +1,5 @@
 import { countedAttempts, failed, gpa, matches, meetsGrade } from './grades'
+import { blockedCredit, credited, type NoCredit } from './credit'
 import type { Attempt, Course, Filter, Grade, Reason, Result, Rule, Status, TermId } from './types'
 
 /** Worst to best. "all" takes its weakest child, "any" its strongest. */
@@ -17,11 +18,14 @@ export type Context = {
   programs?: string[]
   /** When the student was admitted: by program id, and `sfu` for the university. Missing means we don't know. */
   admitted?: Record<string, TermId>
+  /** By course code: what stops it earning credit. */
+  noCredit?: Record<string, NoCredit[]>
 }
 
 export const statusOf = (a: Attempt, min?: Grade): Status => {
   if (a.state === 'enrolled') return 'in_progress'
   if (a.state === 'draft') return 'planned'
+  if (a.creditUnsure) return 'needs_advisor'
   if (!a.grade) return min && min !== 'D' ? 'needs_advisor' : 'met'
   const meets = meetsGrade(a.grade, min ?? 'D')
   return meets === null ? 'needs_advisor' : meets ? 'met' : 'low_grade'
@@ -68,6 +72,7 @@ export function evaluate(rule: Rule, ctx: Context): Result {
     case 'n_of':
       return nOf(rule.n, rule.of, ctx)
     case 'units': {
+      if (ctx.noCredit) return evaluate(rule, credited(ctx))
       const pool = ctx.attempts.filter((a) => inTime(a, ctx.term) && matches(a, rule.filter))
       const other = rule.filter ? 0 : (ctx.transferCredits ?? 0)
       const units = (as: Attempt[]) => sumCredits(as) + other
@@ -238,11 +243,23 @@ export type Light = 'red' | 'yellow' | 'green'
 export function checkPlacement(course: Course, term: TermId, ctx: Context): { light: Light; reasons: Reason[] } {
   if (attemptsOf(course.code, ctx).some((a) => a.state === 'completed' && a.grade && meetsGrade(a.grade, 'C-')))
     return { light: 'yellow', reasons: [{ status: 'met', text: 'You’ve already completed this course' }] }
+  const spent = noCreditFor(course, term, ctx)
+  if (spent) return spent
   if (!course.prereq) return { light: 'green', reasons: [] }
   const { status, reasons } = evaluate(course.prereq, { ...ctx, term })
   const light = status === 'missing' || status === 'low_grade' ? 'red'
     : status === 'in_progress' || status === 'needs_advisor' ? 'yellow' : 'green'
   return { light, reasons: light === 'green' ? [] : reasons }
+}
+
+function noCreditFor(course: Course, term: TermId, ctx: Context): { light: Light; reasons: Reason[] } | null {
+  const placed: Attempt = { code: course.code, title: course.title, credits: course.credits, term, state: 'draft' }
+  const others = ctx.attempts.filter((a) => a.code !== course.code)
+  const blocked = blockedCredit({ ...ctx, attempts: [...others, placed] }).get(placed)
+  if (!blocked) return null
+  return blocked.only_if
+    ? { light: 'yellow', reasons: [{ status: 'needs_advisor', course: blocked.by, text: `You may get no credit for this after ${blocked.by}: ${blocked.only_if}` }] }
+    : { light: 'red', reasons: [{ status: 'missing', course: blocked.by, text: `No credit for this after ${blocked.by}` }] }
 }
 
 export const COOP_MAX_CREDITS = 4

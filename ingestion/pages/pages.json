@@ -1,0 +1,9 @@
+{
+  "programs": {
+    "credentials": "fees-and-regulations/credentials-offered.html",
+    "wqb": "fees-and-regulations/enrolment/WQB.html",
+    "bus-major": "programs/business/major/bachelor-of-business-administration.html",
+    "cmpt-minor": "programs/computing-science/minor.html"
+  },
+  "subjects": ["bus", "buec", "cmpt", "macm", "math", "stat", "econ"]
+}
