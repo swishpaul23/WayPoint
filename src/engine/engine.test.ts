@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest'
+import { CATALOG, SAME_AS, findCourse } from '../data/catalog'
+import { PROGRAMS, SAMPLE_ATTEMPTS } from '../data/sample'
+import { audit } from './audit'
+import { earnedCredits, gpa, gradeNeeded } from './grades'
+import { blockedBy, checkPlacement, coopRoom, evaluate } from './rules'
+import { nextTerm, termRange } from './terms'
+import type { Attempt, Grade, Rule } from './types'
+
+const took = (code: string, grade: Grade, term = '2025-7', credits = 3): Attempt => ({ code, title: code, credits, term, state: 'completed', grade })
+const now = (code: string, term = '2026-7'): Attempt => ({ code, title: code, credits: 3, term, state: 'enrolled' })
+const plan = (code: string, term: string | null): Attempt => ({ code, title: code, credits: 3, term, state: 'draft' })
+const need = (course: string, extra = {}): Rule => ({ type: 'course', course, min_grade: 'C-', ...extra })
+
+describe('course rules', () => {
+  it('says what grade was needed and what was earned', () => {
+    const r = evaluate(need('MATH 232'), { attempts: [took('MATH 232', 'D')] })
+    expect(r.status).toBe('low_grade')
+    expect(r.reasons[0]?.text).toBe('MATH 232 needs C-, you got D')
+  })
+  it('accepts exactly C-', () => {
+    expect(evaluate(need('X 100'), { attempts: [took('X 100', 'C-')] }).status).toBe('met')
+  })
+  it('does not count in-progress as done', () => {
+    expect(evaluate(need('X 100'), { attempts: [now('X 100')] }).status).toBe('in_progress')
+  })
+  it('uses the better attempt when a course is repeated', () => {
+    expect(evaluate(need('X 100'), { attempts: [took('X 100', 'D'), took('X 100', 'B', '2026-1')] }).status).toBe('met')
+    expect(evaluate(need('X 100'), { attempts: [took('X 100', 'D'), now('X 100')] }).status).toBe('in_progress')
+  })
+  it('allows a co-requisite in the same term, but not a prerequisite', () => {
+    const ctx = { attempts: [plan('X 100', '2027-1')], term: '2027-1' }
+    expect(evaluate(need('X 100'), ctx).status).toBe('missing')
+    expect(evaluate(need('X 100', { concurrent: true }), ctx).status).toBe('planned')
+  })
+  it('takes the weakest of "all" and the strongest of "any"', () => {
+    const attempts = [took('X 100', 'A'), now('X 200')]
+    expect(evaluate({ type: 'all', of: [need('X 100'), need('X 200')] }, { attempts }).status).toBe('in_progress')
+    expect(evaluate({ type: 'any', of: [need('X 100'), need('X 200')] }, { attempts }).status).toBe('met')
+    expect(evaluate({ type: 'n_of', n: 2, of: [need('X 100'), need('X 200'), need('X 300')] }, { attempts }).status).toBe('in_progress')
+  })
+  it('never passes a rule type it does not know', () => {
+    expect(evaluate({ type: 'residency' } as unknown as Rule, { attempts: [] }).status).toBe('needs_advisor')
+  })
+  it('does not let failed or unfinished courses fill a unit rule', () => {
+    const rule: Rule = { type: 'units', min: 6 }
+    expect(evaluate(rule, { attempts: [took('X 100', 'A'), took('X 101', 'F')] }).status).toBe('missing')
+    expect(evaluate(rule, { attempts: [took('X 100', 'A'), now('X 101')] }).status).toBe('in_progress')
+  })
+})
+
+describe('planner', () => {
+  const ctx = { attempts: SAMPLE_ATTEMPTS, sameAs: SAME_AS }
+  it('is red for a low grade, green when ready, and red in the wrong order', () => {
+    expect(checkPlacement(findCourse('MACM 316')!, '2027-1', ctx).light).toBe('red')
+    expect(checkPlacement(findCourse('CMPT 354')!, '2027-1', ctx).light).toBe('green')
+    const together = { ...ctx, attempts: [...SAMPLE_ATTEMPTS, plan('CMPT 354', '2027-7')] }
+    expect(checkPlacement(findCourse('CMPT 454')!, '2027-7', together).light).toBe('red')
+    expect(checkPlacement(findCourse('CMPT 454')!, '2028-1', together).light).toBe('green')
+  })
+  it('is yellow while a prerequisite is in progress', () => {
+    const course = { code: 'Y 1', title: '', credits: 3, prereq: need('CS 300') }
+    expect(checkPlacement(course, '2027-1', ctx).light).toBe('yellow')
+  })
+  it('lists what a low grade blocks', () => {
+    expect(blockedBy('MATH 232', CATALOG, ctx)).toEqual(['MACM 316'])
+  })
+  it('follows the chain of blocked courses', () => {
+    expect(blockedBy('ECON 103', CATALOG, ctx)).toEqual(['BUS 312', 'BUS 315'])
+  })
+  it('caps a co-op term at one course and four credits', () => {
+    expect(coopRoom([], findCourse('CMPT 354')).ok).toBe(true)
+    expect(coopRoom([plan('CS 310', '2027-1')], findCourse('CMPT 354')).ok).toBe(false)
+    expect(coopRoom([], findCourse('BUS 312')).ok).toBe(false)
+  })
+  it('walks terms across the year end', () => {
+    expect(nextTerm('2026-7')).toBe('2027-1')
+    expect(termRange('2027-1', '2028-1')).toEqual(['2027-1', '2027-4', '2027-7', '2028-1'])
+  })
+})
+
+describe('grades', () => {
+  it('weights GPA by credits and skips ungraded courses', () => {
+    expect(gpa([took('X 1', 'A', '2025-7', 4), took('X 2', 'C', '2025-7', 2), now('X 3')])).toBeCloseTo(20 / 6)
+    expect(gpa([now('X 3')])).toBeNull()
+  })
+  it('finds the lowest grade that reaches a target', () => {
+    const one = [took('X 1', 'C')]
+    expect(gradeNeeded(one, 3, 2)).toBe('C')
+    expect(gradeNeeded(one, 3, 2.5)).toBe('B')
+    expect(gradeNeeded(one, 3, 4)).toBeNull()
+  })
+})
+
+describe('degree audit on the sample student', () => {
+  const ctx = { attempts: SAMPLE_ATTEMPTS, sameAs: SAME_AS }
+  const major = audit(PROGRAMS[0]!, ctx)
+  const area = (id: string, from = major) => [...from.areas, ...from.areas.flatMap((a) => a.children)].find((a) => a.id === id)!
+
+  it('adds up to the degree and matches the transcript', () => {
+    expect(major.need).toBe(120)
+    expect(earnedCredits(SAMPLE_ATTEMPTS)).toBe(72)
+    expect(area('core-lower').done).toBe(18)
+    expect(area('math').done).toBe(12)
+    expect(area('gened').done).toBe(24)
+    // 72 earned, less the 3 credits whose D does not meet the C- minimum
+    expect(major.done).toBe(69)
+  })
+  it('lets one course count in both the major and the minor', () => {
+    const minor = audit(PROGRAMS[1]!, ctx)
+    expect(area('bus-lower', minor).done).toBe(3)
+    expect(area('electives').courses.map((c) => c.code)).toContain('ECON 105')
+  })
+  it('moves a course when the student overrides it', () => {
+    const moved = audit(PROGRAMS[0]!, ctx, { 'cs-major:STAT 100': 'electives' })
+    expect(area('gened', moved).done).toBe(21)
+    expect(area('electives', moved).courses.map((c) => c.code)).toContain('STAT 100')
+  })
+})

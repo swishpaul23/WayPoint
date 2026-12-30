@@ -1,0 +1,61 @@
+/* Colours come from the Raylight screens. Spacing follows an 8pt grid. */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #fbf8f8;
+  --surface: #fff;
+  --sunken: #f7f1f2;
+  --text: #22181a;
+  --muted: #6f6366;
+  --line: #ebe1e3;
+  --line-strong: #d9cbce;
+  --red: #cc0633;
+  --red-hover: #a9052a;
+  --red-text: #a6192e;
+  --tint: #fcedf0;
+  --track: #f4e9eb;
+  --danger: #b3261e;
+  --done: #2e8b57; --done-bg: #eaf6ef; --done-text: #1f6b41;
+  --now: #d59117; --now-bg: #fff4df; --now-text: #7a5200;
+  --plan: #6d6ee6; --plan-bg: #eeeefd; --plan-text: #4243ad;
+  --low: #cc0633; --low-bg: #fcedf0; --low-text: #a6192e;
+  --none: #b9adb1; --none-bg: #f7f4f5; --none-text: #5f5256;
+  --gold: #d9a520; --gold-text: #7a5200; --gold-bg: #fff1cc;
+  --raised: #fff;
+  --root-node: #6e0d20;
+  --shadow: 0 16px 40px rgb(34 24 26 / 0.16);
+  --scrim: rgb(34 24 26 / 0.45);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #1b1718;
+  --surface: #241f20;
+  --sunken: #2e2729;
+  --text: #f3ecee;
+  --muted: #b5a8ac;
+  --line: #3a3436;
+  --line-strong: #544a4d;
+  --red-text: #ff8fa3;
+  --tint: #3d1c25;
+  --track: #3a3033;
+  --danger: #ff8a80;
+  --done-bg: #17301f; --done-text: #8fdcae;
+  --now-bg: #35280f; --now-text: #f2c777;
+  --plan: #8b8cf0; --plan-bg: #25254a; --plan-text: #bcbdf8;
+  --low: #ff5c7c; --low-bg: #3d1c25; --low-text: #ff9db0;
+  --none: #84777b; --none-bg: #2a2426; --none-text: #c2b6ba;
+  --gold-text: #f2c777; --gold-bg: #35280f;
+  --raised: #544a4d;
+  --root-node: #a3203c;
+  --shadow: 0 16px 40px rgb(0 0 0 / 0.5);
+  --scrim: rgb(0 0 0 / 0.6);
+}
+[data-contrast='more'] { --muted: #473c3f; --line: #a5969a; --line-strong: #75676b; --red-text: #8a0f24; }
+[data-theme='dark'][data-contrast='more'] { --muted: #e2d8db; --line: #75686c; --line-strong: #a5969a; --red-text: #ffb3c0; }
+
+[data-side='red'] { --side: #6e0d20; }
+[data-side='charcoal'] { --side: #26262b; }
+[data-side='navy'] { --side: #17284a; }
+[data-side='forest'] { --side: #173b2c; }
+[data-side='plum'] { --side: #3d1f4e; }

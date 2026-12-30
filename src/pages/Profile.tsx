@@ -1,0 +1,33 @@
+import { Link } from 'react-router-dom'
+import { Icon } from '../components/Icon'
+import { ADVISOR, CURRENT_TERM, DEGREE_CREDITS } from '../data/sample'
+import { nextTerm, termName, termRange } from '../engine/terms'
+import { useStore } from '../state/store'
+
+export const GRADUATION_TERMS = termRange(nextTerm(CURRENT_TERM), '2032-7')
+
+export function Profile() {
+  const { state, dispatch, derived } = useStore()
+  const p = state.profile
+  return (
+    <div className="narrow">
+      <h1>Profile</h1>
+      <p className="sub">Your academic details, read from your transcript.</p>
+      <div className="row gap-16 who"><span className="face"><Icon name="user" size={32} /></span><div><h2>{p.name || 'No name yet'}</h2><div className="muted">{p.program}{p.graduation && ` · Graduating ${termName(p.graduation)}`}</div></div></div>
+      <section className="card">
+        <h2>Academic details</h2>
+        <dl>
+          <div><dt>Program</dt><dd>{p.program}</dd></div>
+          <div><dt>Credits completed</dt><dd>{derived.credits} of {DEGREE_CREDITS}</dd></div>
+          <div><dt>Admitted</dt><dd>{termName(p.admitted)}</dd></div>
+          <div><dt><label htmlFor="grad">Target graduation</label></dt><dd>
+            <select id="grad" value={p.graduation} onChange={(e) => dispatch({ type: 'profile', profile: { graduation: e.target.value } })}>
+              <option value="">Not set</option>{GRADUATION_TERMS.map((t) => <option key={t} value={t}>{termName(t)}</option>)}
+            </select></dd></div>
+          <div><dt>Academic advisor</dt><dd>{ADVISOR.name}</dd></div>
+        </dl>
+      </section>
+      <div className="row between gap-12 wrap"><span className="muted">Something wrong? Your advisor can correct it.</span><Link className="btn soft" to="/app/messages" state={{ draft: `Hi ${ADVISOR.short}, something on my profile looks wrong: ` }}>Message advisor</Link></div>
+    </div>
+  )
+}
