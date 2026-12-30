@@ -11,6 +11,8 @@ export type StudentRecord = {
   overrides: Record<string, string>
   /** Auto plan choices. The plan itself is worked out from them, never saved. */
   auto: { on: boolean; summers: boolean; coops: number }
+  /** Codes of the student's programs, like bus-major. Missing leaves the saved ones alone. */
+  programs?: string[]
 }
 export type Me = {
   /** Our own user id, never the sign-in service's. */
@@ -23,9 +25,13 @@ export type Me = {
 
 export class BadRecord extends Error {}
 
-const GRADES = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D', 'F', 'P', 'CR', 'CC', 'FD', 'N'] as const satisfies Attempt['grade'][]
+const GRADES = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D', 'F', 'P', 'CR', 'CC', 'TR', 'FD', 'N'] as const satisfies Attempt['grade'][]
 const TERM = /^20([0-3]\d|4[0-5])-[147]$/
-const CODE = /^[A-Z]{2,5} \d{3}[A-Z]?$/
+/** Transfer credit can be for a level instead of a course, like BISC 1XX, and more than once. */
+const CODE = /^[A-Z]{2,5} (\d{3}[A-Z]?|\d[\dX]X( \(\d\))?)$/
+const LABELS = ['W', 'Q', 'B-Hum', 'B-Soc', 'B-Sci']
+const PROGRAM = /^[a-z][a-z0-9-]{1,39}$/
+const MAX_PROGRAMS = 8
 const MAX_ITEMS = 300
 const MAX_COOPS = 5
 
@@ -65,6 +71,13 @@ function autoPlan(v: unknown): StudentRecord['auto'] {
   return { on, summers, coops }
 }
 
+function programs(v: unknown): string[] | undefined {
+  if (v === undefined) return undefined
+  if (!Array.isArray(v) || v.length > MAX_PROGRAMS || !v.every((p) => typeof p === 'string' && PROGRAM.test(p)) || new Set(v).size !== v.length)
+    throw new BadRecord(`programs must be a list of up to ${MAX_PROGRAMS} program codes`)
+  return v
+}
+
 function attempt(v: unknown): Attempt {
   const a = object(v, 'course')
   if (typeof a.code !== 'string' || !CODE.test(a.code)) throw new BadRecord('course code must look like CMPT 225')
@@ -75,7 +88,13 @@ function attempt(v: unknown): Attempt {
   if (a.state === 'enrolled') return { ...base, term: term(a.term, 'course term') }
   const grade = GRADES.find((g) => g === a.grade)
   if (!grade) throw new BadRecord('completed course needs a grade')
-  return { ...base, term: term(a.term, 'course term'), grade }
+  if (a.atSfu !== undefined && typeof a.atSfu !== 'boolean') throw new BadRecord('where a course was taken must be true or false')
+  if (grade === 'TR' && a.atSfu !== false) throw new BadRecord('test credit can’t be a course taken at SFU')
+  const taken = { ...base, term: term(a.term, 'course term'), grade, ...(a.atSfu !== undefined && { atSfu: a.atSfu }) }
+  // Labels for SFU courses come from the catalog, so a request can't make them up.
+  if (a.atSfu !== false || a.designations === undefined) return taken
+  if (!Array.isArray(a.designations) || !a.designations.every((d) => LABELS.includes(d as string))) throw new BadRecord('course labels are unknown')
+  return { ...taken, designations: [...new Set(a.designations as string[])] }
 }
 
 /** Copies only known fields, so a request can't set things like where a grade came from. */
@@ -105,5 +124,6 @@ export function parseRecord(v: unknown): StudentRecord {
     })),
     overrides: Object.fromEntries(entries(r.overrides, 'moved courses').map(([k, area]) => [text(k, 'moved course', 80), text(area, 'area', 80)])),
     auto: autoPlan(r.auto),
+    ...(r.programs !== undefined && { programs: programs(r.programs) }),
   }
 }

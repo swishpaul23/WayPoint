@@ -1,24 +1,24 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 
-/** Runs api/me.ts inside `npm run dev`, the way Vercel runs it once published. */
+/** Runs api/me.ts and api/catalog.ts inside `npm run dev`, the way Vercel runs it once published. */
 const devApi = (): Plugin => ({
   name: 'dev-api',
   apply: 'serve',
   configureServer(server) {
-    server.middlewares.use('/api/me', async (req, res) => {
+    for (const path of ['/api/me', '/api/catalog']) server.middlewares.use(path, async (req, res) => {
       const body: Buffer[] = []
       for await (const chunk of req) body.push(chunk as Buffer)
       try {
-        const api = (await server.ssrLoadModule('/api/me.ts')) as Record<string, (r: Request) => Promise<Response>>
-        const reply = await api[req.method ?? 'GET']!(new Request('http://localhost/api/me', {
+        const api = (await server.ssrLoadModule(`${path}.ts`)) as Record<string, (r: Request) => Promise<Response>>
+        const reply = await api[req.method ?? 'GET']!(new Request(`http://localhost${path}`, {
           method: req.method,
           headers: { authorization: req.headers.authorization ?? '' },
           ...(body.length && { body: Buffer.concat(body) }),
         }))
         res.writeHead(reply.status, Object.fromEntries(reply.headers)).end(await reply.text())
       } catch (e) {
-        server.config.logger.error(`api/me: ${(e as Error).message}`)
+        server.config.logger.error(`${path}: ${(e as Error).message}`)
         res.writeHead(500, { 'Content-Type': 'application/json' }).end('{"error":"server"}')
       }
     })
