@@ -169,3 +169,23 @@ export function coopRoom(drafts: Attempt[], adding?: Course): { ok: boolean; rea
   return { ok: true }
 }
 
+
+export type TermChoice = { term: TermId; full: boolean; note?: string }
+
+/** Terms a course could be added to, with a warning where it wouldn't work as a step toward `target`. */
+export function termChoices(course: Course, target: Course, terms: TermId[], ctx: Context, coopTerms: TermId[]): TermChoice[] {
+  const own = attemptsOf(course.code, ctx).filter((a) => a.state === 'draft')
+  const rest = ctx.attempts.filter((a) => !own.includes(a))
+  const targetTerm = attemptsOf(target.code, ctx).find((a) => a.state === 'draft')?.term
+  return terms.map((term) => {
+    const coop = coopTerms.includes(term)
+    const full = coop && !coopRoom(rest.filter((a) => a.state === 'draft' && a.term === term), course).ok
+    if (full) return { term, full, note: 'Co-op term, full' }
+    const placed: Attempt = { code: course.code, title: course.title, credits: course.credits, term, state: 'draft' }
+    const late = targetTerm && checkPlacement(target, targetTerm, { ...ctx, attempts: [...rest, placed] }).reasons
+      .some((r) => r.course === course.code && (r.status === 'missing' || r.status === 'low_grade'))
+    if (late) return { term, full, note: `Too late for ${target.code}` }
+    const before = course.prereq && evaluate(course.prereq, { ...ctx, term }).reasons.find((r) => r.status === 'missing' || r.status === 'low_grade')
+    return { term, full, note: before ? before.text : coop ? 'Co-op term' : undefined }
+  })
+}
