@@ -244,6 +244,8 @@ describe.skipIf(!url)('database', () => {
       await admin`INSERT INTO catalog.course_rule (course_id, effective_term, rule, source_text, status, reviewed_by) VALUES (${c!.id}, 1271, '{"type":"units","min":15}', 'SFU wording', 'published', ${by})`
       await admin`INSERT INTO catalog.course_exclusion (course_id, effective_term, blocked_by, only_if, source_text, status, reviewed_by) VALUES (${c!.id}, 1271, '{"courses":["CMNS 1"]}', NULL, 'SFU wording', 'published', ${by}), (${c!.id}, 1271, '{"courses":["DRAFT 1"]}', NULL, 'SFU wording', 'draft', NULL)`
       await admin`INSERT INTO catalog.course (subject, number, title, units, degree_units) VALUES ('BUS', '425', 'Co-op', 3, false)`
+      const [h] = await admin`INSERT INTO catalog.course (subject, number, title, units) VALUES ('HIST', '300', 'History', 4) RETURNING id`
+      await admin`INSERT INTO catalog.course_term (course_id, term, title, units, designations, prerequisites, corequisites) VALUES (${h!.id}, 1271, 'History', 4, '{}', '45 units', '')`
     })
 
     it('are the same for everyone, with no drafts and none of SFU’s wording', async () => {
@@ -251,6 +253,8 @@ describe.skipIf(!url)('database', () => {
       expect(c.programs.map((p) => [p.code, p.calendar_term, p.requirements.map((r) => [r.key, r.parent, r.rule?.type])])).toEqual([
         ['fin', '2025-7', [['core', undefined, undefined], ['all', 'core', 'course']]], ['fin', '2027-1', [['core', undefined, undefined], ['all', 'core', 'course']]]])
       expect(c.courses.find((x) => x.code === 'BUS 360W')).toEqual({ code: 'BUS 360W', title: 'Business Communication', credits: 4, prereq: { type: 'units', min: 15 } })
+      expect(c.courses.find((x) => x.code === 'HIST 300')).toMatchObject({ unchecked: true })
+      expect(c.courses.find((x) => x.code === 'BUS 425')).not.toHaveProperty('unchecked')
       expect(c.noCredit).toEqual({ 'BUS 360W': [{ blocked_by: { courses: ['CMNS 1'] } }] })
       expect(c.noDegreeUnits).toEqual(['BUS 425'])
       expect(JSON.stringify(c)).not.toContain('SFU wording')

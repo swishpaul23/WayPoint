@@ -106,6 +106,16 @@ def test_quick_mode_asks_once_a_department_and_a_full_fetch_replaces_it(tmp_path
     assert read(fetch(api, "2027/spring", tmp_path, say=lambda _: None))["cmpt"]["courses"][0]["details"]
 
 
+def test_past_terms_ask_for_each_outline_once_and_fall_back_when_there_is_no_d100(tmp_path):
+    pages = term(_1={"designation": "Writing"}, _2={})
+    pages["2027/spring/cmpt/2/d200"] = pages.pop("2027/spring/cmpt/2/d100")
+    api = Fake(pages)
+    first, second = read(fetch(api, "2027/spring", tmp_path, past=True, say=lambda _: None))["cmpt"]["courses"]
+    assert first["details"]["designations"] == ["W"] and first["sections"] is None
+    assert second["details"]
+    assert [a for a in api.asked if "/1" in a] == ["2027/spring/cmpt/1/d100"]
+
+
 def test_retries_then_gives_up_but_takes_404_as_an_answer(monkeypatch):
     api = Api(per_second=1000, wait=lambda _: None)
     answers = iter([503, None])

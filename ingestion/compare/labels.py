@@ -27,7 +27,7 @@ def _look_up(api, a: dict) -> list[str] | None:
     year, season = a["term"].split("-")
     department, number = a["code"].split()
     try:
-        course = course_in(api, f"{year}/{SEASONS[season]}", department.lower(), {"value": number.lower(), "text": number})
+        course = course_in(api, f"{year}/{SEASONS[season]}", department.lower(), {"value": number.lower(), "text": number}, past=True)
     except (ApiError, Unexpected):
         return None
     return course["details"]["designations"] if course and course["details"] else None

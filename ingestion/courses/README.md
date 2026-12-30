@@ -26,6 +26,14 @@ For older terms, `--offered-only` just notes which courses ran. That is about 80
 python -m courses fetch 2025/spring 2025/summer 2025/fall --offered-only
 ```
 
+## Past terms
+
+SFU changes which courses carry a writing, quantitative or breadth label, so the app needs the labels from the term each student took a course. This takes about 5 minutes a term and can run while you do something else:
+
+```
+python -m courses fetch --past 2020/fall 2021/spring 2021/summer
+```
+
 ## Load
 
 1. Run `db/migrations/007_course_loading.sql` if you haven't.

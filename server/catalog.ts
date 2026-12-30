@@ -5,7 +5,8 @@ import { toTerm, type Sql } from './db.js'
 /** Everything the rules need, for every student alike. SFU's own wording stays in the database. */
 export type Catalog = {
   programs: (StoredProgram & { parent?: string })[]
-  courses: { code: string; title: string; credits: number; prereq?: Rule }[]
+  /** `unchecked` means SFU lists prerequisites that haven't been turned into a rule yet. */
+  courses: { code: string; title: string; credits: number; prereq?: Rule; unchecked?: true }[]
   noCredit: Record<string, { blocked_by: Filter; only_if?: string }[]>
   noDegreeUnits: string[]
 }
@@ -25,9 +26,12 @@ export async function loadCatalog(sql: Sql): Promise<Catalog> {
         FROM catalog.program_version v JOIN catalog.program p ON p.id = v.program_id WHERE v.status = 'published'),
       'courses', (
         SELECT coalesce(jsonb_agg(jsonb_build_object('code', c.subject || ' ' || c.number, 'title', c.title, 'credits', c.units)
-          || CASE WHEN r.rule IS NULL THEN '{}' ELSE jsonb_build_object('prereq', r.rule) END ORDER BY c.subject, c.number), '[]')
+          || CASE WHEN r.rule IS NULL THEN '{}' ELSE jsonb_build_object('prereq', r.rule) END
+          || CASE WHEN r.rule IS NULL AND w.prerequisites || w.corequisites <> '' THEN '{"unchecked": true}'::jsonb ELSE '{}' END ORDER BY c.subject, c.number), '[]')
         FROM catalog.course c LEFT JOIN LATERAL (
-          SELECT rule FROM catalog.course_rule WHERE course_id = c.id AND status = 'published' ORDER BY effective_term DESC LIMIT 1) r ON true),
+          SELECT rule FROM catalog.course_rule WHERE course_id = c.id AND status = 'published' ORDER BY effective_term DESC LIMIT 1) r ON true
+        LEFT JOIN LATERAL (
+          SELECT prerequisites, corequisites FROM catalog.course_term WHERE course_id = c.id AND prerequisites IS NOT NULL ORDER BY term DESC LIMIT 1) w ON true),
       'noCredit', (
         SELECT coalesce(jsonb_object_agg(code, rules), '{}') FROM (
           SELECT c.subject || ' ' || c.number AS code, jsonb_agg(jsonb_strip_nulls(jsonb_build_object('blocked_by', e.blocked_by, 'only_if', e.only_if)) ORDER BY e.id) AS rules

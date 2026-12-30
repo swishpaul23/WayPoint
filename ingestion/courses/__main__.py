@@ -15,6 +15,7 @@ def main() -> int:
     args.add_argument("terms", nargs="+", metavar="term", help="like 2027/spring")
     args.add_argument("--only", nargs="+", type=str.lower, metavar="DEPT", help="fetch only these, like BUS CMPT")
     args.add_argument("--offered-only", action="store_true", help="just which courses ran, for older terms. Much faster")
+    args.add_argument("--past", action="store_true", help="for finished terms: units and WQB labels, without counting sections. About 5 minutes a term")
     args.add_argument("--folder", type=Path, default=Path("out/courses"))
     options = args.parse_args()
     try:
@@ -33,7 +34,7 @@ def _fetch(options) -> int:
     api = Api()
     for term in options.terms:
         print(term)
-        courses = [c for d in read(fetch(api, term, options.folder, options.only, options.offered_only)).values() for c in d["courses"]]
+        courses = [c for d in read(fetch(api, term, options.folder, options.only, options.offered_only, options.past)).values() for c in d["courses"]]
         unpublished = sum(not c["details"] and "problem" not in c for c in courses)
         print(f"{len(courses)} courses." + (f" {unpublished} without units or prerequisites yet." if unpublished and not options.offered_only else ""))
         _problems(courses)
