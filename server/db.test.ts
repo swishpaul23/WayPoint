@@ -31,6 +31,7 @@ const record: StudentRecord = {
 describe.skipIf(!url)('database', () => {
   let admin: Sql
   let api: Sql
+  let ingest: Sql
   const asUser = <T>(id: string, work: (tx: postgres.TransactionSql) => Promise<T>) =>
     api.begin(async (tx) => { await tx`SELECT set_config('app.user_id', ${id}, true)`; return work(tx) })
 
@@ -40,9 +41,10 @@ describe.skipIf(!url)('database', () => {
     await admin.unsafe(`CREATE SCHEMA auth;
       CREATE TABLE auth.users (id uuid PRIMARY KEY, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb);
       CREATE TABLE auth.identities (user_id uuid REFERENCES auth.users ON DELETE CASCADE, provider text, identity_data jsonb);`)
-    for (const f of ['001_schema', '002_access', '003_supabase_accounts', '004_transfer_units', '005_auto_plan'])
+    for (const f of ['001_schema', '002_access', '003_supabase_accounts', '004_transfer_units', '005_auto_plan', '006_program_catalog'])
       await admin.unsafe(readFileSync(`db/migrations/${f}.sql`, 'utf8'))
     await admin.unsafe(`CREATE ROLE waypoint_api LOGIN PASSWORD 'test' IN ROLE api_rw`)
+    await admin.unsafe(`CREATE ROLE waypoint_ingest LOGIN PASSWORD 'test' IN ROLE ingest_rw`)
     const person = async (id: string, email: string, provider = 'google', confirmed = true) => {
       await admin`INSERT INTO auth.users VALUES (${id}, ${email}, ${confirmed ? new Date() : null}, '{"full_name":"From Google"}')`
       await admin`INSERT INTO auth.identities VALUES (${id}, ${provider}, jsonb_build_object('email', ${email}::text))`
@@ -56,8 +58,10 @@ describe.skipIf(!url)('database', () => {
     const u = new URL(url!)
     u.username = 'waypoint_api'; u.password = 'test'
     api = connect(u.href)
+    u.username = 'waypoint_ingest'
+    ingest = connect(u.href)
   })
-  afterAll(async () => { await api?.end(); await admin?.end() })
+  afterAll(async () => { await api?.end(); await ingest?.end(); await admin?.end() })
 
   it('starts a new student empty, with the name from Google', async () => {
     expect(await load(api, A)).toMatchObject({ name: 'From Google', version: 0, record: null })
@@ -128,6 +132,87 @@ describe.skipIf(!url)('database', () => {
       expect((await tx`UPDATE student.course_attempt SET grade = 'F' WHERE student_id = ${a}`).count).toBe(0)
     })
     await expect(remove(api, ADVISOR)).rejects.toMatchObject({ code: 'WP002' })
+  })
+
+  describe('catalog', () => {
+    let reviewer: string
+    let student: string
+    let version: number
+    const rule = { type: 'units', min: 3 }
+    const programs = (tx: Sql | postgres.TransactionSql) => tx`SELECT status FROM catalog.program_version WHERE id = ${version}`
+    const add = (tx: Sql | postgres.TransactionSql, key: string, extra: Record<string, unknown> = {}) =>
+      tx`INSERT INTO catalog.requirement ${tx({ program_version_id: version, key, label: key, kind: 'courses', rule: tx.json(rule), source_text: 'text', ...extra } as never)} RETURNING id`
+
+    beforeAll(async () => {
+      reviewer = (await load(api, GMAIL)).id
+      student = (await load(api, B)).id
+      await admin`UPDATE student.app_user SET role = 'admin' WHERE id = ${reviewer}`
+      const [p] = await ingest`INSERT INTO catalog.program (code, name, kind) VALUES ('sfu', 'University requirements', 'university') RETURNING id`
+      const [v] = await ingest`INSERT INTO catalog.program_version (program_id, calendar_term) VALUES (${p!.id}, 1271) RETURNING id`
+      version = v!.id
+    })
+
+    it('nests requirements, but only within one program version', async () => {
+      const [section] = await add(ingest, 'wqb', { kind: 'section', rule: null })
+      await add(ingest, 'writing', { kind: 'wqb', parent_id: section!.id, uses_courses: false })
+      const [p] = await ingest`INSERT INTO catalog.program (code, name, kind) VALUES ('other', 'Other', 'extended_minor') RETURNING id`
+      const [v] = await ingest`INSERT INTO catalog.program_version (program_id, calendar_term) VALUES (${p!.id}, 1271) RETURNING id`
+      await expect(add(ingest, 'x', { program_version_id: v!.id, parent_id: section!.id })).rejects.toMatchObject({ code: '23503' })
+      await expect(add(ingest, 'y', { rule: null })).rejects.toMatchObject({ code: '23514' })
+      await expect(add(ingest, 'z', { kind: 'gpa' })).rejects.toMatchObject({ code: '23514' })
+    })
+    it('lets ingestion redo a draft, but never approve one', async () => {
+      await add(ingest, 'spare')
+      expect((await ingest`DELETE FROM catalog.requirement WHERE key = 'spare'`).count).toBe(1)
+      await expect(ingest`UPDATE catalog.program_version SET status = 'published', reviewed_by = ${reviewer}, reviewed_at = now()`).rejects.toMatchObject({ code: '42501' })
+    })
+    it('hides drafts and source pages from students', async () => {
+      await ingest`INSERT INTO catalog.source_page (url, calendar_term, sha256, content) VALUES ('https://example.com', 1271, ${'a'.repeat(64)}, 'page')`
+      await asUser(student, async (tx) => {
+        expect(await programs(tx)).toHaveLength(0)
+        expect(await tx`SELECT 1 FROM catalog.requirement`).toHaveLength(0)
+        expect(await tx`SELECT 1 FROM catalog.source_page`).toHaveLength(0)
+        expect((await tx`UPDATE catalog.program_version SET status = 'published'`).count).toBe(0)
+      })
+      expect(await asUser(reviewer, (tx) => tx`SELECT 1 FROM catalog.source_page`)).toHaveLength(1)
+    })
+    it('names the person who approved, whoever the request claims', async () => {
+      await asUser(reviewer, (tx) => tx`UPDATE catalog.program_version SET status = 'published', reviewed_by = ${student} WHERE id = ${version}`)
+      const [v] = await admin`SELECT reviewed_by, reviewed_at FROM catalog.program_version WHERE id = ${version}`
+      expect(v!.reviewed_by).toBe(reviewer)
+      expect(v!.reviewed_at).toBeInstanceOf(Date)
+      expect(await asUser(student, (tx) => programs(tx))).toHaveLength(1)
+      expect(await asUser(student, (tx) => tx`SELECT 1 FROM catalog.requirement`)).toHaveLength(2)
+    })
+    it('refuses to publish with no reviewer', async () => {
+      await expect(admin`UPDATE catalog.program_version SET status = 'published' WHERE status = 'draft'`).rejects.toMatchObject({ code: '23514' })
+    })
+    it('keeps ingestion away from approved rules', async () => {
+      expect(await programs(ingest)).toEqual([{ status: 'published' }])
+      expect((await ingest`UPDATE catalog.program_version SET status = 'draft' WHERE id = ${version}`).count).toBe(0)
+      expect((await ingest`DELETE FROM catalog.requirement WHERE program_version_id = ${version}`).count).toBe(0)
+    })
+    it('freezes an approved program until it goes back to draft', async () => {
+      const edit = (tx: postgres.TransactionSql) => tx`UPDATE catalog.requirement SET label = 'Writing credit' WHERE key = 'writing'`
+      await expect(asUser(reviewer, edit)).rejects.toMatchObject({ code: 'WP003' })
+      await asUser(reviewer, async (tx) => {
+        await tx`UPDATE catalog.program_version SET status = 'draft' WHERE id = ${version}`
+        expect((await edit(tx)).count).toBe(1)
+        await tx`UPDATE catalog.program_version SET status = 'published' WHERE id = ${version}`
+      })
+      expect((await asUser(reviewer, (tx) => tx`DELETE FROM catalog.program_version WHERE id = ${version}`)).count).toBe(1)
+    })
+    it('keeps what a course was in each term', async () => {
+      const [c] = await ingest`INSERT INTO catalog.course (subject, number, title, units) VALUES ('BUS', '360W', 'Business Communication', 4) RETURNING id`
+      await ingest`INSERT INTO catalog.course_term (course_id, term, title, units, designations, sections) VALUES
+        (${c!.id}, 1267, 'Business Communication', 4, '{W}', 6), (${c!.id}, 1271, 'Business Communication', 3, '{W}', 5)`
+      expect(await asUser(student, (tx) => tx`SELECT units::float FROM catalog.course_term ORDER BY term`)).toEqual([{ units: 4 }, { units: 3 }])
+      expect((await asUser(student, (tx) => tx`UPDATE catalog.course_term SET units = 9`)).count).toBe(0)
+    })
+    it('does not claim to know where a typed-in course was taken', async () => {
+      await save(api, B, 0, { ...record, profile: { ...record.profile, name: 'From Google' } })
+      expect(await admin`SELECT DISTINCT is_transfer FROM student.course_attempt WHERE student_id = ${student}`).toEqual([{ is_transfer: null }])
+    })
   })
 
   it('deletes everything, and the old sign-in stops working', async () => {
