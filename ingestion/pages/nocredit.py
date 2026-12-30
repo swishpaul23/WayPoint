@@ -7,7 +7,7 @@ COURSE = re.compile(r"^#+ ([A-Z]{2,4}) (X?\d{3}[A-Z]?) - ")
 SENTENCE = re.compile(r"(Students (?:with|who)[^.]*?(?:further credit|cannot|may not)[^.]*)\.")
 LIST = re.compile(r"(?:credit for|have taken|completed)\s+(.*?)\s*,?\s*(?:first\s+)?(?:may not|cannot)\b")
 # What limits it to one topic or period. The app can't see that on a record.
-LIMIT = re.compile(r"\b(under (?:the )?(?:title|topic|this topic)|when offered|when the subject|\(topic|offered in|between|before|in (?:spring|summer|fall)|\((?:spring|summer|fall))", re.I)
+LIMIT = re.compile(r"\b(?:under (?:the )?(?:title|topic|this topic)|when offered|when the subject|selected topics|offered in|between|before|in (?:spring|summer|fall))|\((?:topic|spring|summer|fall|sustainable)", re.I)
 
 
 def no_credit(text: str) -> tuple[dict[str, list[dict]], list[str]]:
@@ -33,6 +33,18 @@ def no_credit(text: str) -> tuple[dict[str, list[dict]], list[str]]:
     return found, unread
 
 
+def no_degree_units(text: str) -> list[str]:
+    """Co-op work terms and the like: "Units for this course do not count towards the units required for an SFU degree"."""
+    found, code = [], None
+    for line in text.split("\n"):
+        heading = COURSE.match(line)
+        if heading:
+            code = f"{heading[1]} {heading[2]}"
+        elif code and re.search(r"Units (?:for|from) this course do not count towards (?:the units required for|completion of) an SFU degree", line):
+            found.append(code)
+    return found
+
+
 def _read(sentence: str) -> list[dict] | None:
     said = LIST.search(sentence)
     if not said:
@@ -41,6 +53,10 @@ def _read(sentence: str) -> list[dict] | None:
     limit = LIMIT.search(text)
     if limit:
         text, only_if = text[: limit.start()].strip(" ,"), text[limit.start():].strip(" ()")
+        if re.search(r"[A-Z]{2,4} \d{3}", only_if):
+            return None  # Another course follows the condition.
+    # "BUS 490-495" and "BUS 49X" are the six selected topics courses.
+    text = re.sub(r"\bBUS (?:490-495|49X)\b", "BUS 490, 491, 492, 493, 494, 495", text)
     rules = []
     level = re.search(r"(?:,?\s*or\s+|^)([A-Z]{2,4}) (\d)00 or higher$", text)
     if level:
@@ -54,7 +70,7 @@ def _read(sentence: str) -> list[dict] | None:
             courses.append(token)
         elif re.fullmatch(r"\d{3}[A-Z]?", token) and subject:
             courses.append(f"{subject} {token}")
-        elif token != "or":
+        elif token not in ("or", "either"):
             return None  # Any other word means there's more to it.
     if courses:
         rules.append({"blocked_by": {"courses": courses}})

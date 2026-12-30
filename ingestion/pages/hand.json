@@ -1,0 +1,7 @@
+{
+  "CMPT 110": [{"subjects": ["CMPT"], "level_min": 200}, {"courses": ["ITEC 240", "ITEC 241", "ITEC 242"]}],
+  "CMPT 118": [{"subjects": ["CMPT"], "level_min": 200}],
+  "CMPT 165": [{"subjects": ["CMPT"], "level_min": 200}, {"courses": ["CMPT 125", "CMPT 135", "CMPT 170", "IAT 265", "IAT 267"]}],
+  "STAT 310": [{"subjects": ["CMPT"], "level_min": 200}, {"courses": ["STAT 240", "STAT 440"]}],
+  "STAT 475": [{"courses": ["STAT 402", "STAT 602"]}]
+}

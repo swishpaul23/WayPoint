@@ -1,0 +1,17 @@
+{
+ "code": "bus-innovation",
+ "name": "Innovation and Entrepreneurship concentration",
+ "kind": "concentration",
+ "parent": "bus-major",
+ "page": "bus-major",
+ "skipped": {
+  "*": "Belongs to the major or another concentration."
+ },
+ "wording": {
+  "Area of Concentration > Innovation and Entrepreneurship": "f004ebf8fc19771884c4f08dcf17ad30d7ed7e0b8425d21742113a9cfbe6541e"
+ },
+ "requirements": [
+  {"key": "all", "label": "Required courses", "kind": "courses", "section": "Area of Concentration > Innovation and Entrepreneurship", "uses_courses": false, "reading": "SFU asks for a C- in core and lower division courses, but not here, so any pass counts.", "rule": {"type": "all", "of": [{"type": "course", "course": "BUS 314"}, {"type": "course", "course": "BUS 338"}, {"type": "course", "course": "BUS 477"}]}},
+  {"key": "choice", "label": "One more innovation course", "kind": "courses", "section": "Area of Concentration > Innovation and Entrepreneurship", "uses_courses": false, "rule": {"type": "any", "of": [{"type": "courses_from", "min_courses": 1, "filter": {"courses": ["BUS 347", "BUS 361", "BUS 394", "BUS 395", "BUS 443", "BUS 450", "BUS 453", "BUS 488"]}}, {"type": "all", "of": [{"type": "courses_from", "min_courses": 1, "filter": {"courses": ["BUS 347", "BUS 361", "BUS 394", "BUS 395", "BUS 443", "BUS 450", "BUS 453", "BUS 488", "BUS 490", "BUS 491", "BUS 492", "BUS 493", "BUS 494", "BUS 495"]}}, {"type": "manual", "reason": "BUS 490 to 495 count only when the topic is innovation and entrepreneurship"}]}]}}
+ ]
+}

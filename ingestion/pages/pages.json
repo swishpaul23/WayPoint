@@ -5,5 +5,5 @@
     "bus-major": "programs/business/major/bachelor-of-business-administration.html",
     "cmpt-minor": "programs/computing-science/minor.html"
   },
-  "subjects": ["bus", "buec", "cmpt", "macm", "math", "stat", "econ"]
+  "subjects": ["bus", "cmpt", "macm", "math", "stat", "econ"]
 }

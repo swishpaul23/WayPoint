@@ -1,0 +1,17 @@
+{
+ "code": "bus-hr",
+ "name": "Human Resource Management concentration",
+ "kind": "concentration",
+ "parent": "bus-major",
+ "page": "bus-major",
+ "skipped": {
+  "*": "Belongs to the major or another concentration."
+ },
+ "wording": {
+  "Area of Concentration > Human Resource Management": "104aae87bbc66af8eb82b17efd865725af30df90edb34f272aff4475de634f50"
+ },
+ "requirements": [
+  {"key": "all", "label": "Required courses", "kind": "courses", "section": "Area of Concentration > Human Resource Management", "uses_courses": false, "reading": "SFU asks for a C- in core and lower division courses, but not here, so any pass counts.", "rule": {"type": "all", "of": [{"type": "course", "course": "BUS 374"}, {"type": "course", "course": "BUS 381"}]}},
+  {"key": "choice", "label": "Three more human resource courses", "kind": "courses", "section": "Area of Concentration > Human Resource Management", "uses_courses": false, "rule": {"type": "any", "of": [{"type": "courses_from", "min_courses": 3, "filter": {"courses": ["BUS 481", "BUS 482", "BUS 483", "BUS 484", "BUS 485", "BUS 486", "BUS 487", "BUS 488", "BUS 489"]}}, {"type": "all", "of": [{"type": "courses_from", "min_courses": 3, "filter": {"courses": ["BUS 481", "BUS 482", "BUS 483", "BUS 484", "BUS 485", "BUS 486", "BUS 487", "BUS 488", "BUS 489", "BUS 490", "BUS 491", "BUS 492", "BUS 493", "BUS 494", "BUS 495"]}}, {"type": "manual", "reason": "BUS 490 to 495 count only when the topic is human resource management"}]}]}}
+ ]
+}

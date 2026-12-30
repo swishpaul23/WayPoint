@@ -1,0 +1,17 @@
+{
+ "code": "bus-accounting",
+ "name": "Accounting concentration",
+ "kind": "concentration",
+ "parent": "bus-major",
+ "page": "bus-major",
+ "skipped": {
+  "*": "Belongs to the major or another concentration."
+ },
+ "wording": {
+  "Area of Concentration > Accounting": "8b33810951643638fa405b614d25ce8db8c128b739982fdf25b9b90440c021de"
+ },
+ "requirements": [
+  {"key": "all", "label": "Required courses", "kind": "courses", "section": "Area of Concentration > Accounting", "uses_courses": false, "reading": "SFU asks for a C- in core and lower division courses, but not here, so any pass counts.", "rule": {"type": "all", "of": [{"type": "course", "course": "BUS 320"}, {"type": "course", "course": "BUS 321"}, {"type": "course", "course": "BUS 322"}, {"type": "course", "course": "BUS 421"}, {"type": "note", "text": "Must be taken at SFU"}]}},
+  {"key": "choice", "label": "One more accounting course", "kind": "courses", "section": "Area of Concentration > Accounting", "uses_courses": false, "rule": {"type": "all", "of": [{"type": "any", "of": [{"type": "courses_from", "min_courses": 1, "filter": {"courses": ["BUS 420", "BUS 424", "BUS 426", "BUS 428"]}}, {"type": "all", "of": [{"type": "courses_from", "min_courses": 1, "filter": {"courses": ["BUS 420", "BUS 424", "BUS 426", "BUS 428", "BUS 490", "BUS 491", "BUS 492", "BUS 493", "BUS 494", "BUS 495"]}}, {"type": "manual", "reason": "BUS 490 to 495 count only when the topic is accounting"}]}]}, {"type": "note", "text": "Must be taken at SFU"}]}}
+ ]
+}
