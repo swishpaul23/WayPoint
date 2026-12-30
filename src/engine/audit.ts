@@ -1,4 +1,5 @@
 import { beats, failed, levelOf, matches } from './grades'
+import { credited } from './credit'
 import { place, type Goal, type Item } from './place'
 import { attemptsOf, evaluate, rank, statusOf, type Context } from './rules'
 import type { Attempt, Filter, Grade, Mark, Reason, Rule, Status } from './types'
@@ -76,7 +77,8 @@ type Leaf = { program: Program; area: Area }
  * A lower division course can count in every program. An upper division one counts in a single
  * major or minor, though it can still be an elective in the other (SFU Calendar, Credentials Offered).
  */
-export function auditAll(programs: Program[], ctx: Context, overrides: Record<string, string> = {}): AuditProgram[] {
+export function auditAll(programs: Program[], record: Context, overrides: Record<string, string> = {}): AuditProgram[] {
+  const ctx = credited(record)
   const leaves: Leaf[] = programs.flatMap((program) => leavesOf(program.areas).map((area) => ({ program, area })))
   const holds: Attempt[][] = leaves.map(() => [])
   /** Where each course went, so another area can say why it doesn't have it. */

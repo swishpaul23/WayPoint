@@ -41,7 +41,7 @@ describe.skipIf(!url)('database', () => {
     await admin.unsafe(`CREATE SCHEMA auth;
       CREATE TABLE auth.users (id uuid PRIMARY KEY, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb);
       CREATE TABLE auth.identities (user_id uuid REFERENCES auth.users ON DELETE CASCADE, provider text, identity_data jsonb);`)
-    for (const f of ['001_schema', '002_access', '003_supabase_accounts', '004_transfer_units', '005_auto_plan', '006_program_catalog', '007_course_loading'])
+    for (const f of ['001_schema', '002_access', '003_supabase_accounts', '004_transfer_units', '005_auto_plan', '006_program_catalog', '007_course_loading', '008_no_further_credit'])
       await admin.unsafe(readFileSync(`db/migrations/${f}.sql`, 'utf8'))
     await admin.unsafe(`CREATE ROLE waypoint_api LOGIN PASSWORD 'test' IN ROLE api_rw`)
     await admin.unsafe(`CREATE ROLE waypoint_ingest LOGIN PASSWORD 'test' IN ROLE ingest_rw`)
