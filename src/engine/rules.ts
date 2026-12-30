@@ -15,6 +15,8 @@ export type Context = {
   transferCredits?: number
   /** Ids of the student's programs. Missing means we don't know. */
   programs?: string[]
+  /** When the student was admitted: by program id, and `sfu` for the university. Missing means we don't know. */
+  admitted?: Record<string, TermId>
 }
 
 export const statusOf = (a: Attempt, min?: Grade): Status => {
@@ -84,7 +86,7 @@ export function evaluate(rule: Rule, ctx: Context): Result {
       if (rule.min_units !== undefined) goals.push({ min: rule.min_units, measure: (as) => sumCredits(counted(as)), noun: 'credits' })
       if (rule.min_courses !== undefined || !goals.length) goals.push({ min: rule.min_courses ?? 1, measure: (as) => counted(as).length, noun: 'courses' })
       if (rule.min_groups) goals.push({ min: rule.min_groups, measure: (as) => groupsCovered(counted(as), rule.groups ?? []), noun: 'areas' })
-      return total(pool, goals, rule.min_grade)
+      return total(pool, goals, rule.min_grade, rule.name)
     }
     case 'residency': {
       const { done, inProgress, planned } = stages(ctx.attempts.filter((a) => inTime(a, ctx.term) && matches(a, rule.filter)))
@@ -102,8 +104,7 @@ export function evaluate(rule: Rule, ctx: Context): Result {
         : one('missing', `Needs at least ${need} credits taken at SFU, you have ${sumCredits(done.filter((a) => a.atSfu))}`)
     }
     case 'program':
-      if (!ctx.programs) return one('needs_advisor', `Only open to ${rule.name}`)
-      return rule.programs.some((p) => ctx.programs!.includes(p)) ? { status: 'met', reasons: [] } : one('missing', `Only open to ${rule.name}`)
+      return programStatus(rule, ctx) === 'met' ? { status: 'met', reasons: [] } : one(programStatus(rule, ctx), `Only open to ${rule.name}`)
     case 'note':
       return one('met', rule.text)
     case 'gpa': {
@@ -122,6 +123,19 @@ export function evaluate(rule: Rule, ctx: Context): Result {
 }
 
 const one = (status: Status, text: string, course?: string): Result => ({ status, reasons: [{ status, text, course }] })
+
+function programStatus(rule: Extract<Rule, { type: 'program' }>, ctx: Context): Status {
+  if (rule.programs && !ctx.programs) return 'needs_advisor'
+  const mine = rule.programs ? rule.programs.filter((p) => ctx.programs!.includes(p)) : ['sfu']
+  if (!mine.length) return 'missing'
+  if (!rule.admitted_from && !rule.admitted_to) return 'met'
+  const each = mine.map((p): Status => {
+    const term = ctx.admitted?.[p]
+    if (!term) return 'needs_advisor'
+    return term >= (rule.admitted_from ?? '') && term <= (rule.admitted_to ?? '9999') ? 'met' : 'missing'
+  })
+  return each.sort((a, b) => rank(b) - rank(a))[0]!
+}
 
 function nOf(n: number, all: Rule[], ctx: Context): Result {
   // A note is advice, so it can't stand in for a real choice.
@@ -149,7 +163,7 @@ function stages(pool: Attempt[]) {
 
 type Measure = { min: number; measure: (as: Attempt[]) => number; noun: string }
 
-function total(pool: Attempt[], goals: Measure[], minGrade?: Grade): Result {
+function total(pool: Attempt[], goals: Measure[], minGrade?: Grade, name?: string): Result {
   // A P gives credit, but doesn't say whether it reaches the grade this rule needs.
   const sure = stages(pool.filter((a) => statusOf(a, minGrade) !== 'needs_advisor'))
   const short = (as: Attempt[]) => goals.find((g) => g.measure(as) < g.min)
@@ -158,7 +172,7 @@ function total(pool: Attempt[], goals: Measure[], minGrade?: Grade): Result {
   if (!short(sure.inProgress)) return one('in_progress', `Reaches ${first.min} ${first.noun} once this term is done`)
   if (!short(sure.planned)) return { status: 'planned', reasons: [] }
   if (!short(stages(pool).planned)) return one('needs_advisor', `Needs ${first.min} ${first.noun} at ${minGrade} or better, and a pass mark doesn’t say if you reached it`)
-  return one('missing', `Needs ${first.min} ${first.noun}, you have ${first.measure(sure.done)}`)
+  return one('missing', name ? `Needs ${name}` : `Needs ${first.min} ${first.noun}, you have ${first.measure(sure.done)}`)
 }
 
 /** Drops courses past a limit, keeping the largest. */

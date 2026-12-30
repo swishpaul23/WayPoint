@@ -1,0 +1,72 @@
+"""Compares each draft with SFU's wording. It can't tell whether AND and OR are right: that's for the reviewer."""
+from __future__ import annotations  # macOS ships Python 3.9
+
+import json
+from pathlib import Path
+
+from . import wording as said
+
+HERE = Path(__file__).parent
+PROGRAMS = json.loads((HERE / "programs.json").read_text())
+# Words that must leave a trace in the rule, or be explained to the reviewer.
+AUDIENCES = ["actuarial", "data science", "minor", "joint", "honours", "second degree", "double degree", "certificate", "physics", "co-op"]
+
+
+def drafts(term: str) -> dict[str, dict]:
+    found: dict[str, dict] = {}
+    for file in sorted((HERE / "drafts" / term.replace("/", "-")).glob("*.json")):
+        found.update(json.loads(file.read_text()))
+    return found
+
+
+def nodes(rule: dict):
+    yield rule
+    for child in rule.get("of", []):
+        yield from nodes(child)
+
+
+def check(code: str, text: str, draft: dict) -> list[str]:
+    """What is in one but not the other. Empty means every fact is accounted for."""
+    if said.fingerprint(text) != draft["wording"]:
+        return ["SFU changed the wording since this was drafted"]
+    every = list(nodes(draft["rule"]))
+    prose = " ".join([n.get("text", "") + " " + n.get("reason", "") for n in every])
+    explained = prose + " " + draft.get("reading", "")
+    problems = []
+
+    # Facts the app can't check still have to be told to the student or the reviewer.
+    told = {"course": said.courses(prose), "units": said.units(prose), "gpa": said.gpas(prose), "term": said.admission_terms(explained)}
+
+    def compare(what, in_text, in_rule):
+        for missing in sorted(in_text - in_rule - told.get(what, set())):
+            problems.append(f"{missing} is in the wording, not in the rule")
+        for extra in sorted(in_rule - in_text):
+            problems.append(f"{extra} is in the rule, not in the wording")
+
+    # Some wordings mention their own course.
+    compare("course", said.courses(text) - {code}, {n["course"] for n in every if n["type"] == "course"})
+    compare("grade", said.grades(text), {n["min_grade"] for n in every if "min_grade" in n})
+    compare("units", said.units(text), {n["min"] for n in every if n["type"] == "units"})
+    compare("gpa", said.gpas(text), {n["min"] for n in every if n["type"] == "gpa"})
+    # "Before Fall 2023" is stored as the last term that counts, Summer 2023.
+    named = said.admission_terms(text)
+    ends = {n["admitted_to"] for n in every if "admitted_to" in n}
+    starts = {n["admitted_from"] for n in every if "admitted_from" in n}
+    compare("term", named, starts | {t if t in named else _after(t) for t in ends})
+
+    lower = text.lower()
+    if ("corequisite" in lower) != any(n.get("concurrent") for n in every):
+        problems.append("a co-requisite is in only one of them")
+    if "recommend" in lower and not any(n["type"] == "note" for n in every):
+        problems.append("a recommendation is missing")
+    if ("permission" in lower or "proposal" in lower) and not any(n["type"] == "manual" for n in every):
+        problems.append("permission or a proposal is missing")
+    known = (explained + " " + " ".join(n["name"] for n in every if n["type"] == "program")).lower()
+    problems += [f"“{word}” is in the wording, not in the rule" for word in AUDIENCES if word in lower and word not in known]
+    problems += [f"{p} is not in programs.json" for n in every for p in n.get("programs", []) if p not in PROGRAMS]
+    return problems
+
+
+def _after(term: str) -> str:
+    year, season = term.split("-")
+    return {"1": f"{year}-4", "4": f"{year}-7", "7": f"{int(year) + 1}-1"}[season]
