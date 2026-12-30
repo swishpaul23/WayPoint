@@ -45,6 +45,16 @@ Copy `.env.example` to `.env.local` for your laptop, and add the same three in V
 
 `DATABASE_URL` comes from Supabase's **Connect** button, **Transaction pooler**. Change the user from `postgres.YOUR-REF` to `myadvisor_api.YOUR-REF` and use the password from step 2.
 
+### Approving programs
+
+Rules stay drafts until an admin approves them, and the database records who did. After that person has signed in once, make them an admin in **SQL Editor**:
+
+```sql
+update student.app_user set role = 'admin' where email = 'THEIR_EMAIL';
+```
+
+An approved program can't be edited. Set it back to draft first, which also hides it from students.
+
 ### Test the database rules
 
 These need an empty Postgres 15 or newer, never the real one. Without the setting they are skipped.
