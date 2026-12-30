@@ -142,6 +142,28 @@ button.course-row:hover .grow { text-decoration: underline; text-underline-offse
 .tray-row small { display: block; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tray-row[data-picked='true'] { border-color: var(--red); background: var(--tint); }
 
+/* Auto plan */
+.auto { margin-top: 24px; }
+.auto-choices { display: flex; flex-wrap: wrap; gap: 16px 40px; margin-top: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
+.auto-choices > div { display: flex; align-items: center; gap: 12px; }
+.auto-choices .switch, .auto .switch { flex: none; }
+.auto-choices select { min-width: 0; min-height: 40px; }
+.auto-choices label { white-space: nowrap; }
+.tray[data-short='true'] { min-height: 0; }
+.stepper { display: inline-flex; align-items: center; border: 1px solid var(--line-strong); border-radius: 99px; }
+.stepper button { display: grid; place-items: center; width: 40px; height: 38px; border-radius: 99px; color: var(--red-text); }
+.stepper button:hover:not(:disabled) { background: var(--tint); }
+.stepper output { min-width: 20px; text-align: center; font-weight: 500; font-variant-numeric: tabular-nums; }
+.auto-verdict { display: flex; align-items: center; gap: 10px; }
+.auto-verdict p { flex: 1; min-width: 0; }
+.auto-verdict.good .icon { color: var(--done-text); }
+.auto-verdict.heavy > .icon { color: var(--now-text); }
+.auto-verdict.bad > .icon, .auto-verdict.bad b { color: var(--low-text); }
+.auto-verdict + .small { margin-top: 8px; }
+.auto-coop { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 4px 0 12px; }
+.auto-slot { display: flex; gap: 16px; margin: 6px 0; }
+.auto-slot:last-child { margin-bottom: 12px; }
+
 /* Requirements */
 .top { align-items: flex-end; margin-bottom: 8px; }
 .top p.sub { margin-bottom: 0; max-width: 620px; text-wrap: balance; }
@@ -439,6 +461,10 @@ dt { color: var(--muted); } dd { text-align: right; }
   .stats > * { padding: 4px 12px; }
   .course-row { grid-template-columns: 72px 1fr 36px auto; }
   .flag { padding-left: 0; }
+  .auto-choices { flex-flow: column nowrap; }
+  .auto-choices > div { justify-content: space-between; min-width: 0; }
+  .auto-verdict { flex-wrap: wrap; }
+  .auto-verdict p { flex-basis: 70%; }
   .term-head { flex-wrap: wrap; gap: 4px 10px; padding: 8px 0; }
   .orb-dock, .voice-panel, .help { right: 16px; bottom: 80px; }
   .help-fab { right: 16px; bottom: 80px; }

@@ -15,7 +15,15 @@ describe('checking what the browser sends', () => {
     const r = parseRecord({ ...good, attempts: [{ ...course, source: 'transcript', student_id: 'x' }] })
     expect(r.attempts[0]).toEqual(course)
   })
+  it('keeps auto plan settings, and turns it off for a tab from before it existed', () => {
+    const auto = { on: true, summers: true, coops: 3 }
+    expect(parseRecord({ ...good, auto: { ...auto, extra: 1 } }).auto).toEqual(auto)
+    expect(parseRecord(good).auto).toEqual({ on: false, summers: false, coops: 0 })
+  })
   it.each([
+    ['more co-op terms than anyone does', { ...good, auto: { on: true, summers: true, coops: 40 } }],
+    ['half a co-op term', { ...good, auto: { on: true, summers: true, coops: 1.5 } }],
+    ['auto plan settings that aren’t yes or no', { ...good, auto: { on: 'yes', summers: true, coops: 1 } }],
     ['no name', { ...good, profile: { ...SAMPLE_PROFILE, name: '  ' } }],
     ['a short student number', { ...good, profile: { ...SAMPLE_PROFILE, studentNumber: '301' } }],
     ['a made-up grade', { ...good, attempts: [{ ...course, grade: 'A++' }] }],
