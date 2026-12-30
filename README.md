@@ -11,6 +11,12 @@ npm run build      # type check, then dist/ for Vercel
 
 Needs Node 20.19 or newer. There is no Python here, so no venv. The transcript reader will need one.
 
+## Publishing
+
+Vercel builds from GitHub, using `vercel.json`. Every pushed branch gets its own preview link, and merging to `main` updates the live site. The rules engine tests run first, so a failing test stops the publish.
+
+The site can only load scripts and data from its own address. If a feature needs an outside service, add it to `Content-Security-Policy` in `vercel.json`.
+
 ## Where things are
 
 | Path | What |
