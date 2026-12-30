@@ -41,7 +41,7 @@ describe.skipIf(!url)('database', () => {
     await admin.unsafe(`CREATE SCHEMA auth;
       CREATE TABLE auth.users (id uuid PRIMARY KEY, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb);
       CREATE TABLE auth.identities (user_id uuid REFERENCES auth.users ON DELETE CASCADE, provider text, identity_data jsonb);`)
-    for (const f of ['001_schema', '002_access', '003_supabase_accounts', '004_transfer_units', '005_auto_plan', '006_program_catalog'])
+    for (const f of ['001_schema', '002_access', '003_supabase_accounts', '004_transfer_units', '005_auto_plan', '006_program_catalog', '007_course_loading'])
       await admin.unsafe(readFileSync(`db/migrations/${f}.sql`, 'utf8'))
     await admin.unsafe(`CREATE ROLE waypoint_api LOGIN PASSWORD 'test' IN ROLE api_rw`)
     await admin.unsafe(`CREATE ROLE waypoint_ingest LOGIN PASSWORD 'test' IN ROLE ingest_rw`)
@@ -204,8 +204,8 @@ describe.skipIf(!url)('database', () => {
     })
     it('keeps what a course was in each term', async () => {
       const [c] = await ingest`INSERT INTO catalog.course (subject, number, title, units) VALUES ('BUS', '360W', 'Business Communication', 4) RETURNING id`
-      await ingest`INSERT INTO catalog.course_term (course_id, term, title, units, designations, sections) VALUES
-        (${c!.id}, 1267, 'Business Communication', 4, '{W}', 6), (${c!.id}, 1271, 'Business Communication', 3, '{W}', 5)`
+      await ingest`INSERT INTO catalog.course_term (course_id, term, title, units, designations, prerequisites, corequisites, sections) VALUES
+        (${c!.id}, 1267, 'Business Communication', 4, '{W}', '', '', 6), (${c!.id}, 1271, 'Business Communication', 3, '{W}', '', '', 5)`
       expect(await asUser(student, (tx) => tx`SELECT units::float FROM catalog.course_term ORDER BY term`)).toEqual([{ units: 4 }, { units: 3 }])
       expect((await asUser(student, (tx) => tx`UPDATE catalog.course_term SET units = 9`)).count).toBe(0)
     })

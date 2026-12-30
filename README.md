@@ -74,6 +74,7 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5432/empty_db npm test
 | `src/components/guide.ts` | Turns what a student says into pages to open |
 | `src/account` | Google sign-in, loading and autosave |
 | `api/me.ts`, `server` | The API: checks the token and the input, then reads or saves |
+| `ingestion/courses` | Fetches SFU's courses and loads them into the catalog. Run by hand, see `ingestion/courses/README.md` |
 | `api/upload.py`, `ingestion` | Reads a transcript PDF: removes private details, then lists the courses |
 | `requirements.txt` | What the Python part needs on Vercel |
 | `db/migrations` | Tables and access rules. Only `003` is specific to Supabase |
