@@ -3,6 +3,8 @@
 Everything read is checked against the totals printed on the transcript. Problems are
 listed as codes in `issues`, so the student knows what to check before confirming.
 """
+from __future__ import annotations  # macOS ships Python 3.9
+
 import re
 from datetime import datetime
 
