@@ -9,7 +9,7 @@ npm test           # rules engine, saving, input checks
 npm run build      # type check, then dist/ for Vercel
 ```
 
-Needs Node 20.19 or newer. There is no Python here, so no venv. The transcript reader will need one.
+Needs Node 20.19 or newer. The app itself needs no Python. The transcript reader in `ingestion/` does; see its README.
 
 ## Publishing
 
@@ -63,8 +63,8 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5432/empty_db npm test
 
 ## Not connected yet
 
-- SFU sign-in (CAS). Google only for now.
-- Transcript reading. The demo loads a sample student instead. With an account, students type their courses in.
+- SFU sign-in (CAS). Google only.
+- Transcript reading. `ingestion/` works from the command line, but isn't connected to the app. The demo loads a sample student instead. With an account, students type their courses in.
 - Advisor chat. Messages aren't sent or saved.
 - The search-backed chatbot. Course help uses fixed answers.
 - Writing, quantitative and breadth (WQB) rules, course offerings, and any program besides the two samples.

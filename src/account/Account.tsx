@@ -32,7 +32,7 @@ const recordOf = ({ profile: p, attempts, coop, overrides }: State): StudentReco
   attempts, coop, overrides,
 })
 
-const NOT_SFU = 'That account can’t be used here. Choose your @sfu.ca Google account.'
+const NOT_ALLOWED = 'That account can’t be used here. Sign in with a Google account that has a verified email.'
 const NOT_FINISHED = 'Google sign-in didn’t finish. Try again.'
 
 /** Signs the student in, loads their record into the store, and saves it as it changes. */
@@ -95,7 +95,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
         if (!current) return
         const status = e instanceof ApiError ? e.status : 0
         if (status === 401 || status === 403) {
-          setProblem(status === 403 ? NOT_SFU : NOT_FINISHED)
+          setProblem(status === 403 ? NOT_ALLOWED : NOT_FINISHED)
           void auth!.signOut({ scope: 'local' })
         } else setLoaded('failed')
       },

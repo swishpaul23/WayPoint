@@ -47,7 +47,7 @@ describe.skipIf(!url)('database', () => {
     }
     await person(A, 'a@sfu.ca')
     await person(B, 'B@SFU.ca')
-    await person(GMAIL, 'a@sfu.ca.gmail.com')
+    await person(GMAIL, 'c@gmail.com')
     await person(PASSWORD, 'p@sfu.ca', 'email')
     await person(UNVERIFIED, 'u@sfu.ca', 'google', false)
     await person(ADVISOR, 'adv@sfu.ca')
@@ -64,7 +64,10 @@ describe.skipIf(!url)('database', () => {
     const [x, y] = await Promise.all([load(api, B), load(api, B)])
     expect(x.id).toBe(y.id)
   })
-  it.each([['another domain', GMAIL], ['a password account', PASSWORD], ['an unverified email', UNVERIFIED], ['an unknown id', '00000000-0000-4000-8000-000000000099']])(
+  it('takes any Google account', async () => {
+    expect(await load(api, GMAIL)).toMatchObject({ version: 0, record: null })
+  })
+  it.each([['a password account', PASSWORD], ['an unverified email', UNVERIFIED], ['an unknown id', '00000000-0000-4000-8000-000000000099']])(
     'turns away %s', async (_, sub) => { await expect(load(api, sub)).rejects.toMatchObject({ code: 'WP001' }) })
 
   it('gives back exactly what was saved', async () => {

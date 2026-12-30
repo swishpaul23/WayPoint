@@ -59,7 +59,7 @@ export function createHandler(supabaseUrl: string, sql: Sql) {
       if (e instanceof Unauthorized) return json(401, { error: 'signed-out' })
       if (e instanceof BadRecord) return json(400, { error: 'invalid', message: e.message })
       if (e instanceof Stale) return json(409, { error: 'stale' })
-      if (code === 'WP001') return json(403, { error: 'not-sfu' })
+      if (code === 'WP001') return json(403, { error: 'not-allowed' })
       if (code === 'WP002') return json(403, { error: 'not-student' })
       // Only the kind of error. Database messages can quote a student's grades or name.
       console.error('api/me failed', req.method, typeof code === 'string' ? code : (e as Error).name)

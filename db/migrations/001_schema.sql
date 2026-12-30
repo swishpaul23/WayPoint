@@ -4,7 +4,7 @@ CREATE SCHEMA catalog; CREATE SCHEMA student; CREATE SCHEMA chat;
 CREATE TABLE student.app_user (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   auth_sub uuid NOT NULL UNIQUE,        -- id from the sign-in service. Only used at sign-in.
-  email text NOT NULL UNIQUE CHECK (lower(email) LIKE '%@sfu.ca'),
+  email text NOT NULL UNIQUE,
   name text NOT NULL CHECK (length(name) <= 200),
   role text NOT NULL DEFAULT 'student' CHECK (role IN ('student','advisor','admin'))
 );

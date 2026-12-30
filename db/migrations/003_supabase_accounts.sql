@@ -3,14 +3,14 @@ BEGIN;
 
 -- Turns a sign-in id into our own user id, creating the account on first sign-in.
 -- Email and provider come from Supabase's own records, not from the caller, so only a
--- verified @sfu.ca Google account gets in. A deleted account's old token finds nothing here.
+-- Google account with a verified email gets in. A deleted account's old token finds nothing here.
 CREATE FUNCTION student.login(p_sub uuid) RETURNS uuid
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 DECLARE uid uuid; au record;
 BEGIN
   SELECT lower(u.email) AS email, u.raw_user_meta_data->>'full_name' AS name INTO au
   FROM auth.users u
-  WHERE u.id = p_sub AND lower(u.email) LIKE '%@sfu.ca' AND u.email_confirmed_at IS NOT NULL
+  WHERE u.id = p_sub AND u.email_confirmed_at IS NOT NULL
     AND EXISTS (SELECT 1 FROM auth.identities i WHERE i.user_id = u.id AND i.provider = 'google'
                 AND lower(i.identity_data->>'email') = lower(u.email));
   IF NOT FOUND THEN
