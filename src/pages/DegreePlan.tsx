@@ -31,7 +31,7 @@ export function DegreePlan() {
   const next = derived.nextTerm
   const nextDrafts = drafts.filter((a) => a.term === next)
   const areas = derived.programs.flatMap((p) => p.areas)
-  const openAreas = areas.filter((a) => a.done < a.need).length
+  const openAreas = areas.filter((a) => a.status !== 'met').length
 
   const roomFor = (term: TermId, code: string) => {
     if (!coop[term]) return { ok: true as boolean, reason: undefined }

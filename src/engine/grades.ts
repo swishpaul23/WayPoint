@@ -30,10 +30,12 @@ export function meetsGrade(grade: Grade | Mark, min: Grade): boolean | null {
 export const subjectOf = (code: string) => code.split(' ')[0] ?? ''
 export const levelOf = (code: string) => Number(code.match(/\d+/)?.[0] ?? 0)
 
-export function matches(code: string, f: Filter = {}): boolean {
+export function matches({ code, designations }: Pick<Attempt, 'code' | 'designations'>, f: Filter = {}): boolean {
   if (f.exclude?.includes(code)) return false
   if (f.courses && !f.courses.includes(code)) return false
   if (f.subjects && !f.subjects.includes(subjectOf(code))) return false
+  if (f.exclude_subjects?.includes(subjectOf(code))) return false
+  if (f.designations && !f.designations.some((d) => designations?.includes(d))) return false
   if (f.level_min !== undefined && levelOf(code) < f.level_min) return false
   if (f.level_max !== undefined && levelOf(code) > f.level_max) return false
   return true
@@ -53,7 +55,7 @@ export function countedAttempts(attempts: Attempt[]): Attempt[] {
 
 /** Unrounded. null when nothing graded matches. */
 export function gpa(attempts: Attempt[], filter?: Filter): number | null {
-  const graded = countedAttempts(attempts).filter((a) => matches(a.code, filter) && pointsOf(a.grade!) !== null)
+  const graded = countedAttempts(attempts).filter((a) => matches(a, filter) && pointsOf(a.grade!) !== null)
   const units = graded.reduce((n, a) => n + a.credits, 0)
   if (!units) return null
   return graded.reduce((n, a) => n + pointsOf(a.grade!)! * a.credits, 0) / units
@@ -67,7 +69,7 @@ export const earnedCredits = (attempts: Attempt[]) =>
  * Returns null when even A+ is not enough.
  */
 export function gradeNeeded(attempts: Attempt[], remainingCredits: number, target: number, filter?: Filter): Grade | null {
-  const graded = countedAttempts(attempts).filter((a) => matches(a.code, filter) && pointsOf(a.grade!) !== null)
+  const graded = countedAttempts(attempts).filter((a) => matches(a, filter) && pointsOf(a.grade!) !== null)
   const units = graded.reduce((n, a) => n + a.credits, 0)
   const points = graded.reduce((n, a) => n + pointsOf(a.grade!)! * a.credits, 0)
   const reaches = (g: Grade) =>

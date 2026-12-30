@@ -3,7 +3,7 @@ import type { StudentRecord } from '../../server/record'
 import { hasAccounts } from '../account/client'
 import { creditsOf, findCourse, SAME_AS } from '../data/catalog'
 import { CURRENT_TERM, DEGREE_CREDITS, PROGRAMS, SAMPLE_ATTEMPTS, SAMPLE_MESSAGES, SAMPLE_PROFILE, type Message, type Profile } from '../data/sample'
-import { audit, type AuditProgram } from '../engine/audit'
+import { auditAll, type AuditProgram } from '../engine/audit'
 import { AUTO_OFF, autoPlan, type AutoSettings, type Plan, type PlanInput } from '../engine/autoplan'
 import { earnedCredits } from '../engine/grades'
 import type { Context as RuleContext } from '../engine/rules'
@@ -173,12 +173,13 @@ type Store = { state: State; dispatch: Dispatch<Action>; derived: Derived }
 const StoreContext = createContext<Store | null>(null)
 
 const NEXT = nextTerm(CURRENT_TERM)
+const PROGRAM_IDS = PROGRAMS.map((p) => p.id)
 
 type Planned = Pick<State, 'attempts' | 'coop' | 'overrides' | 'auto'> & { profile: Pick<Profile, 'graduation' | 'transferCredits'> }
 
 export const planInput = ({ attempts, coop, overrides, auto, profile }: Planned): PlanInput => ({
   programs: PROGRAMS, find: findCourse, overrides,
-  ctx: { attempts, sameAs: SAME_AS, transferCredits: profile.transferCredits ?? 0 },
+  ctx: { attempts, sameAs: SAME_AS, transferCredits: profile.transferCredits ?? 0, programs: PROGRAM_IDS },
   pinnedCoop: Object.keys(coop), start: NEXT, end: profile.graduation || NEXT,
   summers: auto.summers, coops: auto.coops, degreeCredits: DEGREE_CREDITS,
 })
@@ -205,12 +206,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const derived = useMemo<Derived>(() => {
     const transferCredits = state.profile.transferCredits ?? 0 // missing in demo data saved before this existed
     const planned = planOf({ attempts: state.attempts, coop: state.coop, overrides: state.overrides, auto: state.auto, profile: { graduation: state.profile.graduation, transferCredits } })
-    const rules = { attempts: planned.attempts, sameAs: SAME_AS, transferCredits }
+    const rules = { attempts: planned.attempts, sameAs: SAME_AS, transferCredits, programs: PROGRAM_IDS }
     return {
       ...planned,
       rules,
       credits: earnedCredits(state.attempts) + transferCredits,
-      programs: PROGRAMS.map((p) => audit(p, rules, state.overrides)),
+      programs: auditAll(PROGRAMS, rules, state.overrides),
       nextTerm: NEXT,
     }
   }, [state.attempts, state.coop, state.overrides, state.auto, state.profile.graduation, state.profile.transferCredits])

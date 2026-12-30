@@ -1,5 +1,5 @@
 import { creditsOf } from '../data/catalog'
-import { stillToChoose, type AuditArea, type AuditProgram } from '../engine/audit'
+import { stillToChoose, unfinished, type AuditArea, type AuditProgram } from '../engine/audit'
 import type { Status } from '../engine/types'
 import { STATUS } from './status'
 
@@ -81,7 +81,7 @@ function layoutProgram(p: AuditProgram, closed: Set<string>, width: number) {
     let angle = Math.PI * 0.75
     const place = (a: AuditArea, parent: string, kind: 'area' | 'group', distance: number) => {
       const span = slots(a) * turn
-      add({ id: a.id, parent, r: kind === 'area' ? 15 : 12, kind, label: a.name, count: `${a.done}/${a.need}` }, angle + span / 2, distance)
+      add({ id: a.id, parent, r: kind === 'area' ? 15 : 12, kind, label: a.name, count: `${a.done}/${a.need}${unfinished(a) ? ', rules left' : ''}` }, angle + span / 2, distance)
       if (!closed.has(a.id) && a.children.length) return a.children.forEach((c) => place(c, a.id, 'group', distance + REACH.group))
       if (!closed.has(a.id)) rowsOf(a).forEach((r, k) => add({ ...r, parent: a.id, kind: 'course', r: 9 }, angle + (k + 0.5) * turn, distance + REACH.course))
       angle += span
