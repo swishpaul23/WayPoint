@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { createCatalogHandler, loadCatalog } from './catalog'
 import { connect, load, remove, save, Stale, type Sql } from './db'
-import type { StudentRecord } from './record'
+import { BadRecord, type StudentRecord } from './record'
 
 // Needs an empty Postgres 15+ and an admin login. Skipped when TEST_DATABASE_URL isn't set.
 const url = process.env.TEST_DATABASE_URL
@@ -21,11 +22,14 @@ const record: StudentRecord = {
     { code: 'CMPT 120', title: 'Intro', credits: 3, term: '2025-1', state: 'completed', grade: 'B+' },
     { code: 'BUS 203', title: 'Launch', credits: 1, term: '2025-1', state: 'completed', grade: 'P' },
     { code: 'BUS 312', title: 'Finance', credits: 4, term: '2026-7', state: 'enrolled' },
+    { code: 'ECON 103', title: 'Microeconomics', credits: 3, term: '2024-7', state: 'completed', grade: 'TR', atSfu: false, designations: ['B-Soc', 'Q'] },
+    { code: 'BISC 1XX', title: 'Biology', credits: 3, term: '2024-7', state: 'completed', grade: 'A', atSfu: false, designations: [] },
     { code: 'BUS 315', title: 'Investments', credits: 4, term: null, state: 'draft' },
   ],
   coop: { '2027-4': { course: null }, '2027-7': { course: 'CO-OP 1 · Practicum I' } },
   overrides: { 'cs-major:BUS 312': 'electives' },
   auto: { on: true, summers: false, coops: 2 },
+  programs: [],
 }
 
 describe.skipIf(!url)('database', () => {
@@ -41,7 +45,7 @@ describe.skipIf(!url)('database', () => {
     await admin.unsafe(`CREATE SCHEMA auth;
       CREATE TABLE auth.users (id uuid PRIMARY KEY, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb);
       CREATE TABLE auth.identities (user_id uuid REFERENCES auth.users ON DELETE CASCADE, provider text, identity_data jsonb);`)
-    for (const f of ['001_schema', '002_access', '003_supabase_accounts', '004_transfer_units', '005_auto_plan', '006_program_catalog', '007_course_loading', '008_no_further_credit', '009_degree_units'])
+    for (const f of ['001_schema', '002_access', '003_supabase_accounts', '004_transfer_units', '005_auto_plan', '006_program_catalog', '007_course_loading', '008_no_further_credit', '009_degree_units', '010_student_programs'])
       await admin.unsafe(readFileSync(`db/migrations/${f}.sql`, 'utf8'))
     await admin.unsafe(`CREATE ROLE waypoint_api LOGIN PASSWORD 'test' IN ROLE api_rw`)
     await admin.unsafe(`CREATE ROLE waypoint_ingest LOGIN PASSWORD 'test' IN ROLE ingest_rw`)
@@ -82,13 +86,13 @@ describe.skipIf(!url)('database', () => {
   })
   it('refuses a save from an old copy and changes nothing', async () => {
     await expect(save(api, A, 0, { ...record, attempts: [] })).rejects.toBeInstanceOf(Stale)
-    expect((await load(api, A)).record?.attempts).toHaveLength(5)
+    expect((await load(api, A)).record?.attempts).toHaveLength(7)
   })
   it('moves, removes and re-grades courses', async () => {
     const attempts = record.attempts.slice(1).map((a) => (a.state === 'draft' ? { ...a, term: '2027-1' } : a.grade ? { ...a, grade: 'A' as const } : a))
     await save(api, A, 1, { ...record, attempts, coop: {}, overrides: {} })
     const got = (await load(api, A)).record!
-    expect(got.attempts).toHaveLength(4)
+    expect(got.attempts).toHaveLength(6)
     expect(got.attempts).toEqual(expect.arrayContaining(attempts))
     expect(got.coop).toEqual({})
   })
@@ -211,7 +215,84 @@ describe.skipIf(!url)('database', () => {
     })
     it('does not claim to know where a typed-in course was taken', async () => {
       await save(api, B, 0, { ...record, profile: { ...record.profile, name: 'From Google' } })
-      expect(await admin`SELECT DISTINCT is_transfer FROM student.course_attempt WHERE student_id = ${student}`).toEqual([{ is_transfer: null }])
+      expect(await admin`SELECT DISTINCT is_transfer FROM student.course_attempt WHERE student_id = ${student} AND raw_code = 'CMPT 120'`).toEqual([{ is_transfer: null }])
+    })
+  })
+
+  describe('the real rules', () => {
+    const publish = async (code: string, term: number, label: string) => {
+      const [p] = await admin`INSERT INTO catalog.program (code, name, kind) VALUES (${code}, ${code}, 'major') ON CONFLICT (code) DO UPDATE SET name = excluded.name RETURNING id`
+      const [v] = await admin`INSERT INTO catalog.program_version (program_id, calendar_term) VALUES (${p!.id}, ${term}) RETURNING id`
+      const [s] = await admin`INSERT INTO catalog.requirement (program_version_id, key, label, kind, source_text, sort) VALUES (${v!.id}, 'core', 'Core', 'section', 'SFU wording', 0) RETURNING id`
+      await admin`INSERT INTO catalog.requirement (program_version_id, key, label, kind, rule, uses_courses, parent_id, source_text, sort) VALUES (${v!.id}, 'all', ${label}, 'courses', '{"type":"course","course":"BUS 360W"}', false, ${s!.id}, 'SFU wording', 1)`
+      return v!.id as number
+    }
+    const approve = (v: number, by: string) => admin`UPDATE catalog.program_version SET status = 'published', reviewed_by = ${by} WHERE id = ${v}`
+    let by: string
+    const mine = async () => (await admin`SELECT p.code, v.calendar_term FROM student.student_program sp JOIN catalog.program p ON p.id = sp.program_id JOIN catalog.program_version v ON v.id = sp.program_version_id ORDER BY 1`).map((r) => [r.code, r.calendar_term])
+    const saveB = async (change: Partial<StudentRecord>, admitted = '2024-7') => {
+      const { version, record: now } = await load(api, B)
+      return save(api, B, version, { ...now!, ...change, profile: { ...now!.profile, admitted } })
+    }
+
+    beforeAll(async () => {
+      by = (await load(api, GMAIL)).id
+      await approve(await publish('fin', 1257, 'Old'), by)
+      await approve(await publish('fin', 1271, 'New'), by)
+      await publish('secret', 1271, 'Draft')
+      const [c] = await admin`SELECT id FROM catalog.course WHERE number = '360W'`
+      await admin`INSERT INTO catalog.course_rule (course_id, effective_term, rule, source_text, status, reviewed_by) VALUES (${c!.id}, 1271, '{"type":"units","min":15}', 'SFU wording', 'published', ${by})`
+      await admin`INSERT INTO catalog.course_exclusion (course_id, effective_term, blocked_by, only_if, source_text, status, reviewed_by) VALUES (${c!.id}, 1271, '{"courses":["CMNS 1"]}', NULL, 'SFU wording', 'published', ${by}), (${c!.id}, 1271, '{"courses":["DRAFT 1"]}', NULL, 'SFU wording', 'draft', NULL)`
+      await admin`INSERT INTO catalog.course (subject, number, title, units, degree_units) VALUES ('BUS', '425', 'Co-op', 3, false)`
+    })
+
+    it('are the same for everyone, with no drafts and none of SFU’s wording', async () => {
+      const c = await loadCatalog(api)
+      expect(c.programs.map((p) => [p.code, p.calendar_term, p.requirements.map((r) => [r.key, r.parent, r.rule?.type])])).toEqual([
+        ['fin', '2025-7', [['core', undefined, undefined], ['all', 'core', 'course']]], ['fin', '2027-1', [['core', undefined, undefined], ['all', 'core', 'course']]]])
+      expect(c.courses.find((x) => x.code === 'BUS 360W')).toEqual({ code: 'BUS 360W', title: 'Business Communication', credits: 4, prereq: { type: 'units', min: 15 } })
+      expect(c.noCredit).toEqual({ 'BUS 360W': [{ blocked_by: { courses: ['CMNS 1'] } }] })
+      expect(c.noDegreeUnits).toEqual(['BUS 425'])
+      expect(JSON.stringify(c)).not.toContain('SFU wording')
+      expect(JSON.stringify(c)).not.toMatch(/secret|DRAFT/)
+    })
+    it('can be cached, but an error never is', async () => {
+      expect((await createCatalogHandler(api)()).headers.get('cache-control')).toContain('s-maxage')
+      const broken = connect('postgres://nobody:x@127.0.0.1:1/x')
+      const res = await createCatalogHandler(broken)()
+      await broken.end()
+      expect([res.status, res.headers.get('cache-control')]).toEqual([500, 'no-store'])
+    })
+    it('link a student to the calendar nearest when they started', async () => {
+      await saveB({ programs: ['fin'] }, '2026-7')
+      expect(await mine()).toEqual([['fin', 1257]])
+      await saveB({ programs: ['fin'] }, '2027-4')
+      expect(await mine()).toEqual([['fin', 1271]])
+      await saveB({ programs: ['fin'] }, '2024-7')
+      expect(await mine()).toEqual([['fin', 1257]])
+      expect((await load(api, B)).record!.programs).toEqual(['fin'])
+    })
+    it('stay put when an older tab saves without them', async () => {
+      await saveB({ programs: undefined })
+      expect(await mine()).toEqual([['fin', 1257]])
+    })
+    it.each([['a draft', 'secret'], ['a made-up program', 'nope']])('refuse %s, and save nothing', async (_, code) => {
+      const before = (await load(api, B)).version
+      await expect(saveB({ programs: ['fin', code] })).rejects.toBeInstanceOf(BadRecord)
+      expect((await load(api, B)).version).toBe(before)
+      expect(await mine()).toEqual([['fin', 1257]])
+    })
+    it('can be cleared', async () => {
+      await saveB({ programs: [] })
+      expect(await mine()).toEqual([])
+    })
+    it('label an SFU course by the term it was taken', async () => {
+      await admin`UPDATE catalog.course_term SET designations = '{}' WHERE term = 1271`
+      const took = (term: string) => ({ code: 'BUS 360W', title: 'x', credits: 4, term, state: 'completed' as const, grade: 'B' as const, atSfu: true })
+      await saveB({ attempts: [took('2026-7'), took('2027-1'), took('2020-1')] })
+      const got = (await load(api, B)).record!.attempts
+      expect(got.map((a) => [a.term, a.designations])).toEqual([['2026-7', ['W']], ['2027-1', []], ['2020-1', undefined]])
+      expect(await admin`SELECT 1 FROM student.course_attempt WHERE designations IS NOT NULL`.then((r) => r.length)).toBeLessThan(3)
     })
   })
 

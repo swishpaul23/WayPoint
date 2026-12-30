@@ -15,6 +15,15 @@ describe('checking what the browser sends', () => {
     const r = parseRecord({ ...good, attempts: [{ ...course, source: 'transcript', student_id: 'x' }] })
     expect(r.attempts[0]).toEqual(course)
   })
+  it('keeps labels for transfer courses, but not ones claimed for an SFU course', () => {
+    const [moved, own] = parseRecord({ ...good, attempts: [{ ...course, code: 'BISC 1XX (2)', atSfu: false, designations: ['Q', 'B-Sci'] }, { ...course, atSfu: true, designations: ['W'] }] }).attempts
+    expect(moved).toMatchObject({ code: 'BISC 1XX (2)', atSfu: false, designations: ['Q', 'B-Sci'] })
+    expect(own).toEqual({ ...course, atSfu: true })
+  })
+  it('tells no programs apart from a tab that never sent any', () => {
+    expect(parseRecord({ ...good, programs: [] }).programs).toEqual([])
+    expect('programs' in parseRecord(good)).toBe(false)
+  })
   it('keeps auto plan settings, and turns it off for a tab from before it existed', () => {
     const auto = { on: true, summers: true, coops: 3 }
     expect(parseRecord({ ...good, auto: { ...auto, extra: 1 } }).auto).toEqual(auto)
@@ -24,6 +33,10 @@ describe('checking what the browser sends', () => {
     ['more co-op terms than anyone does', { ...good, auto: { on: true, summers: true, coops: 40 } }],
     ['half a co-op term', { ...good, auto: { on: true, summers: true, coops: 1.5 } }],
     ['auto plan settings that aren’t yes or no', { ...good, auto: { on: 'yes', summers: true, coops: 1 } }],
+    ['test credit taken at SFU', { ...good, attempts: [{ ...course, grade: 'TR' }] }],
+    ['a made-up label', { ...good, attempts: [{ ...course, atSfu: false, designations: ['X'] }] }],
+    ['a program that isn’t a code', { ...good, programs: ['Robert; DROP'] }],
+    ['the same program twice', { ...good, programs: ['a1', 'a1'] }],
     ['no name', { ...good, profile: { ...SAMPLE_PROFILE, name: '  ' } }],
     ['a short student number', { ...good, profile: { ...SAMPLE_PROFILE, studentNumber: '301' } }],
     ['a made-up grade', { ...good, attempts: [{ ...course, grade: 'A++' }] }],

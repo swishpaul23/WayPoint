@@ -27,6 +27,8 @@ export type State = {
   /** "programId:course" to the area the student moved it to. */
   overrides: Record<string, string>
   auto: AutoSettings
+  /** Codes of the student's real programs. The screens still use the sample ones. */
+  programs?: string[]
   messages: Message[]
   /** False until a signed-in student confirms their details. */
   onboarded: boolean
