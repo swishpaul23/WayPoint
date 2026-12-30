@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
+import { NeedsAccount } from './account/Account'
 import { Shell } from './components/Shell'
 import { AccountSettings } from './pages/AccountSettings'
 import { AllCategories } from './pages/AllCategories'
@@ -20,7 +21,7 @@ export function App() {
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/start" element={<Onboarding />} />
-      <Route path="/app" element={<Shell />}>
+      <Route path="/app" element={<NeedsAccount><Shell /></NeedsAccount>}>
         <Route index element={<Overview />} />
         <Route path="plan" element={<DegreePlan />} />
         <Route path="requirements" element={<Requirements />} />

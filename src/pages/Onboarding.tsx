@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { useAccount, Waiting } from '../account/Account'
 import { BRAND } from '../brand'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icon'
@@ -8,7 +9,7 @@ import { CURRENT_TERM, SAMPLE_ATTEMPTS, SAMPLE_MESSAGES, SAMPLE_PROFILE, type Pr
 import { earnedCredits, GRADES } from '../engine/grades'
 import { termName, termRange } from '../engine/terms'
 import type { Attempt, Grade } from '../engine/types'
-import { useStore } from '../state/store'
+import { BLANK_PROFILE, useStore } from '../state/store'
 import { GRADUATION_TERMS } from './Profile'
 
 type Step = 'sign-in' | 'upload' | 'reading' | 'confirm'
@@ -19,13 +20,17 @@ const SIDE: Record<Step, [string, string]> = {
   confirm: ['Check what we read.', 'Your plan is built from these details.'],
 }
 const MAX_BYTES = 10 * 1024 * 1024
-const BLANK: Profile = { ...SAMPLE_PROFILE, name: '', preferred: '', studentNumber: '', admitted: CURRENT_TERM, graduation: '' }
 
 export function Onboarding() {
-  const [step, setStep] = useState<Step>('sign-in')
+  const { status } = useAccount()
+  const [demoStep, setStep] = useState<Step>('sign-in')
   const [file, setFile] = useState('')
-  const [title, lead] = SIDE[step]
+  // With an account, sign-in status decides the step. Reading a transcript slots in between later.
+  const step = status === 'demo' ? demoStep : status === 'setup' ? 'confirm' : 'sign-in'
+  const [title, lead] = status === 'setup' ? ['Tell us where you are.', 'Your plan is built from these details.'] : SIDE[step]
   useEffect(() => { document.title = `Get started · ${BRAND}` }, [])
+  if (status === 'ready') return <Navigate to="/app" replace />
+  if (status === 'loading' || status === 'failed') return <Waiting />
   return (
     <div className="onboarding">
       <aside>
@@ -44,12 +49,15 @@ export function Onboarding() {
 }
 
 function SignIn({ onNext }: { onNext: () => void }) {
+  const { status, problem, signIn } = useAccount()
+  const demo = status === 'demo'
   return (
     <div className="box">
-      <div className="step">Step 1 of 3</div><h1>Create your account</h1><p className="sub">Use your SFU Google account.</p>
-      <button type="button" className="btn soft tall block" onClick={onNext}><b>G</b>Continue with Google</button>
-      <p className="fine">@sfu.ca addresses only. We never ask for your SFU password.</p>
-      <p className="fine">Preview: sign-in isn’t connected yet, so this button just continues.</p>
+      <div className="step">Step 1 of {demo ? 3 : 2}</div><h1>{demo ? 'Create your account' : 'Sign in or create your account'}</h1><p className="sub">Use any Google account.</p>
+      <button type="button" className="btn soft tall block" onClick={() => (demo ? onNext() : void signIn())}><b>G</b>Continue with Google</button>
+      <p className="fine">We never ask for your SFU password.</p>
+      {problem && <p className="error" role="alert">{problem}</p>}
+      {demo && <p className="fine">Preview: sign-in isn’t connected yet, so this button just continues.</p>}
     </div>
   )
 }
@@ -103,9 +111,11 @@ function Reading({ file, onDone, onCancel }: { file: string; onDone: () => void;
 }
 
 function Confirm({ file, onBack }: { file: string; onBack: () => void }) {
-  const { dispatch } = useStore()
+  const { state, dispatch } = useStore()
+  const { status, signOut } = useAccount()
+  const demo = status === 'demo'
   const navigate = useNavigate()
-  const [profile, setProfile] = useState<Profile>(file ? { ...SAMPLE_PROFILE, graduation: '' } : BLANK)
+  const [profile, setProfile] = useState<Profile>(file ? { ...SAMPLE_PROFILE, graduation: '' } : { ...BLANK_PROFILE, name: state.onboarded ? '' : state.profile.name })
   const [courses, setCourses] = useState<Attempt[]>(file ? SAMPLE_ATTEMPTS : [])
   const [review, setReview] = useState<'completed' | 'enrolled' | null>(null)
   const set = (p: Partial<Profile>) => setProfile({ ...profile, ...p })
@@ -118,11 +128,11 @@ function Confirm({ file, onBack }: { file: string; onBack: () => void }) {
   }
   return (
     <form className="box roomy" onSubmit={confirm}>
-      <div className="step">Step 3 of 3</div><h1>Confirm your details</h1>
-      <p className="sub">{file ? `Sample details standing in for ${file}. Fix anything that’s wrong.` : 'Fill in what you know. You can change it later.'}</p>
+      <div className="step">Step {demo ? '3 of 3' : '2 of 2'}</div><h1>Confirm your details</h1>
+      <p className="sub">{file ? `Sample details standing in for ${file}. Fix anything that’s wrong.` : demo ? 'Fill in what you know. You can change it later.' : 'Reading transcripts isn’t ready yet, so fill in what you know.'}</p>
       <div className="fields">
-        <label className="field-label">Name<input required autoComplete="name" value={profile.name} onChange={(e) => set({ name: e.target.value })} /></label>
-        <label className="field-label">Student number<input inputMode="numeric" autoComplete="off" value={profile.studentNumber} onChange={(e) => set({ studentNumber: e.target.value })} /></label>
+        <label className="field-label">Name<input required maxLength={100} autoComplete="name" value={profile.name} onChange={(e) => set({ name: e.target.value })} /></label>
+        <label className="field-label">Student number<input inputMode="numeric" pattern="\s*(\d\s*){9}" title="9 digits, or leave it blank" autoComplete="off" value={profile.studentNumber} onChange={(e) => set({ studentNumber: e.target.value })} /></label>
       </div>
       <label className="field-label">Major<select value={profile.program} onChange={(e) => set({ program: e.target.value })}><option>{SAMPLE_PROFILE.program}</option></select></label>
       <div className="fields">
@@ -133,7 +143,8 @@ function Confirm({ file, onBack }: { file: string; onBack: () => void }) {
       <div className="review-row"><span>{total('completed')} completed courses · {earnedCredits(courses)} credits</span><button type="button" className="link" onClick={() => setReview('completed')}>{total('completed') ? 'Review' : 'Add'}<span className="sr-only"> completed courses</span></button></div>
       <div className="review-row"><span>{total('enrolled')} courses in progress</span><button type="button" className="link" onClick={() => setReview('enrolled')}>{total('enrolled') ? 'Review' : 'Add'}<span className="sr-only"> courses in progress</span></button></div>
       <button type="submit" className="btn tall block">Confirm and build my plan</button>
-      <button type="button" className="link center-link" onClick={onBack}>{file ? 'Upload a different file' : 'Upload a transcript instead'}</button>
+      {demo ? <button type="button" className="link center-link" onClick={onBack}>{file ? 'Upload a different file' : 'Upload a transcript instead'}</button>
+        : <button type="button" className="link center-link" onClick={() => void signOut()}>Not you? Use a different account</button>}
       {review && <Review kind={review} courses={courses} onChange={setCourses} onClose={() => setReview(null)} />}
     </form>
   )

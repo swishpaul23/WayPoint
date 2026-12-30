@@ -1,4 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, type Dispatch, type ReactNode } from 'react'
+import type { StudentRecord } from '../../server/record'
+import { hasAccounts } from '../account/client'
 import { creditsOf, findCourse, SAME_AS } from '../data/catalog'
 import { CURRENT_TERM, PROGRAMS, SAMPLE_ATTEMPTS, SAMPLE_MESSAGES, SAMPLE_PROFILE, type Message, type Profile } from '../data/sample'
 import { audit, type AuditProgram } from '../engine/audit'
@@ -24,6 +26,8 @@ export type State = {
   /** "programId:course" to the area the student moved it to. */
   overrides: Record<string, string>
   messages: Message[]
+  /** False until a signed-in student confirms their details. */
+  onboarded: boolean
   appearance: Appearance
   collapsed: boolean
 }
@@ -41,14 +45,20 @@ export type Action =
   | { type: 'record'; profile: Profile; attempts: Attempt[]; messages: Message[] }
   | { type: 'appearance'; appearance: Partial<Appearance> }
   | { type: 'collapse'; collapsed: boolean }
+  /** What the server holds for the signed-in student. null means they haven't set up yet. */
+  | { type: 'hydrate'; name: string; record: StudentRecord | null }
   | { type: 'reset' }
 
+export const BLANK_PROFILE: Profile = { ...SAMPLE_PROFILE, name: '', preferred: '', studentNumber: '', admitted: CURRENT_TERM, graduation: '' }
+
+// The sample student only appears in the demo, never in a real account.
 const initial: State = {
-  profile: SAMPLE_PROFILE,
-  attempts: SAMPLE_ATTEMPTS,
+  profile: hasAccounts ? BLANK_PROFILE : SAMPLE_PROFILE,
+  attempts: hasAccounts ? [] : SAMPLE_ATTEMPTS,
   coop: {},
   overrides: {},
-  messages: SAMPLE_MESSAGES,
+  messages: hasAccounts ? [] : SAMPLE_MESSAGES,
+  onboarded: !hasAccounts,
   appearance: { mode: 'system', light: 'red', dark: 'red', contrast: false },
   collapsed: false,
 }
@@ -93,7 +103,14 @@ export function reducer(s: State, a: Action): State {
     case 'profile':
       return { ...s, profile: { ...s.profile, ...a.profile } }
     case 'record':
-      return { ...s, profile: a.profile, attempts: a.attempts, messages: a.messages, coop: {}, overrides: {} }
+      return { ...s, profile: a.profile, attempts: a.attempts, messages: a.messages, coop: {}, overrides: {}, onboarded: true }
+    case 'hydrate':
+      return {
+        ...initial, appearance: s.appearance, collapsed: s.collapsed,
+        ...(a.record
+          ? { ...a.record, profile: { ...BLANK_PROFILE, ...a.record.profile }, onboarded: true }
+          : { profile: { ...BLANK_PROFILE, name: a.name } }),
+      }
     case 'appearance':
       return { ...s, appearance: { ...s.appearance, ...a.appearance } }
     case 'collapse':
@@ -103,8 +120,9 @@ export function reducer(s: State, a: Action): State {
   }
 }
 
-// Student details and grades live in sessionStorage, which the browser clears with the tab.
-// Only display settings outlast it. Nothing here is logged or sent anywhere.
+// In the demo, the record lives in sessionStorage, which the browser clears with the tab.
+// With accounts it is only held in memory here and saved through the API (see account/).
+// Display settings stay in this browser either way.
 const RECORD = 'waypoint.record.v1'
 const DISPLAY = 'waypoint.display.v1'
 
@@ -126,7 +144,7 @@ function write(area: () => Storage, key: string, value: Partial<State>) {
 
 const load = (): State => ({
   ...initial,
-  ...read(() => sessionStorage, RECORD),
+  ...(hasAccounts ? {} : read(() => sessionStorage, RECORD)),
   ...read(() => localStorage, DISPLAY),
 })
 
@@ -148,7 +166,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const { appearance, collapsed, ...record } = state
-    write(() => sessionStorage, RECORD, record)
+    if (!hasAccounts) write(() => sessionStorage, RECORD, record)
     write(() => localStorage, DISPLAY, { appearance, collapsed })
   }, [state])
 

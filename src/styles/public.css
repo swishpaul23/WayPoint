@@ -149,3 +149,5 @@
   .float-chip { padding: 10px 14px; font-size: 15px; }
   .add-course { flex-wrap: wrap; }
 }
+
+.waiting { display: grid; place-content: center; min-height: 100vh; padding: 24px; text-align: center; }

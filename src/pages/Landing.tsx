@@ -45,7 +45,7 @@ export function Landing() {
             <h1>Know exactly what to take next.</h1>
             <p>Your degree plan, courses and advisor in one place, built around how SFU students actually plan.</p>
             <div className="row gap-12 wrap"><Link className="btn big" to="/start">Sign up</Link><Link className="btn big soft" to="/app">Sign in</Link></div>
-            <small>Use your @sfu.ca Google account.<br /><b>{UNOFFICIAL}</b></small>
+            <small>Use any Google account.<br /><b>{UNOFFICIAL}</b></small>
           </div>
           <div className="map">
             <svg viewBox="0 0 560 440" aria-hidden="true">
