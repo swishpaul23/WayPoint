@@ -46,11 +46,29 @@ async function call<T>(method: string, body?: unknown): Promise<T> {
 }
 
 /** Sends the PDF to be read. It isn't kept, and nothing is saved until the student confirms. */
-export async function readTranscript(file: File, signal: AbortSignal): Promise<Transcript> {
-  const res = await fetch('/api/upload', { method: 'POST', body: file, signal, headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/pdf' } })
-  const reply = (await res.json().catch(() => ({}))) as Transcript & { error?: string }
-  if (!res.ok) throw new ApiError(res.status, res.status === 413 ? 'too_large' : (reply.error ?? 'server'))
-  return reply
+export async function readTranscript(file: File, signal: AbortSignal, onSent: (share: number) => void): Promise<Transcript> {
+  const bearer = await token()
+  // fetch can't report how much of a file has been sent, so this one call uses XMLHttpRequest.
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) return reject(signal.reason)
+    const req = new XMLHttpRequest()
+    req.open('POST', '/api/upload')
+    req.setRequestHeader('Authorization', `Bearer ${bearer}`)
+    req.setRequestHeader('Content-Type', 'application/pdf')
+    req.upload.onprogress = (e) => { if (e.lengthComputable) onSent(e.loaded / e.total) }
+    req.upload.onload = () => onSent(1)
+    req.onerror = () => reject(new Error('network'))
+    req.onabort = () => reject(signal.reason)
+    req.onload = () => {
+      let reply: Partial<Transcript> & { error?: string } = {}
+      try { reply = JSON.parse(req.responseText) } catch { /* handled below */ }
+      if (req.status < 200 || req.status > 299) return reject(new ApiError(req.status, req.status === 413 ? 'too_large' : (reply.error ?? 'server')))
+      if (!reply.attempts) return reject(new ApiError(req.status, 'server'))
+      resolve(reply as Transcript)
+    }
+    signal.addEventListener('abort', () => req.abort(), { once: true })
+    req.send(file)
+  })
 }
 
 export const loadMe = () => call<Me>('GET')

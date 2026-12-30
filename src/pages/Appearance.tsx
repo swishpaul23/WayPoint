@@ -1,6 +1,7 @@
+import { Glide } from '../components/Glide'
 import { useStore, type SideColor } from '../state/store'
 
-const MODES = [['light', 'Light'], ['dark', 'Dark'], ['system', 'Sync with system']] as const
+const MODES = [['light', 'Light'], ['dark', 'Dark'], ['system', 'System']] as const
 const COLORS: [SideColor, string][] = [['red', 'Red'], ['charcoal', 'Charcoal'], ['navy', 'Navy'], ['forest', 'Forest'], ['plum', 'Plum']]
 
 export function Appearance() {
@@ -11,9 +12,7 @@ export function Appearance() {
       <h1>Appearance</h1>
       <p className="sub">Choose how the site looks to you.</p>
       <h2 className="mode-label" id="mode">Theme mode</h2>
-      <div className="segmented" role="group" aria-labelledby="mode">
-        {MODES.map(([id, label]) => <button type="button" key={id} aria-pressed={a.mode === id} onClick={() => dispatch({ type: 'appearance', appearance: { mode: id } })}>{label}</button>)}
-      </div>
+      <Glide className="quiet" labelledBy="mode" options={MODES} value={a.mode} onChange={(id) => dispatch({ type: 'appearance', appearance: { mode: id } })} />
       <div className="themes">
         {(['light', 'dark'] as const).map((theme) => (
           <section className="card" key={theme}>

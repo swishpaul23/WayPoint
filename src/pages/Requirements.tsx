@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Glide } from '../components/Glide'
 import { Icon } from '../components/Icon'
 import { RequirementGraph } from '../components/RequirementGraph'
 import { STATUS } from '../components/status'
@@ -19,7 +20,8 @@ export function Requirements() {
   const { state, derived } = useStore()
   const [params, setParams] = useSearchParams()
   // The graph needs width, so phones start on the checklist.
-  const view = params.get('view') ?? (window.innerWidth < 760 ? 'list' : 'graph')
+  const asked = VIEWS.find(([id]) => id === params.get('view'))?.[0]
+  const view = asked ?? (window.innerWidth < 760 ? 'list' : 'graph')
   const minor = derived.programs.length > 1
   const calendar = derived.programs[0]!.calendarTerm
 
@@ -36,13 +38,11 @@ export function Requirements() {
           </p>
         </div>
         <div className="row gap-12">
-          <div className="segmented" role="group" aria-label="View">
-            {VIEWS.map(([id, label]) => <button type="button" key={id} aria-pressed={view === id} onClick={() => setParams({ view: id }, { replace: true })}>{label}</button>)}
-          </div>
+          <Glide className="quiet" label="View" options={VIEWS} value={view} onChange={(id) => setParams({ view: id }, { replace: true })} />
           <Link className="btn soft" to="/app/plan"><Icon name="back" size={14} />Degree plan</Link>
         </div>
       </div>
-      <div data-guide="requirements">
+      <div key={view} className="view" data-guide="requirements">
         {view === 'list' ? <Checklist /> : view === 'grades' ? <Grades /> : <RequirementGraph programs={derived.programs} />}
       </div>
     </>
