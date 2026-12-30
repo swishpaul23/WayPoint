@@ -27,9 +27,9 @@ export function useAccount(): Account {
   return account
 }
 
-const recordOf = ({ profile: p, attempts, coop, overrides }: State): StudentRecord => ({
+const recordOf = ({ profile: p, attempts, coop, overrides, auto }: State): StudentRecord => ({
   profile: { name: p.name, preferred: p.preferred, studentNumber: p.studentNumber, admitted: p.admitted, graduation: p.graduation, transferCredits: p.transferCredits },
-  attempts, coop, overrides,
+  attempts, coop, overrides, auto,
 })
 
 const NOT_ALLOWED = 'That account can’t be used here. Sign in with a Google account that has a verified email.'
@@ -104,10 +104,10 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   }, [user, attempt, dispatch, saver])
 
   const live = loaded === 'yes' && state.onboarded
-  const { profile, attempts, coop, overrides } = state
+  const { profile, attempts, coop, overrides, auto } = state
   useEffect(() => {
-    if (live) saver.change(recordOf({ profile, attempts, coop, overrides } as State))
-  }, [live, profile, attempts, coop, overrides, saver])
+    if (live) saver.change(recordOf({ profile, attempts, coop, overrides, auto } as State))
+  }, [live, profile, attempts, coop, overrides, auto, saver])
 
   useEffect(() => {
     const hide = () => { if (document.visibilityState === 'hidden') void saver.flush() }

@@ -2,8 +2,9 @@ import { createContext, useContext, useEffect, useMemo, useReducer, type Dispatc
 import type { StudentRecord } from '../../server/record'
 import { hasAccounts } from '../account/client'
 import { creditsOf, findCourse, SAME_AS } from '../data/catalog'
-import { CURRENT_TERM, PROGRAMS, SAMPLE_ATTEMPTS, SAMPLE_MESSAGES, SAMPLE_PROFILE, type Message, type Profile } from '../data/sample'
+import { CURRENT_TERM, DEGREE_CREDITS, PROGRAMS, SAMPLE_ATTEMPTS, SAMPLE_MESSAGES, SAMPLE_PROFILE, type Message, type Profile } from '../data/sample'
 import { audit, type AuditProgram } from '../engine/audit'
+import { AUTO_OFF, autoPlan, type AutoSettings, type Plan, type PlanInput } from '../engine/autoplan'
 import { earnedCredits } from '../engine/grades'
 import type { Context as RuleContext } from '../engine/rules'
 import { nextTerm, termRange } from '../engine/terms'
@@ -25,6 +26,7 @@ export type State = {
   coop: Record<TermId, Coop>
   /** "programId:course" to the area the student moved it to. */
   overrides: Record<string, string>
+  auto: AutoSettings
   messages: Message[]
   /** False until a signed-in student confirms their details. */
   onboarded: boolean
@@ -40,6 +42,7 @@ export type Action =
   | { type: 'endCoop'; term: TermId }
   | { type: 'pickCoopCourse'; term: TermId; course: string | null }
   | { type: 'override'; program: string; code: string; area: string | null }
+  | { type: 'auto'; auto: Partial<AutoSettings> }
   | { type: 'send'; text: string }
   | { type: 'profile'; profile: Partial<Profile> }
   | { type: 'record'; profile: Profile; attempts: Attempt[]; messages: Message[]; keepPlan?: boolean }
@@ -52,11 +55,12 @@ export type Action =
 export const BLANK_PROFILE: Profile = { ...SAMPLE_PROFILE, name: '', preferred: '', studentNumber: '', admitted: CURRENT_TERM, graduation: '' }
 
 // The sample student only appears in the demo, never in a real account.
-const initial: State = {
+export const initial: State = {
   profile: hasAccounts ? BLANK_PROFILE : SAMPLE_PROFILE,
   attempts: hasAccounts ? [] : SAMPLE_ATTEMPTS,
   coop: {},
   overrides: {},
+  auto: AUTO_OFF,
   messages: hasAccounts ? [] : SAMPLE_MESSAGES,
   onboarded: !hasAccounts,
   appearance: { mode: 'system', light: 'red', dark: 'red', contrast: false },
@@ -75,6 +79,8 @@ export function reducer(s: State, a: Action): State {
       return { ...s, attempts: [...s.attempts, draft] }
     }
     case 'moveDraft':
+      // Auto plan's own courses aren't in the record until the student places one.
+      if (a.term && !s.attempts.some((x) => isDraft(x) && x.code === a.code)) return reducer(s, { type: 'addDraft', code: a.code, term: a.term })
       return { ...s, attempts: s.attempts.map((x) => (isDraft(x) && x.code === a.code ? { ...x, term: a.term } : x)) }
     case 'removeDraft':
       return { ...s, attempts: s.attempts.filter((x) => !(isDraft(x) && x.code === a.code)) }
@@ -95,6 +101,8 @@ export function reducer(s: State, a: Action): State {
       const { [`${a.program}:${a.code}`]: _, ...rest } = s.overrides
       return { ...s, overrides: a.area ? { ...rest, [`${a.program}:${a.code}`]: a.area } : rest }
     }
+    case 'auto':
+      return { ...s, auto: { ...s.auto, ...a.auto } }
     case 'send':
       return {
         ...s,
@@ -103,12 +111,12 @@ export function reducer(s: State, a: Action): State {
     case 'profile':
       return { ...s, profile: { ...s.profile, ...a.profile } }
     case 'record':
-      return { ...s, profile: a.profile, attempts: a.attempts, messages: a.messages, onboarded: true, ...(!a.keepPlan && { coop: {}, overrides: {} }) }
+      return { ...s, profile: a.profile, attempts: a.attempts, messages: a.messages, onboarded: true, ...(!a.keepPlan && { coop: {}, overrides: {}, auto: AUTO_OFF }) }
     case 'hydrate':
       return {
         ...initial, appearance: s.appearance, collapsed: s.collapsed,
         ...(a.record
-          ? { ...a.record, profile: { ...BLANK_PROFILE, ...a.record.profile }, onboarded: true }
+          ? { ...a.record, profile: { ...BLANK_PROFILE, ...a.record.profile }, auto: { ...AUTO_OFF, ...a.record.auto }, onboarded: true }
           : { profile: { ...BLANK_PROFILE, name: a.name } }),
       }
     case 'appearance':
@@ -149,6 +157,11 @@ const load = (): State => ({
 })
 
 export type Derived = {
+  /** null when auto plan is off, or there's no graduation term yet. */
+  plan: Plan | null
+  /** The record plus auto plan's courses and co-op terms. Use these to show the plan. */
+  attempts: Attempt[]
+  coop: Record<TermId, Coop>
   rules: RuleContext
   credits: number
   programs: AuditProgram[]
@@ -161,6 +174,25 @@ const StoreContext = createContext<Store | null>(null)
 
 const NEXT = nextTerm(CURRENT_TERM)
 
+type Planned = Pick<State, 'attempts' | 'coop' | 'overrides' | 'auto'> & { profile: Pick<Profile, 'graduation' | 'transferCredits'> }
+
+export const planInput = ({ attempts, coop, overrides, auto, profile }: Planned): PlanInput => ({
+  programs: PROGRAMS, find: findCourse, overrides,
+  ctx: { attempts, sameAs: SAME_AS, transferCredits: profile.transferCredits ?? 0 },
+  pinnedCoop: Object.keys(coop), start: NEXT, end: profile.graduation || NEXT,
+  summers: auto.summers, coops: auto.coops, degreeCredits: DEGREE_CREDITS,
+})
+
+/** The terms ahead and what is in them, with auto plan's part worked out fresh each time. */
+export function planOf(s: Planned): Pick<Derived, 'plan' | 'attempts' | 'coop' | 'upcoming'> {
+  const { graduation } = s.profile
+  const dated = graduation !== '' && graduation >= NEXT
+  const upcoming = termRange(NEXT, dated ? graduation : nextTerm(nextTerm(nextTerm(NEXT))))
+  if (!s.auto.on || !dated) return { plan: null, attempts: s.attempts, coop: s.coop, upcoming }
+  const plan = autoPlan(planInput(s))
+  return { plan, attempts: plan.attempts, coop: { ...s.coop, ...Object.fromEntries(plan.autoCoop.map((t) => [t, { course: null }])) }, upcoming }
+}
+
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, undefined, load)
 
@@ -172,16 +204,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const derived = useMemo<Derived>(() => {
     const transferCredits = state.profile.transferCredits ?? 0 // missing in demo data saved before this existed
-    const rules = { attempts: state.attempts, sameAs: SAME_AS, transferCredits }
-    const end = state.profile.graduation && state.profile.graduation >= NEXT ? state.profile.graduation : nextTerm(nextTerm(nextTerm(NEXT)))
+    const planned = planOf({ attempts: state.attempts, coop: state.coop, overrides: state.overrides, auto: state.auto, profile: { graduation: state.profile.graduation, transferCredits } })
+    const rules = { attempts: planned.attempts, sameAs: SAME_AS, transferCredits }
     return {
+      ...planned,
       rules,
       credits: earnedCredits(state.attempts) + transferCredits,
       programs: PROGRAMS.map((p) => audit(p, rules, state.overrides)),
-      upcoming: termRange(NEXT, end),
       nextTerm: NEXT,
     }
-  }, [state.attempts, state.overrides, state.profile.graduation, state.profile.transferCredits])
+  }, [state.attempts, state.coop, state.overrides, state.auto, state.profile.graduation, state.profile.transferCredits])
 
   const store = useMemo(() => ({ state, dispatch, derived }), [state, derived])
   return <StoreContext value={store}>{children}</StoreContext>

@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { AutoPlan } from '../components/AutoPlan'
 import { Icon } from '../components/Icon'
 import { useToast } from '../components/Toast'
 import { useCourse } from '../components/useCourse'
 import { creditsOf, findCourse } from '../data/catalog'
 import { COOP_COURSES, CURRENT_TERM, DEGREE_CREDITS } from '../data/sample'
+import type { Slot } from '../engine/autoplan'
 import { checkPlacement, COOP_MAX_CREDITS, coopRoom } from '../engine/rules'
 import { termName } from '../engine/terms'
 import type { Attempt, TermId } from '../engine/types'
 import { isDraft, useStore } from '../state/store'
 
 const DRAG_TYPE = 'text/x-course'
-const sum = (as: Attempt[]) => as.reduce((n, a) => n + a.credits, 0)
+const sum = (as: { credits: number }[]) => as.reduce((n, a) => n + a.credits, 0)
 const count = (n: number) => `${n} ${n === 1 ? 'course' : 'courses'}`
 
 export function DegreePlan() {
@@ -19,7 +21,10 @@ export function DegreePlan() {
   const toast = useToast()
   const [picked, setPicked] = useState<string | null>(null)
   const [dragging, setDragging] = useState(false)
-  const drafts = state.attempts.filter(isDraft)
+  const { plan, coop } = derived
+  const drafts = derived.attempts.filter(isDraft)
+  const slotsIn = (term: TermId) => plan?.slots[term] ?? []
+  const isOwn = (code: string) => state.attempts.some((a) => isDraft(a) && a.code === code)
   const unassigned = drafts.filter((a) => !a.term)
   const current = state.attempts.filter((a) => a.state === 'enrolled')
   const past = [...new Set(state.attempts.filter((a) => a.state === 'completed').map((a) => a.term!))].sort().reverse()
@@ -29,8 +34,8 @@ export function DegreePlan() {
   const openAreas = areas.filter((a) => a.done < a.need).length
 
   const roomFor = (term: TermId, code: string) => {
-    if (!state.coop[term]) return { ok: true as boolean, reason: undefined }
-    const others = drafts.filter((a) => a.term === term && a.code !== code)
+    if (!coop[term]) return { ok: true as boolean, reason: undefined }
+    const others = (plan ? state.attempts.filter(isDraft) : drafts).filter((a) => a.term === term && a.code !== code)
     const draft = drafts.find((a) => a.code === code)
     return coopRoom(others, { code, title: '', credits: draft?.credits ?? creditsOf(code) })
   }
@@ -52,11 +57,13 @@ export function DegreePlan() {
       <div className="stats">
         <div><span>Completed credits</span><b>{derived.credits} / {DEGREE_CREDITS}</b><small>{Math.round((derived.credits / DEGREE_CREDITS) * 100)}% of degree completed</small></div>
         <div><span>Upcoming semester: {termName(next)}</span>
-          {state.coop[next] ? <><b>Co-op term</b><small>Up to {COOP_MAX_CREDITS} credits</small></> : <><b>{sum(nextDrafts)} credits</b><small>{count(nextDrafts.length)} planned</small></>}
+          {coop[next] ? <><b>Co-op term</b><small>Up to {COOP_MAX_CREDITS} credits</small></> : <><b>{sum(nextDrafts) + sum(slotsIn(next))} credits</b><small>{count(nextDrafts.length + slotsIn(next).length)} planned</small></>}
         </div>
         <div><span>Target graduation</span><b>{state.profile.graduation ? termName(state.profile.graduation) : 'Not set'}</b><small>{state.profile.graduation ? `${derived.upcoming.length} terms left, summers included` : <Link to="/app/profile">Choose a term</Link>}</small></div>
         <Link to="/app/requirements"><span>Requirement areas</span><b>{openAreas} open</b><small className="row between">{Math.max(0, DEGREE_CREDITS - derived.credits)} credits to go<em>View<Icon name="arrow" size={13} /></em></small></Link>
       </div>
+
+      <AutoPlan />
 
       <div className="split plan">
         <div className="grow">
@@ -66,7 +73,7 @@ export function DegreePlan() {
             {!current.length && <p className="empty">No courses in progress.</p>}
           </Term>
           <h2 className="label">Upcoming</h2>
-          {derived.upcoming.map((term, i) => <Upcoming key={term} term={term} first={i === 0} drafts={drafts.filter((a) => a.term === term)} drag={drag} />)}
+          {derived.upcoming.map((term, i) => <Upcoming key={plan ? `${term} ${drafts.some((a) => a.term === term) || slotsIn(term).length > 0}` : term} term={term} first={i === 0} drafts={drafts.filter((a) => a.term === term)} slots={slotsIn(term)} drag={drag} />)}
           {past.length > 0 && <h2 className="label">Past</h2>}
           {past.map((term) => {
             const rows = state.attempts.filter((a) => a.term === term && a.state === 'completed')
@@ -76,19 +83,22 @@ export function DegreePlan() {
 
         <section
           className="card tray"
+          data-short={!!plan}
           onDragOver={(e) => { if (e.dataTransfer.types.includes(DRAG_TYPE)) e.preventDefault() }}
           onDrop={(e) => { const code = e.dataTransfer.getData(DRAG_TYPE); setDragging(false); if (code) place(code, null) }}
         >
-          <h2>Unassigned courses</h2>
-          <p className="small">{unassigned.length ? 'Drag a course to a term, or click it and then “Drop here”.' : 'Nothing here yet. Add a course in the explorer.'}</p>
+          <h2>{!plan ? 'Unassigned courses' : unassigned.length || plan.slotsLeft ? 'Didn’t fit' : 'All placed'}</h2>
+          <p className="small">{plan ? (unassigned.length || plan.slotsLeft ? 'These have no room before you graduate. Pick a later date, or drag one in yourself.' : 'To pin a course to a term, drag it there, or open it and pick the term. The rest moves around it.')
+            : unassigned.length ? 'Drag a course to a term, or click it and then “Drop here”.' : 'Nothing here yet. Add a course in the explorer.'}</p>
           <div className="tray-list">
             {unassigned.map((a) => (
               <div className="tray-row" key={a.code} data-picked={picked === a.code} {...draggable(a.code, setDragging)}>
                 <button type="button" aria-pressed={picked === a.code} onClick={() => setPicked(picked === a.code ? null : a.code)}>{a.code}<small>{a.title} · {a.credits} credits</small></button>
                 {picked === a.code && <span className="code">Picked</span>}
-                <button type="button" className="x" aria-label={`Remove ${a.code}`} onClick={() => { dispatch({ type: 'removeDraft', code: a.code }); setPicked(null) }}><Icon name="close" size={13} /></button>
+                {isOwn(a.code) && <button type="button" className="x" aria-label={`Remove ${a.code}`} onClick={() => { dispatch({ type: 'removeDraft', code: a.code }); setPicked(null) }}><Icon name="close" size={13} /></button>}
               </div>
             ))}
+            {plan && plan.slotsLeft > 0 && <p className="small">Plus {plan.slotsLeft} credits you still choose.</p>}
           </div>
           <Link className="btn block" to="/app/courses">Explore courses</Link>
         </section>
@@ -135,15 +145,20 @@ type Drag = {
   roomFor: (term: TermId, code: string) => { ok: boolean; reason?: string }
 }
 
-function Upcoming({ term, first, drafts, drag }: { term: TermId; first: boolean; drafts: Attempt[]; drag: Drag }) {
+function Upcoming({ term, first, drafts, slots, drag }: { term: TermId; first: boolean; drafts: Attempt[]; slots: Slot[]; drag: Drag }) {
   const { state, dispatch, derived } = useStore()
   const toast = useToast()
   const course = useCourse()
-  const [open, setOpen] = useState(first || drafts.length > 0)
+  const [open, setOpen] = useState(first || drafts.length > 0 || slots.length > 0)
   const [over, setOver] = useState(false)
-  const coop = state.coop[term]
-  const credits = sum(drafts) + (coop?.course ? 1 : 0)
-  const needsPracticum = coop && !coop.course
+  const { plan } = derived
+  const coop = derived.coop[term]
+  /** Auto plan chose this co-op term, so it can still move. */
+  const autoCoop = coop && !state.coop[term]
+  const credits = sum(drafts) + sum(slots) + (coop?.course ? 1 : 0)
+  const needsPracticum = coop && !autoCoop && !coop.course
+  const empty = !drafts.length && !slots.length
+  const own = (a: Attempt) => state.attempts.find((x) => isDraft(x) && x.code === a.code)
   const room = drag.picked ? drag.roomFor(term, drag.picked) : null
   const checks = drafts.map((a) => {
     const known = findCourse(a.code)
@@ -153,7 +168,7 @@ function Upcoming({ term, first, drafts, drag }: { term: TermId; first: boolean;
 
   const start = () => {
     dispatch({ type: 'startCoop', term })
-    if (drafts.length) toast(`${count(drafts.length)} moved to Unassigned. A co-op term fits one beside co-op.`)
+    if (!plan && drafts.length) toast(`${count(drafts.length)} moved to Unassigned. A co-op term fits one beside co-op.`)
   }
 
   return (
@@ -171,14 +186,15 @@ function Upcoming({ term, first, drafts, drag }: { term: TermId; first: boolean;
           <span className="term-name">{termName(term)}</span>
           {!open && (needsPracticum || problems > 0) && <span className="warn-dot" title="Something needs a look"><Icon name="warn" size={13} /></span>}
           {coop && <span className="coop-badge"><Icon name="star" size={12} />Co-op term</span>}
-          <span className="small">{coop ? `${credits} of ${COOP_MAX_CREDITS} credits` : drafts.length ? `${credits} credits · Not registered` : 'Draft'}</span>
+          <span className="small">{coop ? `${credits} of ${COOP_MAX_CREDITS} credits` : !empty ? `${credits} credits · Not registered` : plan ? 'No classes' : 'Draft'}</span>
           <span className={`chev ${open ? 'flip' : ''}`}><Icon name="chevron" /></span>
         </button>
         {drag.picked && <button type="button" className="drop" disabled={!room?.ok} title={room?.reason} onClick={() => { drag.place(drag.picked!, term); setOpen(true) }}>{room?.ok ? 'Drop here' : 'Full'}</button>}
       </div>
       <Fold open={open}>
         {needsPracticum && <div className="coop-note"><Icon name="warn" size={14} />Co-op practicum course still needs to be added</div>}
-        {coop ? <HoldToUndo onUndo={() => dispatch({ type: 'endCoop', term })} />
+        {autoCoop ? <div className="auto-coop"><span className="small">Auto plan picked this term. To move it, mark another term as co-op.</span><button type="button" className="link" onClick={start}>Keep it here</button></div>
+          : coop ? <HoldToUndo onUndo={() => dispatch({ type: 'endCoop', term })} />
           : <button type="button" className="coop-btn" data-guide={first ? 'coop' : undefined} onClick={start}><Icon name="plus" size={13} />Make this a co-op term</button>}
         {needsPracticum && (
           <div className="coop-options"><div className="small">Choose your co-op course (1 credit)</div>
@@ -194,17 +210,26 @@ function Upcoming({ term, first, drafts, drag }: { term: TermId; first: boolean;
               <span className="code">{a.code}</span>
               <button type="button" className="grow title-btn" onClick={() => course.open(a.code)}>{a.title}</button>
               <span className="small">{a.credits} cr</span>
-              <span className="end row gap-8"><span className="small">Draft</span><button type="button" className="x" aria-label={`Move ${a.code} to Unassigned`} title="Move to Unassigned" onClick={() => dispatch({ type: 'moveDraft', code: a.code, term: null })}><Icon name="close" size={13} /></button></span>
+              <span className="end row gap-8">{!plan ? <><span className="small">Draft</span><Clear label={`Move ${a.code} to Unassigned`} onClick={() => dispatch({ type: 'moveDraft', code: a.code, term: null })} /></>
+                : !own(a) ? <span className="small">Auto</span>
+                : own(a)!.term === term ? <><span className="small">Pinned</span><Clear label={`Unpin ${a.code} and let auto plan place it`} onClick={() => dispatch({ type: 'moveDraft', code: a.code, term: null })} /></>
+                : <><span className="small">Your pick</span><Clear label={`Remove ${a.code} from your plan`} onClick={() => dispatch({ type: 'removeDraft', code: a.code })} /></>}</span>
             </div>
             {light !== 'green' && <div className="flag"><Icon name="warn" size={13} />{reasons.map((r) => r.text).join('. ')}</div>}
           </div>
         ))}
-        {coop ? drafts.length === 0 && <Link className="slot" to="/app/courses">Add 1 more course (3 credits) from the explorer</Link>
+        {slots.map((s, i) => <Link className="slot auto-slot" to="/app/courses" key={i}><span>Choose a course</span><span className="grow">{s.area}</span><span>{s.credits} cr</span></Link>)}
+        {plan ? empty && !coop && <p className="empty">Nothing planned this term.</p>
+          : coop ? drafts.length === 0 && <Link className="slot" to="/app/courses">Add 1 more course (3 credits) from the explorer</Link>
           : drafts.length === 0 && <p className="empty">No courses yet. Add some from the explorer.</p>}
       </Fold>
     </section>
   )
 }
+
+const Clear = ({ label, onClick }: { label: string; onClick: () => void }) => (
+  <button type="button" className="x" aria-label={label} title={label} onClick={onClick}><Icon name="close" size={13} /></button>
+)
 
 const HOLD_MS = 2000
 

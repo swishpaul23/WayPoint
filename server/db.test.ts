@@ -25,6 +25,7 @@ const record: StudentRecord = {
   ],
   coop: { '2027-4': { course: null }, '2027-7': { course: 'CO-OP 1 · Practicum I' } },
   overrides: { 'cs-major:BUS 312': 'electives' },
+  auto: { on: true, summers: false, coops: 2 },
 }
 
 describe.skipIf(!url)('database', () => {
@@ -39,7 +40,7 @@ describe.skipIf(!url)('database', () => {
     await admin.unsafe(`CREATE SCHEMA auth;
       CREATE TABLE auth.users (id uuid PRIMARY KEY, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb);
       CREATE TABLE auth.identities (user_id uuid REFERENCES auth.users ON DELETE CASCADE, provider text, identity_data jsonb);`)
-    for (const f of ['001_schema', '002_access', '003_supabase_accounts', '004_transfer_units'])
+    for (const f of ['001_schema', '002_access', '003_supabase_accounts', '004_transfer_units', '005_auto_plan'])
       await admin.unsafe(readFileSync(`db/migrations/${f}.sql`, 'utf8'))
     await admin.unsafe(`CREATE ROLE waypoint_api LOGIN PASSWORD 'test' IN ROLE api_rw`)
     const person = async (id: string, email: string, provider = 'google', confirmed = true) => {

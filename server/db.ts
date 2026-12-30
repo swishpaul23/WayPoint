@@ -38,6 +38,7 @@ type Row = {
   graduation: number | null
   transfer: number
   overrides: Record<string, string>
+  auto: StudentRecord['auto']
   version: number
   onboarded: boolean
   attempts: { code: string; title: string; credits: number; term: number | null; status: keyof typeof STATE; grade: Attempt['grade'] | null }[]
@@ -50,7 +51,7 @@ export const load = (sql: Sql, sub: string): Promise<Me> =>
       SELECT jsonb_build_object(
         'name', u.name, 'preferred', s.preferred_name, 'sfu_id', s.sfu_id,
         'admitted', s.admission_term, 'graduation', s.graduation_term, 'transfer', s.transfer_units,
-        'overrides', s.area_overrides, 'version', s.version, 'onboarded', s.onboarded_at IS NOT NULL,
+        'overrides', s.area_overrides, 'auto', s.auto_plan, 'version', s.version, 'onboarded', s.onboarded_at IS NOT NULL,
         'attempts', (SELECT coalesce(jsonb_agg(jsonb_build_object('code', raw_code, 'title', title, 'credits', units,
                        'term', term, 'status', status, 'grade', grade) ORDER BY id), '[]')
                      FROM student.course_attempt WHERE student_id = u.id),
@@ -72,6 +73,7 @@ export const load = (sql: Sql, sub: string): Promise<Me> =>
         })),
         coop: Object.fromEntries(r.coop.map((c) => [toTerm(c.term), { course: c.course }])),
         overrides: r.overrides,
+        auto: r.auto,
       },
     }
   })
@@ -86,7 +88,8 @@ export const save = (sql: Sql, sub: string, version: number, r: StudentRecord): 
         admission_term = ${toCode(r.profile.admitted)}::int,
         graduation_term = ${r.profile.graduation ? toCode(r.profile.graduation) : null}::int,
         transfer_units = ${r.profile.transferCredits}::numeric,
-        area_overrides = ${tx.json(r.overrides)}::jsonb
+        area_overrides = ${tx.json(r.overrides)}::jsonb,
+        auto_plan = ${tx.json(r.auto)}::jsonb
       WHERE user_id = ${id}::uuid AND version = ${version}::int
       RETURNING version`
     if (!saved) throw new Stale()

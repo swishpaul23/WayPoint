@@ -9,6 +9,8 @@ export type StudentRecord = {
   attempts: Attempt[]
   coop: Record<string, { course: string | null }>
   overrides: Record<string, string>
+  /** Auto plan choices. The plan itself is worked out from them, never saved. */
+  auto: { on: boolean; summers: boolean; coops: number }
 }
 export type Me = {
   /** Our own user id, never the sign-in service's. */
@@ -25,6 +27,7 @@ const GRADES = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D', 'F', 'P'
 const TERM = /^20([0-3]\d|4[0-5])-[147]$/
 const CODE = /^[A-Z]{2,5} \d{3}[A-Z]?$/
 const MAX_ITEMS = 300
+const MAX_COOPS = 5
 
 type Fields = Record<string, unknown>
 const isObject = (v: unknown): v is Fields => typeof v === 'object' && v !== null && !Array.isArray(v)
@@ -51,6 +54,15 @@ function entries(v: unknown, field: string): [string, unknown][] {
   const list = Object.entries(object(v, field))
   if (list.length > MAX_ITEMS) throw new BadRecord(`${field} has too many entries`)
   return list
+}
+
+/** Missing when a tab opened before auto plan existed saves. */
+function autoPlan(v: unknown): StudentRecord['auto'] {
+  if (v === undefined) return { on: false, summers: false, coops: 0 }
+  const { on, summers, coops } = object(v, 'auto plan')
+  if (typeof on !== 'boolean' || typeof summers !== 'boolean') throw new BadRecord('auto plan choices must be true or false')
+  if (typeof coops !== 'number' || !Number.isInteger(coops) || coops < 0 || coops > MAX_COOPS) throw new BadRecord(`auto plan co-op terms must be between 0 and ${MAX_COOPS}`)
+  return { on, summers, coops }
 }
 
 function attempt(v: unknown): Attempt {
@@ -92,5 +104,6 @@ export function parseRecord(v: unknown): StudentRecord {
       return [term(t, 'co-op term'), { course: course === null ? null : text(course, 'co-op course', 80) }]
     })),
     overrides: Object.fromEntries(entries(r.overrides, 'moved courses').map(([k, area]) => [text(k, 'moved course', 80), text(area, 'area', 80)])),
+    auto: autoPlan(r.auto),
   }
 }

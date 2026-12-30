@@ -58,6 +58,7 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5432/empty_db npm test
 | Path | What |
 |---|---|
 | `src/engine` | Rules engine: prerequisites, low grades, GPA, co-op limits, degree audit. No React, so the API can share it. Uses the JSON rule format from the database design. |
+| `src/engine/autoplan.ts` | Auto plan: places what's left by graduation term, summers and co-op. Worked out fresh each time, so only the choices are saved. |
 | `src/data` | Sample catalog, programs and student. **Not real SFU rules.** Swap these for API calls. |
 | `src/state/store.tsx` | All app state and every action |
 | `src/components/guide.ts` | Turns what a student says into pages to open |
@@ -74,6 +75,7 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5432/empty_db npm test
 - Marking which grades came from a transcript. Everything saved from the app counts as typed in, because the student can edit it first.
 - Transfer credits by course. The transcript only gives a total, so they count toward total credits and nothing else.
 - Advisor chat. Messages aren't sent or saved.
+- Real terms and seats in auto plan. It places courses by prerequisites and credits only.
 - The search-backed chatbot. Course help uses fixed answers.
 - Writing, quantitative and breadth (WQB) rules, course offerings, and any program besides the two samples.
 
