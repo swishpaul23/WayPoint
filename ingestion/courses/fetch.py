@@ -82,7 +82,9 @@ def _read(course: dict, outline) -> None:
 
 
 def _covers(saved: Path, offered_only: bool) -> bool:
-    return offered_only or not json.loads(saved.read_text())["offered_only"]
+    """Departments with wording this code couldn't read are fetched again, in case it can now."""
+    data = json.loads(saved.read_text())
+    return (offered_only or not data["offered_only"]) and not any("problem" in c for c in data["courses"])
 
 
 def _write(path: Path, data: dict) -> None:

@@ -44,6 +44,7 @@ def term(pages=None, name="2027/spring", dept="cmpt", **courses):
     ("Breadth-Social Sci/Science", ["B-Sci", "B-Soc"]),
     ("Quantitative/Breadth-Soc", ["B-Soc", "Q"]),
     ("Breadth-Hum/Social Sci/Science", ["B-Hum", "B-Sci", "B-Soc"]),
+    ("Breadth-Humanities/Sciences", ["B-Hum", "B-Sci"]), ("Writing/Breadth-Hum/Soc Sci", ["B-Hum", "B-Soc", "W"]),
 ])
 def test_reads_every_label_wording_seen_at_sfu(text, expected):
     assert labels(text) == expected
@@ -114,6 +115,15 @@ def test_past_terms_ask_for_each_outline_once_and_fall_back_when_there_is_no_d10
     assert first["details"]["designations"] == ["W"] and first["sections"] is None
     assert second["details"]
     assert [a for a in api.asked if "/1" in a] == ["2027/spring/cmpt/1/d100"]
+
+
+def test_fetches_a_department_again_when_its_wording_could_not_be_read(tmp_path):
+    fetch(Fake(term(_1={"designation": "Writing/Mystery"})), "2027/spring", tmp_path, say=lambda _: None)
+    parts = fetch(Fake(term(_1={"designation": "Writing"})), "2027/spring", tmp_path, say=lambda _: None)
+    assert read(parts)["cmpt"]["courses"][0]["details"]["designations"] == ["W"]
+    again = Fake(term(_1={"designation": "Writing"}))
+    fetch(again, "2027/spring", tmp_path, say=lambda _: None)
+    assert again.asked == ["2027/spring"]
 
 
 def test_retries_then_gives_up_but_takes_404_as_an_answer(monkeypatch):
