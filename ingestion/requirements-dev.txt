@@ -1,4 +1,5 @@
 -r requirements.txt
+-r requirements-courses.txt
 pypdf>=5
 cryptography>=42
 pytest>=8
