@@ -3,9 +3,9 @@ import { CATALOG, SAME_AS, findCourse } from '../data/catalog'
 import { PROGRAMS, SAMPLE_ATTEMPTS } from '../data/sample'
 import { audit } from './audit'
 import { earnedCredits, gpa, gradeNeeded } from './grades'
-import { blockedBy, checkPlacement, coopRoom, evaluate } from './rules'
+import { blockedBy, checkPlacement, coopRoom, evaluate, termChoices } from './rules'
 import { nextTerm, termRange } from './terms'
-import type { Attempt, Grade, Mark, Rule } from './types'
+import type { Attempt, Course, Grade, Mark, Rule } from './types'
 
 const took = (code: string, grade: Grade | Mark, term = '2025-7', credits = 3): Attempt => ({ code, title: code, credits, term, state: 'completed', grade })
 const now = (code: string, term = '2026-7'): Attempt => ({ code, title: code, credits: 3, term, state: 'enrolled' })
@@ -140,5 +140,42 @@ describe('marks other than letters', () => {
     const ctx = { attempts: [took('X 100', 'B')], transferCredits: 42 }
     expect(evaluate({ type: 'units', min: 45 }, ctx).status).toBe('met')
     expect(evaluate({ type: 'units', min: 45, filter: { subjects: ['X'] } }, ctx).status).toBe('missing')
+  })
+})
+
+describe('terms offered when adding a missing prerequisite', () => {
+  const terms = ['2027-1', '2027-4', '2027-7']
+  const X: Course = { code: 'X 100', title: '', credits: 3 }
+  const Y: Course = { code: 'Y 200', title: '', credits: 3, prereq: need('X 100') }
+  const notes = (course: Course, target: Course, attempts: Attempt[], coop: string[] = []) =>
+    termChoices(course, target, terms, { attempts }, coop).map((c) => c.note)
+
+  it('has nothing to warn about when the course it leads to isn’t planned', () => {
+    expect(notes(X, Y, [])).toEqual([undefined, undefined, undefined])
+  })
+  it('warns when the term is too late for the course it leads to', () => {
+    expect(notes(X, Y, [plan('Y 200', '2027-4')])).toEqual([undefined, 'Too late for Y 200', 'Too late for Y 200'])
+  })
+  it('allows the same term for a co-requisite', () => {
+    const co = { ...Y, prereq: need('X 100', { concurrent: true }) }
+    expect(notes(X, co, [plan('Y 200', '2027-4')])).toEqual([undefined, undefined, 'Too late for Y 200'])
+  })
+  it('judges each term afresh when the course is already planned', () => {
+    expect(notes(X, Y, [plan('X 100', '2027-1'), plan('Y 200', '2027-4')])[2]).toBe('Too late for Y 200')
+  })
+  it('does not call it late when another route is already open', () => {
+    const either: Course = { ...Y, prereq: { type: 'any', of: [need('X 100'), need('X 101')] } }
+    expect(notes(X, either, [took('X 101', 'B'), plan('Y 200', '2027-1')])).toEqual([undefined, undefined, undefined])
+  })
+  it('warns about a retake that comes too late', () => {
+    expect(notes(X, Y, [took('X 100', 'D'), plan('Y 200', '2027-4')])).toEqual([undefined, 'Too late for Y 200', 'Too late for Y 200'])
+  })
+  it('says what the prerequisite itself still needs', () => {
+    expect(notes(Y, { ...X, code: 'Z 300', prereq: need('Y 200') }, [plan('X 100', '2027-1')])).toEqual(['Needs X 100 first', undefined, undefined])
+  })
+  it('closes a co-op term that is full', () => {
+    const [first, second] = termChoices(X, Y, terms, { attempts: [plan('W 100', '2027-1')] }, ['2027-1', '2027-4'])
+    expect(first).toEqual({ term: '2027-1', full: true, note: 'Co-op term, full' })
+    expect(second).toEqual({ term: '2027-4', full: false, note: 'Co-op term' })
   })
 })

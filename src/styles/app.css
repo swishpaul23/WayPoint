@@ -290,6 +290,14 @@ details[open] > summary .chev { rotate: 0deg; }
 .req-node.plan { background: var(--plan-bg); border-color: var(--plan); color: var(--plan-text); }
 .req-node.low { background: var(--low-bg); border-color: var(--low); color: var(--low-text); }
 .req-node.none { background: var(--none-bg); border-color: var(--none); color: var(--none-text); }
+.req-node.open { box-shadow: inset 0 0 0 1.5px currentColor; }
+.req-add { display: flex; flex-direction: column; gap: 16px; margin-top: 24px; padding: 18px 20px; border-radius: 20px; background: var(--sunken); animation: fade 0.2s; }
+.req-add .round { flex: none; background: var(--surface); }
+.req-terms { display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 8px; }
+.req-terms button { min-height: 56px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); font-size: 15px; text-align: left; }
+.req-terms button:hover:not(:disabled) { border-color: var(--line-strong); }
+.req-terms button[aria-pressed='true'] { border-color: var(--plan); background: var(--plan-bg); color: var(--plan-text); font-weight: 500; }
+.req-terms small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
 .req-foot { margin-top: 24px; }
 
 /* Course help */
@@ -433,6 +441,7 @@ dt { color: var(--muted); } dd { text-align: right; }
   .top .row { flex-wrap: wrap; }
   .req-spacer { display: none; }
   .req-title { flex: 1; text-align: right; }
+  .req-add { padding: 16px; } .req-terms { grid-template-columns: 1fr 1fr; }
   .area-row { flex-wrap: wrap; padding-left: 0; }
   .area-row > .grow { flex-basis: 60%; }
   .area-bar { width: 56px; }
