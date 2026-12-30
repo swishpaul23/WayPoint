@@ -1,0 +1,48 @@
+"""Puts checked drafts in the database. It can't approve anything, and it leaves approved rules alone."""
+from __future__ import annotations  # macOS ships Python 3.9
+
+import json
+from collections import Counter
+
+import psycopg
+
+from courses.shape import term_code
+
+from .check import check
+from .wording import wording
+
+SOURCE = "https://www.sfu.ca/outlines.html?"
+
+
+def load(url: str, term: str, found: dict[str, dict]) -> tuple[Counter, list[str]]:
+    counts: Counter = Counter()
+    notes: list[str] = []
+    code = term_code(term)
+    with psycopg.connect(url, prepare_threshold=None) as db, db.cursor() as cur:
+        cur.execute(
+            """SELECT c.subject || ' ' || c.number, c.id, t.prerequisites, t.corequisites, r.status, r.rule
+               FROM catalog.course_term t JOIN catalog.course c ON c.id = t.course_id
+               LEFT JOIN catalog.course_rule r ON r.course_id = c.id AND r.effective_term = t.term
+               WHERE t.term = %s AND t.units IS NOT NULL""", (code,))
+        saved = {row[0]: row[1:] for row in cur.fetchall()}
+        for name, draft in found.items():
+            if name not in saved:
+                notes.append(f"{name}: not loaded for {term}, so skipped")
+                continue
+            course, before, along, status, rule = saved[name]
+            # The database's wording is what the reviewer and students will see, so check against that.
+            text = wording({"prerequisites": before, "corequisites": along})
+            problems = check(name, text, draft)
+            if problems:
+                notes += [f"{name}: {p}, so skipped" for p in problems]
+            elif rule == draft["rule"]:
+                counts["same"] += 1
+            elif status in ("reviewed", "published"):
+                notes.append(f"{name}: already approved with a different rule, so left alone")
+            else:
+                cur.execute(
+                    """INSERT INTO catalog.course_rule (course_id, effective_term, rule, source_text, source_url) VALUES (%s, %s, %s, %s, %s)
+                       ON CONFLICT (course_id, effective_term) DO UPDATE SET rule = excluded.rule, source_text = excluded.source_text, source_url = excluded.source_url""",
+                    (course, code, json.dumps(draft["rule"]), text, SOURCE + f"{term}/{name.lower().replace(' ', '/')}"))
+                counts["changed" if rule else "new"] += 1
+    return counts, notes

@@ -15,6 +15,8 @@ export type Rule =
   | { type: 'n_of'; n: number; of: Rule[] }
   | { type: 'course'; course: string; min_grade?: Grade; concurrent?: boolean }
   | { type: 'courses_from'; min_courses?: number; min_units?: number; filter: Filter; min_grade?: Grade
+      /** How to say it, like "a Writing (W) course". */
+      name?: string
       /** Courses from at least this many of the groups. One course stands for one group. */
       min_groups?: number; groups?: Filter[]
       /** "No more than one of these counts." */
@@ -24,8 +26,9 @@ export type Rule =
   | { type: 'gpa'; min: number; filter?: Filter }
   /** `program_units` is what the program asks for in total, so a new student isn't told this is done. */
   | { type: 'residency'; min_fraction: number; program_units: number; filter?: Filter }
-  /** Open only to students in one of these programs. `name` is how to say it. */
-  | { type: 'program'; programs: string[]; name: string }
+  /** Open only to students in one of these programs, or to anyone at SFU when `programs` is left out.
+      `admitted_from` and `admitted_to` are the first and last terms of admission that count. `name` is how to say it. */
+  | { type: 'program'; programs?: string[]; name: string; admitted_from?: TermId; admitted_to?: TermId }
   /** Advice. Never passes or blocks anything. */
   | { type: 'note'; text: string }
   | { type: 'manual'; reason: string }

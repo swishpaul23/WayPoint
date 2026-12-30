@@ -1,9 +1,6 @@
 """Runs against a made-up API. The database tests need TEST_DATABASE_URL, an empty Postgres 15 or newer."""
 import io
-import json
-import os
 import urllib.error
-from pathlib import Path
 
 import psycopg
 import pytest
@@ -11,6 +8,7 @@ import pytest
 from courses.api import Api, ApiError
 from courses.fetch import fetch, read
 from courses.load import Refused, load
+from conftest import ADMIN
 from courses.shape import Unexpected, details, labels, term_code, undergraduate
 
 INFO = {"units": "3", "designation": "N/A", "prerequisites": "", "corequisites": ""}
@@ -125,29 +123,6 @@ def test_retries_then_gives_up_but_takes_404_as_an_answer(monkeypatch):
 
 
 # ---------- database ----------
-ADMIN = os.environ.get("TEST_DATABASE_URL")
-MIGRATIONS = Path(__file__).parents[2] / "db" / "migrations"
-
-
-@pytest.fixture(scope="module")
-def database():
-    if not ADMIN:
-        pytest.skip("TEST_DATABASE_URL isn't set")
-    with psycopg.connect(ADMIN, autocommit=True) as db:
-        db.execute("""CREATE SCHEMA auth; CREATE TABLE auth.users (id uuid PRIMARY KEY, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb);
-            CREATE TABLE auth.identities (user_id uuid, provider text, identity_data jsonb)""")
-        for file in sorted(MIGRATIONS.glob("*.sql")):
-            db.execute(file.read_text())
-        db.execute("CREATE ROLE course_loader LOGIN PASSWORD 'test' IN ROLE ingest_rw")
-        yield db
-
-
-@pytest.fixture
-def catalog(database):
-    database.execute("TRUNCATE catalog.course CASCADE")
-    return database
-
-
 def put(tmp_path, pages, name="2027/spring", **options):
     parts = fetch(Fake(pages), name, tmp_path / str(len(list(tmp_path.iterdir()))), say=lambda _: None, **options)
     url = psycopg.conninfo.make_conninfo(ADMIN, user="course_loader", password="test")
