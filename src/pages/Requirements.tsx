@@ -4,15 +4,15 @@ import { AddMenu } from '../components/AddMenu'
 import { Glide } from '../components/Glide'
 import { Icon } from '../components/Icon'
 import { RequirementGraph } from '../components/RequirementGraph'
-import { STATUS } from '../components/status'
+import { AREA_STATUS, STATUS } from '../components/status'
 import { useCourse } from '../components/useCourse'
-import { CATALOG, creditsOf, findCourse } from '../data/catalog'
-import { ADVISOR, DEGREE_CREDITS, GRAD_GPA, PROGRAMS } from '../data/sample'
-import { leavesOf, stillToChoose, unfinished, type AuditArea, type AuditCourse } from '../engine/audit'
-import { gpa, gradeNeeded, levelOf, POINTS } from '../engine/grades'
-import { blockedBy } from '../engine/rules'
+import { CATALOG, creditsOf, findCourse, programTitle } from '../data/catalog'
+import { ADVISOR, DEGREE_CREDITS, GRAD_GPA } from '../data/sample'
+import { leavesOf, stillToChoose, tally, unfinished, type AuditArea, type AuditCourse } from '../engine/audit'
+import { gpa, gradeNeeded, levelOf, matches, POINTS } from '../engine/grades'
+import { blockedBy, minGradeIn } from '../engine/rules'
 import { termName } from '../engine/terms'
-import type { Filter, Grade } from '../engine/types'
+import type { Attempt, Filter, Grade } from '../engine/types'
 import { useStore } from '../state/store'
 
 const VIEWS = [['graph', 'Graph'], ['list', 'Checklist'], ['grades', 'Grades']] as const
@@ -23,8 +23,16 @@ export function Requirements() {
   // The graph needs width, so phones start on the checklist.
   const asked = VIEWS.find(([id]) => id === params.get('view'))?.[0]
   const view = asked ?? (window.innerWidth < 760 ? 'list' : 'graph')
-  const minor = derived.programs.length > 1
+  if (!derived.programs.length) return (
+    <>
+      <h1>Requirement areas</h1>
+      <p className="sub">Choose your program and we’ll check your courses against SFU’s calendar.</p>
+      <Link className="btn" to="/app/profile">Choose my program</Link>
+    </>
+  )
   const calendar = derived.programs[0]!.calendarTerm
+  const listed = programTitle(state.programs)
+  const unlabelled = state.attempts.filter((a) => a.state === 'completed' && a.atSfu !== false && !a.designations).length
 
   return (
     <>
@@ -32,16 +40,31 @@ export function Requirements() {
         <div>
           <h1>Requirement areas</h1>
           <p className="sub">
-            Your whole major{minor && ' and minor'}, using the {termName(calendar)} calendar.{' '}
-            {state.profile.admitted === calendar ? 'That’s the term you were admitted.'
-              : `You were admitted in ${termName(state.profile.admitted)}, and that calendar isn’t loaded yet, so check these with an advisor.`}
+            {listed || 'SFU’s general degree rules'}, checked against SFU’s {termName(calendar)} calendar. Not approved by SFU.{' '}
+            {state.profile.admitted !== calendar && `You were admitted in ${termName(state.profile.admitted)}, so SFU may hold you to an older calendar. Check differences with an advisor.`}
           </p>
+          {!listed && <p className="sub"><b>Your major isn’t checked yet.</b> We don’t have its requirements.</p>}
+          {unlabelled > 0 && <p className="sub">We don’t have SFU’s writing, quantitative and breadth labels for {unlabelled} of your past courses yet, so those areas may show as not done when they are.</p>}
         </div>
         <Glide className="quiet" label="View" options={VIEWS} value={view} onChange={(id) => setParams({ view: id }, { replace: true })} />
       </div>
       <div key={view} className="view" data-guide="requirements">
-        {view === 'list' ? <Checklist /> : view === 'grades' ? <Grades /> : <RequirementGraph programs={derived.programs} />}
+        {view === 'list' ? <Checklist /> : view === 'grades' ? <Grades /> : <Graph />}
       </div>
+    </>
+  )
+}
+
+/** One program at a time: a whole degree is too many labels for one picture. */
+function Graph() {
+  const { derived } = useStore()
+  const programs = derived.programs
+  const [picked, setPicked] = useState<string>()
+  const shown = programs.find((p) => p.id === picked) ?? programs.find((p) => !p.id.startsWith('sfu-')) ?? programs[0]!
+  return (
+    <>
+      {programs.length > 1 && <label className="graph-pick">Show<select value={shown.id} onChange={(e) => setPicked(e.target.value)}>{programs.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
+      <RequirementGraph key={shown.id} programs={[shown]} />
     </>
   )
 }
@@ -52,7 +75,7 @@ function Checklist() {
     <div className="checklist">
       {derived.programs.map((p) => (
         <section key={p.id}>
-          <div className="row between program-head"><h2>{p.name}</h2><span className="muted">{p.done} of {p.need} credits done</span></div>
+          <div className="row between program-head"><h2>{p.name}</h2><span className="muted">{tally(p.areas).done} of {tally(p.areas).total} done</span></div>
           {p.areas.map((a) => a.children.length
             ? <div key={a.id}><h3 className="label">{a.name}</h3>{a.children.map((c) => <Area key={c.id} program={p.id} area={c} />)}</div>
             : <Area key={a.id} program={p.id} area={a} />)}
@@ -67,7 +90,7 @@ function Area({ program, area }: { program: string; area: AuditArea }) {
   const left = stillToChoose(area, creditsOf)
   return (
     <details className="area" open={area.status !== 'met'}>
-      <summary><span className="chev"><Icon name="chevron" /></span><span className="grow">{area.name}{unfinished(area) && <span className="muted small"> Credits done, but not every rule is met</span>}</span><span className="area-bar"><i style={{ width: `${area.need ? (area.done / area.need) * 100 : 0}%` }} /></span><span className="small num">{area.done}/{area.need}</span></summary>
+      <summary><span className="chev"><Icon name="chevron" /></span><span className="grow">{area.name}{unfinished(area) && <span className="muted small"> Credits done, but not every rule is met</span>}</span>{area.need > 0 && <><span className="area-bar"><i style={{ width: `${(area.done / area.need) * 100}%` }} /></span><span className="small num">{area.done}/{area.need}</span></>}<span className={`status ${area.status === 'missing' ? 'none' : STATUS[area.status].tone}`}>{AREA_STATUS[area.status]}</span></summary>
       {area.courses.map((c) => <Course key={c.code} program={program} area={area} c={c} />)}
       {left > 0 && <div className="area-row"><span className="dot none" /><span className="grow">{left} credits still to choose</span><Link className="link" to="/app/courses">Find a course</Link></div>}
       {area.reasons.map((r) => (
@@ -83,9 +106,11 @@ function Course({ program, area, c }: { program: string; area: AuditArea; c: Aud
   const askAdvisor = useAskAdvisor()
   const status = STATUS[c.status]
   const blocks = c.status === 'low_grade' ? blockedBy(c.code, CATALOG, derived.rules) : []
-  const source = PROGRAMS.find((p) => p.id === program)!
-  const required = leavesOf(source.areas).some((l) => l.required?.includes(c.code))
-  const choices = leavesOf(source.areas)
+  const source = derived.sources.find((p) => p.id === program)!
+  const taken = derived.attempts.find((a) => a.code === c.code)
+  // Only areas that use a course up can compete for it.
+  const choices = !taken || leavesOf(source.areas).find((l) => l.id === area.id)?.shared ? []
+    : leavesOf(source.areas).filter((l) => !l.shared && l.filter && matches(taken, l.filter))
   const key = `${program}:${c.code}`
   const listed = findCourse(c.code)
 
@@ -96,12 +121,13 @@ function Course({ program, area, c }: { program: string; area: AuditArea; c: Aud
         <button type="button" className="title-btn" onClick={() => open(c.code)}>{c.code}<span className="muted"> {c.title ?? findCourse(c.code)?.title}</span></button>
         {c.status === 'low_grade' && (
           <div className="flag low">
-            Needs {area.minGrade ?? 'D'}, you got {c.grade}.{blocks.length > 0 && ` Blocks ${blocks.join(', ')}.`}{' '}
-            <button type="button" className="link" onClick={() => askAdvisor(`Hi ${ADVISOR.short}, I got ${c.grade} in ${c.code} and ${area.name} needs ${area.minGrade}. What are my options?`)}>Ask an advisor</button>
+            {c.note ?? `Needs ${area.minGrade ?? 'D'}, you got ${c.grade}`}.{blocks.length > 0 && ` Blocks ${blocks.join(', ')}.`}{' '}
+            <button type="button" className="link" onClick={() => askAdvisor(`Hi ${ADVISOR.short}, about ${area.name}: ${c.note ?? `I got ${c.grade} in ${c.code} and it needs ${area.minGrade}`}. What are my options?`)}>Ask an advisor</button>
           </div>
         )}
+        {c.status === 'needs_advisor' && c.note && <div className="small">{c.note}</div>}
       </div>
-      {c.status !== 'missing' && !required && choices.length > 1 && (
+      {choices.length > 1 && (
         <label className="moves"><span className="sr-only">{c.code} counts toward</span>
           <select value={area.id} data-moved={key in state.overrides} onChange={(e) => dispatch({ type: 'override', program, code: c.code, area: e.target.value })}>
             {choices.map((l) => <option key={l.id} value={l.id}>{parentName(source.areas, l.id)}{l.name}</option>)}
@@ -124,11 +150,15 @@ function useAskAdvisor() {
   return (draft: string) => navigate('/app/messages', { state: { draft } })
 }
 
-const GPAS: { name: string; filter?: Filter; empty: string }[] = [
+type Gpa = { name: string; filter?: Filter; empty: string }
+const GPAS: Gpa[] = [
   { name: 'Cumulative', empty: 'No grades yet' },
   { name: 'Upper division', filter: { level_min: 300 }, empty: 'No upper division grades yet' },
-  { name: 'Computer Science', filter: { subjects: ['CS', 'CMPT', 'MACM'] }, empty: 'No grades yet' },
-  { name: 'Business', filter: { subjects: ['BUS'] }, empty: 'No business grades yet' },
+]
+const gpasFor = (programs: string[]): Gpa[] => [
+  ...GPAS,
+  ...(programs.some((p) => p.startsWith('bus-')) ? [{ name: 'Business', filter: { subjects: ['BUS', 'BUEC'] }, empty: 'No business grades yet' }] : []),
+  ...(programs.some((p) => p.startsWith('cmpt-')) ? [{ name: 'Computing Science', filter: { subjects: ['CMPT', 'MACM'] }, empty: 'No computing grades yet' }] : []),
 ]
 
 function Grades() {
@@ -138,16 +168,15 @@ function Grades() {
   const now = derived.attempts.filter((a) => a.state !== 'completed')
   const remaining = Math.max(0, DEGREE_CREDITS - derived.credits)
   const forTarget = gradeNeeded(state.attempts, remaining, target)
-  const minimum = (code: string): Grade => {
-    const mins = derived.programs.flatMap((p) => p.areas.flatMap((a) => (a.children.length ? a.children : [a])))
-      .filter((a) => a.courses.some((c) => c.code === code)).map((a) => a.minGrade ?? 'D')
+  const minimum = (a: Attempt): Grade => {
+    const mins = derived.sources.flatMap((p) => leavesOf(p.areas)).map((l) => minGradeIn(l.rule, a))
     return mins.reduce<Grade>((hi, g) => (POINTS[g] > POINTS[hi] ? g : hi), 'D')
   }
 
   return (
     <div className="grades">
       <div className="stats">
-        {GPAS.map((g) => {
+        {gpasFor(state.programs).map((g) => {
           const value = gpa(state.attempts, g.filter)
           return <div key={g.name}><span>{g.name} GPA</span><b>{value === null ? '–' : value.toFixed(2)}</b><small>{value === null ? g.empty : 'From completed courses'}</small></div>
         })}
@@ -158,7 +187,7 @@ function Grades() {
           <p className="muted">The lowest grade that still counts for your program.</p>
           <div className="lines">
             {now.map((a) => (
-              <div className="line" key={a.code}><span className="line-code">{a.code}</span><span className="grow">{a.title}{levelOf(a.code) >= 300 && <small>Upper division</small>}</span><span className="small">{a.state === 'enrolled' ? 'In progress' : 'Planned'}</span><b className="needed">{minimum(a.code)}</b></div>
+              <div className="line" key={a.code}><span className="line-code">{a.code}</span><span className="grow">{a.title}{levelOf(a.code) >= 300 && <small>Upper division</small>}</span><span className="small">{a.state === 'enrolled' ? 'In progress' : 'Planned'}</span><b className="needed">{minimum(a)}</b></div>
             ))}
             {!now.length && <p className="empty">Nothing in progress or planned. Add courses to your plan first.</p>}
           </div>

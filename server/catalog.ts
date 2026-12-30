@@ -6,7 +6,7 @@ import { toTerm, type Sql } from './db.js'
 export type Catalog = {
   programs: (StoredProgram & { parent?: string })[]
   /** `unchecked` means SFU lists prerequisites that haven't been turned into a rule yet. */
-  courses: { code: string; title: string; credits: number; prereq?: Rule; unchecked?: true }[]
+  courses: { code: string; title: string; credits: number; designations: string[]; prereq?: Rule; unchecked?: true }[]
   noCredit: Record<string, { blocked_by: Filter; only_if?: string }[]>
   noDegreeUnits: string[]
 }
@@ -25,7 +25,7 @@ export async function loadCatalog(sql: Sql): Promise<Catalog> {
           ORDER BY p.code, v.calendar_term), '[]')
         FROM catalog.program_version v JOIN catalog.program p ON p.id = v.program_id WHERE v.status = 'published'),
       'courses', (
-        SELECT coalesce(jsonb_agg(jsonb_build_object('code', c.subject || ' ' || c.number, 'title', c.title, 'credits', c.units)
+        SELECT coalesce(jsonb_agg(jsonb_build_object('code', c.subject || ' ' || c.number, 'title', c.title, 'credits', c.units, 'designations', c.designations)
           || CASE WHEN r.rule IS NULL THEN '{}' ELSE jsonb_build_object('prereq', r.rule) END
           || CASE WHEN r.rule IS NULL AND w.prerequisites || w.corequisites <> '' THEN '{"unchecked": true}'::jsonb ELSE '{}' END ORDER BY c.subject, c.number), '[]')
         FROM catalog.course c LEFT JOIN LATERAL (

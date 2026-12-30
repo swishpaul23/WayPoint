@@ -28,7 +28,9 @@ export type Program = {
   overlay?: boolean
 }
 
-export type AuditCourse = { code: string; title?: string; credits: number; status: Status; grade?: Grade | Mark }
+export type AuditCourse = { code: string; title?: string; credits: number; status: Status; grade?: Grade | Mark
+  /** What's wrong with it, when a rule says so. */
+  note?: string }
 
 export type AuditArea = {
   id: string
@@ -236,6 +238,8 @@ function readLeaf(area: Area, mine: Attempt[], ctx: Context, takenBy?: (code: st
     } else if (failedTry) courses.push({ code, title: failedTry.title, credits: 0, status: 'low_grade', grade: failedTry.grade })
     else courses.push({ code, credits: 0, status: 'missing' })
   }
+  const rule = area.rule && evaluate(area.rule, ctx)
+  if (area.shared && area.rule) named(area.rule, courses, ctx)
   courses.sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status))
 
   const need = area.credits ?? 0
@@ -245,17 +249,34 @@ function readLeaf(area: Area, mine: Attempt[], ctx: Context, takenBy?: (code: st
       : have('met', 'in_progress', 'planned') >= need ? 'planned'
         : have('met', 'in_progress', 'planned', 'needs_advisor') >= need ? 'needs_advisor'
           : courses.some((c) => c.status === 'low_grade') ? 'low_grade' : 'missing'
-  const rule = area.rule && evaluate(area.rule, ctx)
   const required = courses.filter((c) => area.required?.some((r) => sameCourse(r, c.code, ctx))).map((c) => c.status)
   return {
     id: area.id, name: area.name, need, done: Math.min(need, have('met')), courses, children: [], minGrade: area.minGrade,
     status: weakest([units, ...required, ...(rule ? [rule.status] : [])]),
-    reasons: [...reasons, ...(rule?.reasons ?? [])],
+    // A course's own row already says it's missing or what grade it needs.
+    reasons: [...reasons, ...(rule?.reasons ?? [])].filter((r) => !area.shared || !r.course || !courses.some((c) => c.code === r.course)),
   }
 }
 
+/** Gives every course a rule insists on its own row, with that course's own minimum grade. */
+function named(rule: Rule, courses: AuditCourse[], ctx: Context) {
+  if (rule.type === 'all') return rule.of.forEach((r) => named(r, courses, ctx))
+  if (rule.type !== 'course') return
+  const { status, reasons } = evaluate(rule, ctx)
+  const row = courses.find((c) => sameCourse(c.code, rule.course, ctx))
+  const note = status === 'low_grade' || status === 'needs_advisor' ? reasons[0]?.text : undefined
+  if (row) Object.assign(row, { status, ...(note && { note }) })
+  else courses.push({ code: rule.course, credits: 0, status, ...(note && { note }) })
+}
+
+/** Areas done, out of all of them. Most real requirements aren't a number of credits. */
+export function tally(areas: AuditArea[]): { done: number; total: number } {
+  const all = areas.flatMap(function leaves(a): AuditArea[] { return a.children.length ? a.children.flatMap(leaves) : [a] })
+  return { done: all.filter((a) => a.status === 'met').length, total: all.length }
+}
+
 /** Has all its credits, yet isn't done. Screens must say so, or the full count reads as finished. */
-export const unfinished = (a: AuditArea) => a.done >= a.need && a.status !== 'met'
+export const unfinished = (a: AuditArea) => a.need > 0 && a.done >= a.need && a.status !== 'met'
 
 /** Credits in an area that no current, planned or required course covers yet. */
 export const stillToChoose = (a: AuditArea, creditsOf: (code: string) => number) =>

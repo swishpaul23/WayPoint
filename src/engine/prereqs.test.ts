@@ -75,3 +75,12 @@ describe('every draft', () => {
     expect(full.some((s) => s === 'met' || s === 'needs_advisor')).toBe(true)
   })
 })
+
+it('explains the route a student can take, not one closed to them', () => {
+  const rule: Rule = { type: 'any', of: [
+    { type: 'all', of: [{ type: 'program', programs: ['bus-major'], name: 'majors admitted before Fall 2022', admitted_to: '2022-4' }, { type: 'units', min: 45 }] },
+    { type: 'all', of: [{ type: 'program', programs: ['bus-major'], name: 'majors', admitted_from: '2022-7' }, { type: 'course', course: 'BUS 254' }] },
+  ] }
+  const r = evaluate(rule, { attempts: [], programs: ['bus-major'], admitted: { 'bus-major': '2024-7' } })
+  expect(r.reasons.map((x) => x.text)).toEqual(['Needs BUS 254 first'])
+})

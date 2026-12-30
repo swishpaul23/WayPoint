@@ -1,4 +1,5 @@
 """POST /api/upload: reads a transcript PDF and sends back its courses for the student to check.
+POST /api/upload?kind=progress: the same for an Academic Progress Report, but only its test and transfer courses.
 
 The PDF stays in memory for this one request. It is never written to disk, stored or logged,
 and nothing is saved to the database here: that happens when the student confirms.
@@ -8,12 +9,14 @@ import os
 import sys
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from urllib.parse import parse_qs, urlsplit
 
 import jwt
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "ingestion"))
 from transcript.errors import TranscriptError  # noqa: E402
 from transcript.parse import parse  # noqa: E402
+from transcript.progress import elsewhere  # noqa: E402
 from transcript.redact import redact  # noqa: E402
 
 MAX_BYTES = 4 * 1024 * 1024  # Vercel refuses requests over 4.5 MB before they get here
@@ -32,7 +35,10 @@ class handler(BaseHTTPRequestHandler):
                 return self._reply(411, {"error": "not_a_pdf"})
             if int(size) > MAX_BYTES:
                 return self._reply(413, {"error": "too_large"})
-            record = parse(redact(self.rfile.read(int(size))))
+            pdf = self.rfile.read(int(size))
+            if parse_qs(urlsplit(self.path).query).get("kind") == ["progress"]:
+                return self._reply(200, {"courses": elsewhere(pdf)})
+            record = parse(redact(pdf))
             self._reply(200, {key: record[key] for key in SENT})
         except TranscriptError as error:
             self._reply(422, {"error": error.code})

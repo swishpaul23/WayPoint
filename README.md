@@ -69,7 +69,9 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5432/empty_db npm test
 |---|---|
 | `src/engine` | Rules engine: prerequisites, low grades, GPA, co-op limits, degree audit. No React, so the API can share it. Uses the JSON rule format from the database design. |
 | `src/engine/autoplan.ts` | Auto plan: places what's left by graduation term, summers and co-op. Worked out fresh each time, so only the choices are saved. |
-| `src/data` | Sample catalog, programs and student. **Not real SFU rules.** Swap these for API calls. |
+| `src/data/catalog.ts` | SFU's courses and rules in memory, set once from `/api/catalog` |
+| `src/data/sample.ts`, `src/demo` | The made-up student for the demo, and a copy of the real rules for running without an account |
+| `src/account/programs.ts` | Works out what the rules need to know about a student's program and when they got in |
 | `src/state/store.tsx` | All app state and every action |
 | `src/components/guide.ts` | Turns what a student says into pages to open |
 | `src/account` | Google sign-in, loading and autosave |
@@ -89,16 +91,17 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5432/empty_db npm test
 
 - SFU sign-in (CAS). Google only.
 - Marking which grades came from a transcript. Everything saved from the app counts as typed in, because the student can edit it first.
-- Transfer credits by course. The transcript only gives a total, so they count toward total credits and nothing else.
 - Advisor chat. Messages aren't sent or saved.
 - Real terms and seats in auto plan. It places courses by prerequisites and credits only.
 - The search-backed chatbot. Course help uses fixed answers.
-- Writing, quantitative and breadth (WQB) rules, course offerings, and any program besides the two samples.
+- Any program besides the Business major, its concentrations and the Computing Science minor. Students in others see "not checked yet".
+- Prerequisites outside BUS and CMPT. Those courses say they haven't been checked.
+- Older calendars. Everyone is checked against Spring 2027, and the app says so when that isn't when they started.
 
 ## Privacy
 
 - With an account, student details and grades are saved in our Supabase database and nowhere else. The browser keeps only the sign-in and display settings.
-- An uploaded transcript stays in memory for one request. The PDF is never stored, and nothing is saved until the student confirms.
+- An uploaded transcript or Progress Report stays in memory for one request. Only test and transfer courses are read from a Progress Report. The PDF is never stored, and nothing is saved until the student confirms.
 - In the demo, they stay in `sessionStorage`, which clears with the tab.
 - The API logs the kind of error only, never what was sent. The API runs in Montréal (`regions` in `vercel.json`).
 - Deleting an account removes the record and the Google sign-in straight away. Supabase's own backups, on paid plans, keep a copy until they expire.

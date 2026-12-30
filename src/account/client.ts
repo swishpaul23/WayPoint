@@ -1,6 +1,7 @@
 import { AuthClient } from '@supabase/auth-js'
 import type { Me, StudentRecord } from '../../server/record'
-import type { Transcript } from './transcript'
+import type { Catalog } from '../../server/catalog'
+import type { Moved, Transcript } from './transcript'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
 const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined
@@ -45,14 +46,29 @@ async function call<T>(method: string, body?: unknown): Promise<T> {
   return reply as T
 }
 
+/** SFU's courses and rules. The demo has its own copy, which real accounts never download. */
+export async function loadCatalog(): Promise<Catalog> {
+  if (!hasAccounts) return (await import('../demo/catalog')).DEMO_CATALOG
+  const res = await fetch('/api/catalog')
+  if (!res.ok) throw new ApiError(res.status, 'server')
+  return (await res.json()) as Catalog
+}
+
 /** Sends the PDF to be read. It isn't kept, and nothing is saved until the student confirms. */
-export async function readTranscript(file: File, signal: AbortSignal, onSent: (share: number) => void): Promise<Transcript> {
+export const readTranscript = (file: File, signal: AbortSignal, onSent: (share: number) => void) =>
+  upload<Transcript>('/api/upload', 'attempts', file, signal, onSent)
+
+/** The same for a Progress Report. Only its test and transfer courses come back. */
+export const readProgressReport = (file: File) =>
+  upload<{ courses: Moved[] }>('/api/upload?kind=progress', 'courses', file, new AbortController().signal, () => {}).then((r) => r.courses)
+
+async function upload<T extends object>(path: string, expected: keyof T & string, file: File, signal: AbortSignal, onSent: (share: number) => void): Promise<T> {
   const bearer = await token()
   // fetch can't report how much of a file has been sent, so this one call uses XMLHttpRequest.
   return new Promise((resolve, reject) => {
     if (signal.aborted) return reject(signal.reason)
     const req = new XMLHttpRequest()
-    req.open('POST', '/api/upload')
+    req.open('POST', path)
     req.setRequestHeader('Authorization', `Bearer ${bearer}`)
     req.setRequestHeader('Content-Type', 'application/pdf')
     req.upload.onprogress = (e) => { if (e.lengthComputable) onSent(e.loaded / e.total) }
@@ -60,11 +76,11 @@ export async function readTranscript(file: File, signal: AbortSignal, onSent: (s
     req.onerror = () => reject(new Error('network'))
     req.onabort = () => reject(signal.reason)
     req.onload = () => {
-      let reply: Partial<Transcript> & { error?: string } = {}
+      let reply: Partial<T> & { error?: string } = {}
       try { reply = JSON.parse(req.responseText) } catch { /* handled below */ }
       if (req.status < 200 || req.status > 299) return reject(new ApiError(req.status, req.status === 413 ? 'too_large' : (reply.error ?? 'server')))
-      if (!reply.attempts) return reject(new ApiError(req.status, 'server'))
-      resolve(reply as Transcript)
+      if (!reply[expected]) return reject(new ApiError(req.status, 'server'))
+      resolve(reply as T)
     }
     signal.addEventListener('abort', () => req.abort(), { once: true })
     req.send(file)

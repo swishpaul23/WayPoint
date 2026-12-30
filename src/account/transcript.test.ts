@@ -3,7 +3,7 @@ import { earnedCredits, gpa } from '../engine/grades'
 import type { Attempt } from '../engine/types'
 import { parseRecord } from '../../server/record'
 import { SAMPLE_PROFILE } from '../data/sample'
-import { fromTranscript, mergePlan, type Transcript } from './transcript'
+import { fromReport, fromTranscript, mergePlan, type Transcript } from './transcript'
 
 const row = (code: string, term: string, units: number, grade: string | null) =>
   ({ code, title: code, term, units_attempted: units, grade, state: grade ? 'completed' as const : 'enrolled' as const })
@@ -49,5 +49,10 @@ describe('reading a transcript into the plan', () => {
     const merged = mergePlan(fromTranscript(t, '2026-7').attempts, old)
     expect(merged.filter((a) => a.state === 'draft').map((a) => a.code)).toEqual(['BUS 360W', 'CMPT 225'])
     expect(merged.some((a) => a.code === 'Y 100')).toBe(false)
+  })
+  it('keeps transfer courses, which a transcript never lists', () => {
+    const moved = fromReport([{ code: 'BISC 1XX', title: 'Biology', units: 3, designations: [], term: '2024-7', grade: 'A' }, { code: 'ECON 103', title: 'Micro', units: 3, designations: ['Q'], term: '2024-7', grade: 'ZZ' }])
+    expect(moved.map((a) => a.grade)).toEqual(['A', 'CR'])
+    expect(mergePlan(fromTranscript(t, '2026-7').attempts, moved).filter((a) => a.atSfu === false)).toEqual(moved)
   })
 })

@@ -10,7 +10,7 @@ import pytest
 import fake_transcript as fake
 from compare import __main__ as command
 from compare.labels import add_labels
-from compare.progress import elsewhere
+from transcript.progress import elsewhere
 
 
 class Sfu:

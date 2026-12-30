@@ -9,15 +9,15 @@ from collections import Counter
 
 import pymupdf
 
-from courses.shape import SEASONS
-from transcript.errors import TranscriptError
-from transcript.layout import rows_of, text_of, words_on
+from .errors import TranscriptError
+from .layout import rows_of, text_of, words_on
 
 TABLE = re.compile(r"^Course Course Title\b")
 ROW = re.compile(
     r"^(?P<subject>[A-Z]{2,5}) (?P<number>\d[\dX]{2}[A-Z]?) (?P<title>.*?) (?P<units>\d{1,2}\.\d\d)(?: (?P<wqb>[WQB][\w/-]*))?"
     r" (?P<year>20\d\d) (?P<season>SP|SU|FA)\b ?(?P<rest>.*)$")
-SEASON = {"SP": SEASONS["spring"], "SU": SEASONS["summer"], "FA": SEASONS["fall"]}
+SEASON = {"SP": 1, "SU": 4, "FA": 7}  # same term ids as src/engine/terms.ts
+MAX_PAGES = 60
 LABELS = {"W": "W", "Q": "Q", "HUM": "B-Hum", "SOC": "B-Soc", "SCI": "B-Sci"}
 
 
@@ -33,6 +33,8 @@ def elsewhere(pdf: bytes) -> list[dict]:
     with doc:
         if doc.needs_pass:
             raise TranscriptError("password_required")
+        if len(doc) > MAX_PAGES:
+            raise TranscriptError("too_large")
         for page in doc:
             for row in rows_of(words_on(page)):
                 text = text_of(row)

@@ -7,6 +7,7 @@ import { usePlanReveal } from '../components/usePlanReveal'
 import { useCourse } from '../components/useCourse'
 import { creditsOf, findCourse } from '../data/catalog'
 import { COOP_COURSES, CURRENT_TERM, DEGREE_CREDITS } from '../data/sample'
+import { tally } from '../engine/audit'
 import type { Slot } from '../engine/autoplan'
 import { checkPlacement, COOP_MAX_CREDITS, coopRoom } from '../engine/rules'
 import { termName } from '../engine/terms'
@@ -34,8 +35,7 @@ export function DegreePlan() {
   const past = [...new Set(state.attempts.filter((a) => a.state === 'completed').map((a) => a.term!))].sort().reverse()
   const next = derived.nextTerm
   const nextDrafts = drafts.filter((a) => a.term === next)
-  const areas = derived.programs.flatMap((p) => p.areas)
-  const openAreas = areas.filter((a) => a.status !== 'met').length
+  const { done, total: all } = tally(derived.programs.flatMap((p) => p.areas))
 
   const roomFor = (term: TermId, code: string) => {
     if (!coop[term]) return { ok: true as boolean, reason: undefined }
@@ -64,7 +64,7 @@ export function DegreePlan() {
           {coop[next] ? <><b>Co-op term</b><small>Up to {COOP_MAX_CREDITS} credits</small></> : <><b>{sum(nextDrafts) + sum(slotsIn(next))} credits</b><small>{count(nextDrafts.length + slotsIn(next).length)} planned</small></>}
         </div>
         <div><span>Target graduation</span><b>{state.profile.graduation ? termName(state.profile.graduation) : 'Not set'}</b><small>{state.profile.graduation ? `${derived.upcoming.length} terms left, summers included` : <Link to="/app/profile">Choose a term</Link>}</small></div>
-        <Link to="/app/requirements"><span>Requirement areas</span><b>{openAreas} open</b><small className="row between">{Math.max(0, DEGREE_CREDITS - derived.credits)} credits to go<em>View<Icon name="arrow" size={13} /></em></small></Link>
+        <Link to="/app/requirements"><span>Requirements done</span><b>{all ? `${done} of ${all}` : '–'}</b><small className="row between">{Math.max(0, DEGREE_CREDITS - derived.credits)} credits to go<em>View<Icon name="arrow" size={13} /></em></small></Link>
       </div>
 
       <AutoPlan progress={ready < total ? { ready, total } : null} />
@@ -166,7 +166,7 @@ function Upcoming({ term, first, drafts, slots, loading, drag }: { term: TermId;
   const room = drag.picked ? drag.roomFor(term, drag.picked) : null
   const checks = drafts.map((a) => {
     const known = findCourse(a.code)
-    return { a, ...(known ? checkPlacement(known, term, derived.rules) : { light: 'green' as const, reasons: [] }) }
+    return { a, unchecked: known?.unchecked ?? !known, ...(known ? checkPlacement(known, term, derived.planRules) : { light: 'green' as const, reasons: [] }) }
   })
   const problems = checks.filter((c) => c.light !== 'green').length
 
@@ -211,7 +211,7 @@ function Upcoming({ term, first, drafts, slots, loading, drag }: { term: TermId;
         {coop?.course && (
           <div className="course-row static"><span className="code">{coop.course.split(' · ')[0]}</span><span className="grow">{coop.course.split(' · ')[1]}</span><span className="small">1 cr</span><button type="button" className="link end" onClick={() => dispatch({ type: 'pickCoopCourse', term, course: null })}>Change</button></div>
         )}
-        {checks.map(({ a, light, reasons }) => (
+        {checks.map(({ a, light, reasons, unchecked }) => (
           <div className="draft" key={a.code} data-light={light} {...draggable(a.code, drag.setDragging)}>
             <div className="course-row static">
               <span className="code">{a.code}</span>
@@ -222,6 +222,7 @@ function Upcoming({ term, first, drafts, slots, loading, drag }: { term: TermId;
                 : own(a)!.term === term ? <><span className="small">Pinned</span><Clear label={`Unpin ${a.code} and let auto plan place it`} onClick={() => dispatch({ type: 'moveDraft', code: a.code, term: null })} /></>
                 : <><span className="small">Your pick</span><Clear label={`Remove ${a.code} from your plan`} onClick={() => dispatch({ type: 'removeDraft', code: a.code })} /></>}</span>
             </div>
+            {unchecked && light === 'green' && <div className="flag plain">We haven’t checked this course’s prerequisites. See its outline.</div>}
             {light !== 'green' && <div className="flag"><Icon name="warn" size={13} />{reasons.map((r) => r.text).join('. ')}</div>}
           </div>
         ))}

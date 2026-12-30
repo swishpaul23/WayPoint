@@ -13,6 +13,8 @@ export type StudentRecord = {
   auto: { on: boolean; summers: boolean; coops: number }
   /** Codes of the student's programs, like bus-major. Missing leaves the saved ones alone. */
   programs?: string[]
+  /** When they got into a faculty or program, if that isn't when they got into SFU. */
+  admittedTo?: Record<string, string>
 }
 export type Me = {
   /** Our own user id, never the sign-in service's. */
@@ -78,6 +80,12 @@ function programs(v: unknown): string[] | undefined {
   return v
 }
 
+function admissions(v: unknown): Record<string, string> {
+  const list = entries(v, 'program admission')
+  if (list.length > MAX_PROGRAMS || !list.every(([k]) => PROGRAM.test(k))) throw new BadRecord('program admission has unknown programs')
+  return Object.fromEntries(list.map(([k, t]) => [k, term(t, 'program admission term')]))
+}
+
 function attempt(v: unknown): Attempt {
   const a = object(v, 'course')
   if (typeof a.code !== 'string' || !CODE.test(a.code)) throw new BadRecord('course code must look like CMPT 225')
@@ -125,5 +133,6 @@ export function parseRecord(v: unknown): StudentRecord {
     overrides: Object.fromEntries(entries(r.overrides, 'moved courses').map(([k, area]) => [text(k, 'moved course', 80), text(area, 'area', 80)])),
     auto: autoPlan(r.auto),
     ...(r.programs !== undefined && { programs: programs(r.programs) }),
+    ...(r.admittedTo !== undefined && { admittedTo: admissions(r.admittedTo) }),
   }
 }

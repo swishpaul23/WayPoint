@@ -1,7 +1,7 @@
 import { creditsOf } from '../data/catalog'
-import { stillToChoose, unfinished, type AuditArea, type AuditProgram } from '../engine/audit'
+import { stillToChoose, tally, unfinished, type AuditArea, type AuditProgram } from '../engine/audit'
 import type { Status } from '../engine/types'
-import { STATUS } from './status'
+import { AREA_STATUS, STATUS } from './status'
 
 export type GraphNode = {
   id: string
@@ -75,13 +75,13 @@ function layoutProgram(p: AuditProgram, closed: Set<string>, width: number) {
   const add = (n: Omit<GraphNode, 'x' | 'y'>, angle: number, distance: number) =>
     nodes.push({ ...n, x: middle + Math.cos(angle) * distance * 1.35, y: Math.sin(angle) * distance })
 
-  add({ id: p.id, r: 20, kind: 'root', label: p.name, count: `${p.done}/${p.need}` }, 0, 0)
+  add({ id: p.id, r: 20, kind: 'root', label: p.name, count: `${tally(p.areas).done} of ${tally(p.areas).total} done` }, 0, 0)
   if (!closed.has(p.id)) {
     const turn = (Math.PI * 2) / p.areas.reduce((s, a) => s + slots(a), 0)
     let angle = Math.PI * 0.75
     const place = (a: AuditArea, parent: string, kind: 'area' | 'group', distance: number) => {
       const span = slots(a) * turn
-      add({ id: a.id, parent, r: kind === 'area' ? 15 : 12, kind, label: a.name, count: `${a.done}/${a.need}${unfinished(a) ? ', rules left' : ''}` }, angle + span / 2, distance)
+      add({ id: a.id, parent, r: kind === 'area' ? 15 : 12, kind, label: a.name, count: countOf(a), ...(a.status === 'met' && { tone: 'done' }) }, angle + span / 2, distance)
       if (!closed.has(a.id) && a.children.length) return a.children.forEach((c) => place(c, a.id, 'group', distance + REACH.group))
       if (!closed.has(a.id)) rowsOf(a).forEach((r, k) => add({ ...r, parent: a.id, kind: 'course', r: 9 }, angle + (k + 0.5) * turn, distance + REACH.course))
       angle += span
@@ -140,6 +140,10 @@ function layoutProgram(p: AuditProgram, closed: Set<string>, width: number) {
   for (const n of nodes) { n.x += shift; n.y += MARGIN - top }
   return { nodes, width, height: bottom - top + MARGIN * 2 }
 }
+
+/** Credits where the area is a number of credits, else how it stands. */
+const countOf = (a: AuditArea) => a.children.length ? `${tally(a.children).done} of ${tally(a.children).total} done`
+  : a.need ? `${a.done}/${a.need}${unfinished(a) ? ', rules left' : ''}` : AREA_STATUS[a.status]
 
 function rowsOf(a: AuditArea): Pick<GraphNode, 'id' | 'label' | 'code' | 'status' | 'tone'>[] {
   const rows: Pick<GraphNode, 'id' | 'label' | 'code' | 'status' | 'tone'>[] = a.courses.map((c) => ({

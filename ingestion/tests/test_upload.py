@@ -14,6 +14,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 os.environ.setdefault("VITE_SUPABASE_URL", "http://localhost:1")
 import fake_transcript as fake
 import upload
+from test_compare import progress_report
 
 KEY = ec.generate_private_key(ec.SECP256R1())
 
@@ -67,6 +68,15 @@ def test_turns_away_anyone_not_signed_in(url, auth):
 
 def test_says_why_a_file_cannot_be_read(url):
     assert post(url, b"hello", f"Bearer {token()}") == (422, {"error": "not_a_pdf"})
+
+
+def test_reads_only_test_and_transfer_courses_from_a_progress_report(url, capfd):
+    status, body = post(f"{url}?kind=progress", progress_report(), f"Bearer {token()}")
+    assert status == 200 and [c["code"] for c in body["courses"]] == ["CHEM 121", "BISC 1XX", "BISC 1XX (2)"]
+    assert not any(p in json.dumps(body) for p in fake.PRIVATE)
+    assert post(f"{url}?kind=progress", fake.build(), f"Bearer {token()}") == (422, {"error": "not_recognized"})
+    assert post(f"{url}?kind=progress", progress_report(), None)[0] == 401
+    assert capfd.readouterr() == ("", "")
 
 
 def test_refuses_a_large_file(url, monkeypatch):

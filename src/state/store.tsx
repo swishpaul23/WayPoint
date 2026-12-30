@@ -1,10 +1,12 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, type Dispatch, type ReactNode } from 'react'
 import type { StudentRecord } from '../../server/record'
 import { hasAccounts } from '../account/client'
-import { creditsOf, findCourse, SAME_AS } from '../data/catalog'
-import { CURRENT_TERM, DEGREE_CREDITS, PROGRAMS, SAMPLE_ATTEMPTS, SAMPLE_MESSAGES, SAMPLE_PROFILE, type Message, type Profile } from '../data/sample'
-import { auditAll, type AuditProgram } from '../engine/audit'
+import { standing } from '../account/programs'
+import { creditRules, creditsOf, findCourse, programsFor } from '../data/catalog'
+import { CURRENT_TERM, SAMPLE_ADMITTED, SAMPLE_ATTEMPTS, SAMPLE_MESSAGES, SAMPLE_PROFILE, SAMPLE_PROGRAMS, type Message, type Profile } from '../data/sample'
+import { auditAll, type AuditProgram, type Program } from '../engine/audit'
 import { AUTO_OFF, autoPlan, type AutoSettings, type Plan, type PlanInput } from '../engine/autoplan'
+import { credited } from '../engine/credit'
 import { earnedCredits } from '../engine/grades'
 import type { Context as RuleContext } from '../engine/rules'
 import { nextTerm, termRange } from '../engine/terms'
@@ -27,13 +29,17 @@ export type State = {
   /** "programId:course" to the area the student moved it to. */
   overrides: Record<string, string>
   auto: AutoSettings
-  /** Codes of the student's real programs. The screens still use the sample ones. */
-  programs?: string[]
+  /** Codes of the student's programs. Empty until they choose. Just `sfu-major` when theirs isn't in the catalog. */
+  programs: string[]
+  /** When they got into a faculty or program, by its code. */
+  admittedTo: Record<string, TermId>
   messages: Message[]
   /** False until a signed-in student confirms their details. */
   onboarded: boolean
   appearance: Appearance
   collapsed: boolean
+  /** True once SFU's courses and rules are in memory (see data/catalog). */
+  catalog: boolean
 }
 
 export type Action =
@@ -47,7 +53,9 @@ export type Action =
   | { type: 'auto'; auto: Partial<AutoSettings> }
   | { type: 'send'; text: string }
   | { type: 'profile'; profile: Partial<Profile> }
-  | { type: 'record'; profile: Profile; attempts: Attempt[]; messages: Message[]; keepPlan?: boolean }
+  | { type: 'programs'; programs: string[]; admittedTo: Record<string, TermId> }
+  | { type: 'catalog'; ready: boolean }
+  | { type: 'record'; profile: Profile; programs: string[]; admittedTo: Record<string, TermId>; attempts: Attempt[]; messages: Message[]; keepPlan?: boolean }
   | { type: 'appearance'; appearance: Partial<Appearance> }
   | { type: 'collapse'; collapsed: boolean }
   /** What the server holds for the signed-in student. null means they haven't set up yet. */
@@ -63,10 +71,13 @@ export const initial: State = {
   coop: {},
   overrides: {},
   auto: AUTO_OFF,
+  programs: hasAccounts ? [] : SAMPLE_PROGRAMS,
+  admittedTo: hasAccounts ? {} : SAMPLE_ADMITTED,
   messages: hasAccounts ? [] : SAMPLE_MESSAGES,
   onboarded: !hasAccounts,
   appearance: { mode: 'system', light: 'red', dark: 'red', contrast: false },
   collapsed: false,
+  catalog: false,
 }
 
 export const isDraft = (a: Attempt) => a.state === 'draft'
@@ -112,13 +123,18 @@ export function reducer(s: State, a: Action): State {
       }
     case 'profile':
       return { ...s, profile: { ...s.profile, ...a.profile } }
+    case 'programs':
+      // Moves belong to the old program's areas.
+      return { ...s, programs: a.programs, admittedTo: a.admittedTo, overrides: Object.fromEntries(Object.entries(s.overrides).filter(([k]) => a.programs.includes(k.split(':')[0]!))) }
+    case 'catalog':
+      return { ...s, catalog: a.ready }
     case 'record':
-      return { ...s, profile: a.profile, attempts: a.attempts, messages: a.messages, onboarded: true, ...(!a.keepPlan && { coop: {}, overrides: {}, auto: AUTO_OFF }) }
+      return { ...s, profile: a.profile, programs: a.programs, admittedTo: a.admittedTo, attempts: a.attempts, messages: a.messages, onboarded: true, ...(!a.keepPlan && { coop: {}, overrides: {}, auto: AUTO_OFF }) }
     case 'hydrate':
       return {
-        ...initial, appearance: s.appearance, collapsed: s.collapsed,
+        ...initial, appearance: s.appearance, collapsed: s.collapsed, catalog: s.catalog,
         ...(a.record
-          ? { ...a.record, profile: { ...BLANK_PROFILE, ...a.record.profile }, auto: { ...AUTO_OFF, ...a.record.auto }, onboarded: true }
+          ? { ...a.record, programs: a.record.programs ?? [], admittedTo: a.record.admittedTo ?? {}, profile: { ...BLANK_PROFILE, ...a.record.profile }, auto: { ...AUTO_OFF, ...a.record.auto }, onboarded: true }
           : { profile: { ...BLANK_PROFILE, name: a.name } }),
       }
     case 'appearance':
@@ -126,14 +142,14 @@ export function reducer(s: State, a: Action): State {
     case 'collapse':
       return { ...s, collapsed: a.collapsed }
     case 'reset':
-      return { ...initial, appearance: s.appearance }
+      return { ...initial, appearance: s.appearance, catalog: s.catalog }
   }
 }
 
 // In the demo, the record lives in sessionStorage, which the browser clears with the tab.
 // With accounts it is only held in memory here and saved through the API (see account/).
 // Display settings stay in this browser either way.
-const RECORD = 'waypoint.record.v1'
+const RECORD = 'waypoint.record.v2' // v1 held a made-up program
 const DISPLAY = 'waypoint.display.v1'
 
 function read(area: () => Storage, key: string): Partial<State> {
@@ -164,6 +180,10 @@ export type Derived = {
   /** The record plus auto plan's courses and co-op terms. Use these to show the plan. */
   attempts: Attempt[]
   coop: Record<TermId, Coop>
+  /** The student's programs as rules, university ones included. */
+  sources: Program[]
+  /** `rules` plus stand-ins for choices auto plan left open, for checking what fits in a term. */
+  planRules: RuleContext
   rules: RuleContext
   credits: number
   programs: AuditProgram[]
@@ -175,15 +195,21 @@ type Store = { state: State; dispatch: Dispatch<Action>; derived: Derived }
 const StoreContext = createContext<Store | null>(null)
 
 const NEXT = nextTerm(CURRENT_TERM)
-const PROGRAM_IDS = PROGRAMS.map((p) => p.id)
 
-type Planned = Pick<State, 'attempts' | 'coop' | 'overrides' | 'auto'> & { profile: Pick<Profile, 'graduation' | 'transferCredits'> }
+type Planned = Pick<State, 'attempts' | 'coop' | 'overrides' | 'auto' | 'programs' | 'admittedTo'> & { profile: Pick<Profile, 'graduation' | 'transferCredits' | 'admitted'> }
 
-export const planInput = ({ attempts, coop, overrides, auto, profile }: Planned): PlanInput => ({
-  programs: PROGRAMS, find: findCourse, overrides,
-  ctx: { attempts, sameAs: SAME_AS, transferCredits: profile.transferCredits ?? 0, programs: PROGRAM_IDS },
-  pinnedCoop: Object.keys(coop), start: NEXT, end: profile.graduation || NEXT,
-  summers: auto.summers, coops: auto.coops, degreeCredits: DEGREE_CREDITS,
+/** Courses under way or planned are SFU ones, and carry today's labels until SFU publishes that term's. */
+const known = (a: Attempt): Attempt => a.state === 'completed' ? a
+  : { ...a, atSfu: true, designations: a.designations ?? findCourse(a.code)?.designations ?? [] }
+
+export const rulesOf = ({ attempts, programs, admittedTo, profile }: Pick<Planned, 'attempts' | 'programs' | 'admittedTo' | 'profile'>): RuleContext => ({
+  // Saved demo data can be from before this existed.
+  attempts: attempts.map(known), transferCredits: profile.transferCredits ?? 0, ...standing({ programs, admittedTo }, profile.admitted), ...creditRules(),
+})
+
+export const planInput = (s: Planned): PlanInput => ({
+  programs: programsFor(s.programs, s.profile.admitted), find: findCourse, overrides: s.overrides, ctx: rulesOf(s),
+  pinnedCoop: Object.keys(s.coop), start: NEXT, end: s.profile.graduation || NEXT, summers: s.auto.summers, coops: s.auto.coops,
 })
 
 /** The terms ahead and what is in them, with auto plan's part worked out fresh each time. */
@@ -200,23 +226,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, undefined, load)
 
   useEffect(() => {
-    const { appearance, collapsed, ...record } = state
+    const { appearance, collapsed, catalog: _, ...record } = state
     if (!hasAccounts) write(() => sessionStorage, RECORD, record)
     write(() => localStorage, DISPLAY, { appearance, collapsed })
   }, [state])
 
+  const { attempts, coop, overrides, auto, programs, admittedTo, catalog } = state
+  const { graduation, transferCredits, admitted } = state.profile
   const derived = useMemo<Derived>(() => {
-    const transferCredits = state.profile.transferCredits ?? 0 // missing in demo data saved before this existed
-    const planned = planOf({ attempts: state.attempts, coop: state.coop, overrides: state.overrides, auto: state.auto, profile: { graduation: state.profile.graduation, transferCredits } })
-    const rules = { attempts: planned.attempts, sameAs: SAME_AS, transferCredits, programs: PROGRAM_IDS }
+    const planned = planOf({ attempts, coop, overrides, auto, programs, admittedTo, profile: { graduation, transferCredits, admitted } })
+    const rules = rulesOf({ attempts: planned.attempts, programs, admittedTo, profile: { graduation, transferCredits, admitted } })
+    const sources = programsFor(programs, admitted)
     return {
       ...planned,
-      rules,
-      credits: earnedCredits(state.attempts) + transferCredits,
-      programs: auditAll(PROGRAMS, rules, state.overrides),
+      rules, sources,
+      planRules: planned.plan ? { ...rules, attempts: [...rules.attempts, ...planned.plan.standIns] } : rules,
+      credits: earnedCredits(credited(rules).attempts) + (transferCredits ?? 0),
+      programs: auditAll(sources, rules, overrides),
       nextTerm: NEXT,
     }
-  }, [state.attempts, state.coop, state.overrides, state.auto, state.profile.graduation, state.profile.transferCredits])
+    // `catalog` isn't read here, but programs and courses come out empty until it's loaded.
+  }, [attempts, coop, overrides, auto, programs, admittedTo, graduation, transferCredits, admitted, catalog])
 
   const store = useMemo(() => ({ state, dispatch, derived }), [state, derived])
   return <StoreContext value={store}>{children}</StoreContext>

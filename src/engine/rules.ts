@@ -1,4 +1,4 @@
-import { attemptMeets, countedAttempts, failed, gpa, matches } from './grades'
+import { attemptMeets, countedAttempts, failed, gpa, matches, POINTS } from './grades'
 import { blockedCredit, credited, type NoCredit } from './credit'
 import type { Attempt, Course, Filter, Grade, Reason, Result, Rule, Status, TermId } from './types'
 
@@ -144,10 +144,17 @@ function programStatus(rule: Extract<Rule, { type: 'program' }>, ctx: Context): 
   return each.sort((a, b) => rank(b) - rank(a))[0]!
 }
 
+/** Whether a rule is only for students in another program, or admitted at another time. */
+function closedTo(rule: Rule, ctx: Context): boolean {
+  if (rule.type === 'program') return programStatus(rule, ctx) === 'missing'
+  return rule.type === 'all' ? rule.of.some((r) => closedTo(r, ctx)) : 'of' in rule && rule.of.every((r) => closedTo(r, ctx))
+}
+
 function nOf(n: number, all: Rule[], ctx: Context): Result {
   // A note is advice, so it can't stand in for a real choice.
   const of = all.filter((r) => r.type !== 'note')
-  const kids = of.map((r) => evaluate(r, ctx)).sort((a, b) => rank(b.status) - rank(a.status))
+  // Between routes that aren't met, explain one the student could take, not one meant for someone else.
+  const kids = of.map((r) => ({ ...evaluate(r, ctx), closed: closedTo(r, ctx) })).sort((a, b) => rank(b.status) - rank(a.status) || Number(a.closed) - Number(b.closed))
   const status = kids[n - 1]?.status ?? 'missing'
   if (status === 'met' || status === 'planned') return { status, reasons: [] }
   const chosen = kids.slice(0, n)
@@ -240,6 +247,14 @@ export function blockedBy(code: string, catalog: Course[], ctx: Context): string
 }
 
 export type Light = 'red' | 'yellow' | 'green'
+
+/** The highest grade any rule asks of this course. */
+export function minGradeIn(rule: Rule | undefined, a: Pick<Attempt, 'code' | 'credits' | 'designations'>): Grade {
+  if (!rule) return 'D'
+  if ('of' in rule) return rule.of.map((r) => minGradeIn(r, a)).reduce((hi, g) => (POINTS[g] > POINTS[hi] ? g : hi), 'D' as Grade)
+  if (rule.type === 'course') return rule.course === a.code ? (rule.min_grade ?? 'D') : 'D'
+  return rule.type === 'courses_from' && matches(a, rule.filter) ? (rule.min_grade ?? 'D') : 'D'
+}
 
 /** Planner warning: red missing or low grade, yellow in progress or advisor needed, green fine. */
 export function checkPlacement(course: Course, term: TermId, ctx: Context): { light: Light; reasons: Reason[] } {

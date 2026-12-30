@@ -8,7 +8,8 @@ const course = { code: 'CMPT 225', title: 'x', credits: 3, term: '2025-7', state
 describe('checking what the browser sends', () => {
   it('accepts what the app produces', () => {
     const r = parseRecord(good)
-    expect(r.attempts).toEqual(SAMPLE_ATTEMPTS)
+    // Labels of SFU courses come from the catalog, so they aren't kept.
+    expect(r.attempts).toEqual(SAMPLE_ATTEMPTS.map(({ designations: _, ...a }) => a))
     expect(r.profile.studentNumber).toBe('301456789')
   })
   it('drops fields it does not know, such as where a grade came from', () => {
@@ -37,6 +38,7 @@ describe('checking what the browser sends', () => {
     ['a made-up label', { ...good, attempts: [{ ...course, atSfu: false, designations: ['X'] }] }],
     ['a program that isn’t a code', { ...good, programs: ['Robert; DROP'] }],
     ['the same program twice', { ...good, programs: ['a1', 'a1'] }],
+    ['an admission term that isn’t one', { ...good, admittedTo: { beedie: 'soon' } }],
     ['no name', { ...good, profile: { ...SAMPLE_PROFILE, name: '  ' } }],
     ['a short student number', { ...good, profile: { ...SAMPLE_PROFILE, studentNumber: '301' } }],
     ['a made-up grade', { ...good, attempts: [{ ...course, grade: 'A++' }] }],

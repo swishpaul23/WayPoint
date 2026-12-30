@@ -3,7 +3,8 @@ import { Navigate } from 'react-router-dom'
 import type { StudentRecord } from '../../server/record'
 import { useToast } from '../components/Toast'
 import { useStore, type State } from '../state/store'
-import { ApiError, auth, deleteMe, hasAccounts, loadMe, saveMe } from './client'
+import { setCatalog } from '../data/catalog'
+import { ApiError, auth, deleteMe, hasAccounts, loadCatalog, loadMe, saveMe } from './client'
 import { createSaver, type SaveStatus } from './saver'
 
 type Status = 'demo' | 'loading' | 'signed-out' | 'setup' | 'ready' | 'failed'
@@ -17,6 +18,8 @@ type Account = {
   signOut: () => Promise<void>
   remove: () => Promise<void>
   retry: () => void
+  /** Saves, then loads the record again, so courses come back with the labels SFU gave them that term. */
+  sync: () => Promise<void>
 }
 
 const AccountContext = createContext<Account | null>(null)
@@ -27,9 +30,9 @@ export function useAccount(): Account {
   return account
 }
 
-const recordOf = ({ profile: p, attempts, coop, overrides, auto, programs }: State): StudentRecord => ({
+const recordOf = ({ profile: p, attempts, coop, overrides, auto, programs, admittedTo }: State): StudentRecord => ({
   profile: { name: p.name, preferred: p.preferred, studentNumber: p.studentNumber, admitted: p.admitted, graduation: p.graduation, transferCredits: p.transferCredits },
-  attempts, coop, overrides, auto, programs,
+  attempts, coop, overrides, auto, programs, admittedTo,
 })
 
 const NOT_ALLOWED = 'That account can’t be used here. Sign in with a Google account that has a verified email.'
@@ -43,6 +46,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<string | null | undefined>(undefined)
   const [loaded, setLoaded] = useState<'no' | 'yes' | 'failed'>('no')
   const [attempt, setAttempt] = useState(0)
+  const [noCatalog, setNoCatalog] = useState(false)
   const [saving, setSaving] = useState<SaveStatus>('saved')
   const [problem, setProblem] = useState(() => {
     if (!hasAccounts) return ''
@@ -67,6 +71,14 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     return false
   }
   const [saver] = useState(() => createSaver<StudentRecord>({ save: saveMe, onStatus: setSaving, onError: (e) => onSaveError.current(e) }))
+
+  useEffect(() => {
+    if (state.catalog) return
+    let current = true
+    setNoCatalog(false)
+    loadCatalog().then((c) => { if (current) { setCatalog(c); dispatch({ type: 'catalog', ready: true }) } }, () => { if (current) setNoCatalog(true) })
+    return () => { current = false }
+  }, [state.catalog, attempt, dispatch])
 
   useEffect(() => {
     if (!auth) return
@@ -104,10 +116,10 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   }, [user, attempt, dispatch, saver])
 
   const live = loaded === 'yes' && state.onboarded
-  const { profile, attempts, coop, overrides, auto, programs } = state
+  const { profile, attempts, coop, overrides, auto, programs, admittedTo } = state
   useEffect(() => {
-    if (live) saver.change(recordOf({ profile, attempts, coop, overrides, auto, programs } as State))
-  }, [live, profile, attempts, coop, overrides, auto, programs, saver])
+    if (live) saver.change(recordOf({ profile, attempts, coop, overrides, auto, programs, admittedTo } as State))
+  }, [live, profile, attempts, coop, overrides, auto, programs, admittedTo, saver])
 
   useEffect(() => {
     const hide = () => { if (document.visibilityState === 'hidden') void saver.flush() }
@@ -131,20 +143,28 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     await auth!.signOut({ scope: 'local' })
   }, [saver])
 
+  const sync = useCallback(async () => {
+    if (!auth) return
+    await new Promise((r) => setTimeout(r)) // lets the change reach the saver first
+    if (await saver.flush()) reload()
+  }, [saver, reload])
+
   const remove = useCallback(async () => {
     await deleteMe()
     saver.reset(0, null)
     await auth!.signOut({ scope: 'local' })
   }, [saver])
 
-  const status: Status = !hasAccounts ? 'demo'
-    : user === undefined ? 'loading'
-    : user === null ? 'signed-out'
+  const status: Status = hasAccounts && user === undefined ? 'loading'
+    : hasAccounts && user === null ? 'signed-out'
+    : noCatalog ? 'failed'
+    : !state.catalog ? 'loading'
+    : !hasAccounts ? 'demo'
     : loaded === 'failed' ? 'failed'
     : loaded === 'no' ? 'loading'
     : state.onboarded ? 'ready' : 'setup'
 
-  const account = useMemo(() => ({ status, saving, problem, signIn, signOut, remove, retry: reload }), [status, saving, problem, signIn, signOut, remove, reload])
+  const account = useMemo(() => ({ status, saving, problem, signIn, signOut, remove, retry: reload, sync }), [status, saving, problem, signIn, signOut, remove, reload, sync])
   return <AccountContext value={account}>{children}</AccountContext>
 }
 
