@@ -24,8 +24,13 @@
 .frame { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .frame > header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex: none; height: 64px; padding: 0 32px; background: var(--surface); border-bottom: 1px solid var(--line); }
 .crumbs { color: var(--muted); font-size: 15px; white-space: nowrap; }
-.crumbs span::before { content: '/'; margin: 0 8px; color: var(--muted); font-weight: 400; }
-.crumbs span:last-child { color: var(--text); font-weight: 500; }
+.shell .crumbs { flex-direction: row; gap: 0; }
+.crumbs ol { display: flex; padding: 0; list-style: none; }
+.crumbs li + li::before { content: '/'; margin: 0 4px; }
+.crumbs a { display: inline-block; padding: 6px 4px; border-radius: 6px; transition: color 0.15s; }
+.crumbs li:first-child a { margin-left: -4px; }
+.crumbs a:hover { color: var(--red-text); text-decoration: underline; text-underline-offset: 3px; }
+.crumbs [aria-current] { color: var(--text); font-weight: 500; }
 .unofficial, .save-note { font-size: 14px; color: var(--muted); }
 .save-note[data-state='failed'] { color: var(--red-text); font-weight: 500; }
 .frame > main { flex: 1; overflow-y: auto; }
@@ -409,7 +414,8 @@ dt { color: var(--muted); } dd { text-align: right; }
   .nav .short { display: inline; } .nav .short + span { display: none; }
   .frame { min-height: 0; }
   .frame > header { height: 56px; padding: 0 16px; }
-  .crumbs { font-size: 0; } .crumbs span:last-child { font-size: 16px; } .crumbs span::before { display: none; }
+  .crumbs li:not(:has([aria-current])), .crumbs li::before { display: none; }
+  .crumbs { font-size: 16px; } .crumbs a { margin-left: -4px; }
   .unofficial { font-size: 13px; line-height: 16px; text-align: right; }
   .page { padding: 24px 16px 112px; }
   .hero-card { flex-direction: column; padding: 24px; }

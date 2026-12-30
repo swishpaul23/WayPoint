@@ -18,16 +18,41 @@ const NAV: Item[] = [
   { to: '/app/messages', label: 'Advisor messages', short: 'Advisor', icon: 'chat' },
 ]
 
-const CRUMBS: Record<string, string[]> = {
-  '/app': ['Overview'],
-  '/app/plan': ['Degree plan'],
-  '/app/requirements': ['Degree plan', 'Requirement areas'],
-  '/app/courses': ['Course explorer'],
-  '/app/courses/all': ['Course explorer', 'All categories'],
-  '/app/messages': ['Advisor messages'],
-  '/app/profile': ['Profile'],
-  '/app/settings': ['Account settings'],
-  '/app/appearance': ['Appearance'],
+type Crumb = { to: string; label: string }
+const PLAN: Crumb = { to: '/app/plan', label: 'Degree plan' }
+const COURSES: Crumb = { to: '/app/courses', label: 'Course explorer' }
+const TRAILS: Crumb[][] = [
+  [{ to: '/app', label: 'Overview' }],
+  [PLAN],
+  [PLAN, { to: '/app/requirements', label: 'Requirement areas' }],
+  [COURSES],
+  [COURSES, { to: '/app/courses/all', label: 'All categories' }],
+  [{ to: '/app/messages', label: 'Advisor messages' }],
+  [{ to: '/app/profile', label: 'Profile' }],
+  [{ to: '/app/settings', label: 'Account settings' }],
+  [{ to: '/app/appearance', label: 'Appearance' }],
+]
+
+/** Where you are, as links. After going back up, the page you came from stays on the end so you can go forward again. */
+function Breadcrumbs({ trail }: { trail: Crumb[] }) {
+  const { pathname, search } = useLocation()
+  const [last, setLast] = useState<Crumb[]>([])
+  // Keeps the address you left, so going forward reopens the same tab.
+  const here = trail.map((c) => (c === trail.at(-1) ? { ...c, to: pathname + search } : c))
+  const wentUp = last.length > here.length && here.every((c, i) => c.label === last[i]!.label)
+  const shown = wentUp ? [...here, ...last.slice(here.length)] : here
+  const key = shown.map((c) => c.to).join()
+  if (key !== last.map((c) => c.to).join()) setLast(shown)
+  return (
+    <nav className="crumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><Link to="/app">Workspace</Link></li>
+        {shown.map((c, i) => (
+          <li key={c.label}><Link to={c.to} aria-current={i === here.length - 1 ? 'page' : undefined}>{c.label}</Link></li>
+        ))}
+      </ol>
+    </nav>
+  )
 }
 
 export function Shell() {
@@ -35,8 +60,8 @@ export function Shell() {
   const { status } = useAccount()
   const { pathname } = useLocation()
   const main = useRef<HTMLElement>(null)
-  const crumbs = CRUMBS[pathname] ?? []
-  const page = crumbs.at(-1)
+  const trail = TRAILS.find((t) => t.at(-1)!.to === pathname.replace(/\/$/, '')) ?? []
+  const page = trail.at(-1)?.label
 
   useEffect(() => {
     document.title = page ? `${page} · ${BRAND}` : BRAND
@@ -77,7 +102,7 @@ export function Shell() {
       </aside>
       <div className="frame">
         <header>
-          <div className="crumbs">Workspace{crumbs.map((c) => <span key={c}>{c}</span>)}</div>
+          <Breadcrumbs trail={trail} />
           <div className="row gap-16">
             <SaveNote />
             <span className="unofficial">Unofficial. Not run by SFU. {status === 'demo' ? 'Sample data.' : 'Sample courses and rules.'}</span>
