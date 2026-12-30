@@ -6,6 +6,7 @@ import { fromTranscript, mergePlan, type ReadResult } from '../account/transcrip
 import { BRAND } from '../brand'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icon'
+import { FINISH_MS, ReadProgress } from '../components/ReadProgress'
 import { findCourse } from '../data/catalog'
 import { CURRENT_TERM, SAMPLE_ATTEMPTS, SAMPLE_MESSAGES, SAMPLE_PROFILE, type Profile } from '../data/sample'
 import { earnedCredits, GRADES } from '../engine/grades'
@@ -112,47 +113,54 @@ function Upload({ error, onError, updating, onFile, onManual }: { error: string;
   )
 }
 
+const REAL_STEPS = ['Uploading your file', 'Removing private details and reading courses', 'Preparing your details'] as const
+const SAMPLE_STEPS = ['Loading the sample student', 'Listing courses', 'Totalling credits'] as const
+
 function Reading({ file, onDone, onFail }: { file: File; onDone: (r: ReadResult) => void; onFail: (problem?: string) => void }) {
+  const [sent, setSent] = useState(0)
+  const [result, setResult] = useState<ReadResult | null>(null)
   const done = useRef({ onDone, onFail })
   done.current = { onDone, onFail }
   useEffect(() => {
     const stop = new AbortController()
-    readTranscript(file, stop.signal).then(
-      (t) => { if (!stop.signal.aborted) done.current.onDone(fromTranscript(t, CURRENT_TERM)) },
+    readTranscript(file, stop.signal, setSent).then(
+      (t) => { if (!stop.signal.aborted) { setSent(1); setResult(fromTranscript(t, CURRENT_TERM)) } },
       (e: unknown) => { if (!stop.signal.aborted) done.current.onFail((e instanceof ApiError && PROBLEMS[e.reason]) || NOT_READ) },
     )
     return () => stop.abort()
   }, [file])
+  useEffect(() => {
+    if (!result) return
+    const t = window.setTimeout(() => done.current.onDone(result), FINISH_MS)
+    return () => window.clearTimeout(t)
+  }, [result])
   return (
     <div className="box">
       <h1>Reading your transcript</h1><p className="sub">This usually takes a few seconds.</p>
-      <div className="card">
-        <b className="clip">{file.name}</b>
-        <div className="progress busy" role="progressbar" aria-label="Reading transcript"><i /></div>
-        <p className="muted">Removing your private details, then listing your courses.</p>
-      </div>
+      <ReadProgress file={file.name} sent={sent} finished={!!result} steps={REAL_STEPS} />
       <button type="button" className="link center-link" onClick={() => onFail()}>Cancel upload</button>
     </div>
   )
 }
 
-const READ_STEPS = ['Loading the sample student', 'Listing courses', 'Totalling credits']
-
+/** Preview only: walks the same bar through a short pretend upload. */
 function SampleReading({ file, onDone, onCancel }: { file: string; onDone: () => void; onCancel: () => void }) {
-  const [at, setAt] = useState(0)
+  const [sent, setSent] = useState(0)
+  const [finished, setFinished] = useState(false)
+  const done = useRef(onDone)
+  done.current = onDone
   useEffect(() => {
-    const t = window.setTimeout(() => (at < READ_STEPS.length ? setAt(at + 1) : onDone()), 450)
-    return () => window.clearTimeout(t)
-  }, [at, onDone])
-  const percent = Math.round((at / READ_STEPS.length) * 100)
+    const beats: [number, () => void][] = [
+      [120, () => setSent(0.3)], [380, () => setSent(0.55)], [560, () => setSent(0.9)], [820, () => setSent(1)],
+      [2300, () => setFinished(true)], [2300 + FINISH_MS, () => done.current()],
+    ]
+    const timers = beats.map(([ms, run]) => window.setTimeout(run, ms))
+    return () => timers.forEach((t) => window.clearTimeout(t))
+  }, [])
   return (
     <div className="box">
       <div className="step">Step 2 of 3</div><h1>Reading your transcript</h1><p className="sub">This should only take a moment.</p>
-      <div className="card">
-        <div className="row between"><b className="clip">{file}</b><b className="code">{percent}%</b></div>
-        <div className="progress" role="progressbar" aria-valuenow={percent} aria-label="Reading transcript"><i style={{ width: `${percent}%` }} /></div>
-        <ul className="read-steps">{READ_STEPS.map((s, i) => <li key={s} data-state={i < at ? 'done' : i === at ? 'now' : 'next'}>{s}</li>)}</ul>
-      </div>
+      <ReadProgress file={file} sent={sent} finished={finished} steps={SAMPLE_STEPS} />
       <div className="note">Preview: this is sample data, not your file.</div>
       <button type="button" className="link center-link" onClick={onCancel}>Cancel upload</button>
     </div>

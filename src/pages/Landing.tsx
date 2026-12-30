@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { BRAND, CONTACT_EMAIL, UNOFFICIAL } from '../brand'
+import { Glide } from '../components/Glide'
 import { Icon } from '../components/Icon'
 
 const PROBLEMS = [
@@ -68,7 +69,7 @@ export function Landing() {
 
         <section id="features" className="features">
           <h2>Everything you plan with, connected.</h2>
-          <div className="glide" role="group" aria-label="Features" style={{ '--at': tab } as React.CSSProperties}><i />{FEATURES.map((f, i) => <button type="button" key={f.tab} aria-pressed={tab === i} onClick={() => setTab(i)}>{f.tab}</button>)}</div>
+          <Glide label="Features" options={FEATURES.map((f, i) => [i, f.tab] as const)} value={tab} onChange={setTab} />
           <div className="panels">
             {FEATURES.map((f, i) => <div className="feature" key={f.tab} data-on={tab === i} inert={tab !== i}><div><h3>{f.title}</h3><p>{f.text}</p></div><Demo index={i} /></div>)}
           </div>
