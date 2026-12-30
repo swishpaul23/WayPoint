@@ -30,7 +30,8 @@ export function meetsGrade(grade: Grade | Mark, min: Grade): boolean | null {
 export const subjectOf = (code: string) => code.split(' ')[0] ?? ''
 export const levelOf = (code: string) => Number(code.match(/\d+/)?.[0] ?? 0)
 
-export function matches({ code, designations }: Pick<Attempt, 'code' | 'designations'>, f: Filter = {}): boolean {
+export function matches({ code, designations, credits }: Pick<Attempt, 'code' | 'designations' | 'credits'>, f: Filter = {}): boolean {
+  if (f.units_min !== undefined && credits < f.units_min) return false
   if (f.exclude?.includes(code)) return false
   if (f.courses && !f.courses.includes(code)) return false
   if (f.subjects && !f.subjects.includes(subjectOf(code))) return false

@@ -1,0 +1,22 @@
+{
+ "code": "sfu-major",
+ "name": "Degree requirements, with a major",
+ "kind": "university",
+ "page": "credentials",
+ "skipped": {
+  "*": "Everything else on the page describes kinds of degrees, terms and procedures, not something to check in a student’s courses."
+ },
+ "wording": {
+  "Degree Requirements": "7590496a0ec64249b933319d250f314d1b3861de1744ff9375ffe19db35cfcde",
+  "Degree Requirements > Grade Point Averages Needed for Graduation": "c708521fc2c81cf645d7386d280ebf6131c1cf66d275e81e1ae31b57a176f91b",
+  "Degree Requirements > Residency Requirements": "bf0f7ac2df088a1ba2a8bec726f45f57aec7c4a5674b877489ae2bde336ee20c"
+ },
+ "requirements": [
+  {"key": "units", "label": "120 units", "kind": "units", "section": "Degree Requirements", "uses_courses": false, "rule": {"type": "units", "min": 120}},
+  {"key": "ud-units", "label": "44 upper division units", "kind": "units", "section": "Degree Requirements", "uses_courses": false, "rule": {"type": "units", "min": 44, "filter": {"level_min": 300}}},
+  {"key": "cgpa", "label": "2.00 cumulative GPA", "kind": "gpa", "section": "Degree Requirements > Grade Point Averages Needed for Graduation", "uses_courses": false, "rule": {"type": "gpa", "min": 2.0}},
+  {"key": "udgpa", "label": "2.00 upper division GPA", "kind": "gpa", "section": "Degree Requirements > Grade Point Averages Needed for Graduation", "uses_courses": false, "reading": "The table lists every kind of degree. This is the line for a major. Honours needs its own version.", "rule": {"type": "gpa", "min": 2.0, "filter": {"level_min": 300}}},
+  {"key": "sfu-half", "label": "Half of your units at SFU", "kind": "residency", "section": "Degree Requirements > Residency Requirements", "uses_courses": false, "rule": {"type": "residency", "min_fraction": 0.5, "program_units": 120}},
+  {"key": "sfu-ud", "label": "Two thirds of your upper division units at SFU", "kind": "residency", "section": "Degree Requirements > Residency Requirements", "uses_courses": false, "rule": {"type": "residency", "min_fraction": 0.6666666666666666, "program_units": 44, "filter": {"level_min": 300}}}
+ ]
+}

@@ -1,0 +1,32 @@
+{
+ "code": "cmpt-minor",
+ "name": "Computing Science minor",
+ "kind": "minor",
+ "page": "cmpt-minor",
+ "skipped": {
+  "Admission Requirements": "About getting in: 2.40 GPA or higher, and a major outside computing.",
+  "Prerequisite Grade Requirement": "A rule for taking courses, not for finishing: 2.40 CGPA for 200 level and up. Still to add to the CMPT prerequisites.",
+  "Co-operative Education and Work Experience": "Optional.",
+  "Writing, Quantitative, and Breadth Requirements": "Checked once, with the major.",
+  "Writing, Quantitative, and Breadth Requirements > WQB Graduation Requirements > A grade of C- or better is required to earn W, Q or B credit": "Checked once, with the major.",
+  "Program Requirements > Upper Division Requirements > Artificial Intelligence": "Part of the list of 12 units.",
+  "Program Requirements > Upper Division Requirements > Visual and Interactive Computing": "Part of the list of 12 units.",
+  "Program Requirements > Upper Division Requirements > Computing Systems": "Part of the list of 12 units.",
+  "Program Requirements > Upper Division Requirements > Information Systems": "Part of the list of 12 units.",
+  "Program Requirements > Upper Division Requirements > Programming Languages and Software": "Part of the list of 12 units.",
+  "Program Requirements > Upper Division Requirements > Theoretical Computing Science": "Part of the list of 12 units.",
+  "Program Requirements > Upper Division Requirements > Computing Mathematics Courses": "Part of the list of 12 units."
+ },
+ "wording": {
+  "Program Requirements > Lower Division Requirements": "ef11590ae5aaddc7a7ed0a645f68a64f871b6287e0cf4a6872bf52cac8c7b753",
+  "Program Requirements > Upper Division Requirements": "96c62bfe71cc1ea3015a5d1d9f629d2d0af4f155747d9c13bad359a6231b03c0",
+  "Residency Requirements and Transfer Credit": "e2ecddc93ff4fb8ea8ddea5f180af90d6c5d8f3d2a216ca783882fe58aa529ed"
+ },
+ "requirements": [
+  {"key": "lower", "label": "Data structures", "kind": "courses", "section": "Program Requirements > Lower Division Requirements", "uses_courses": false, "reading": "No minimum grade is given. Most upper division courses need a C- in CMPT 225 anyway.", "rule": {"type": "all", "of": [{"type": "course", "course": "CMPT 225"}, {"type": "note", "text": "You also need its prerequisites: CMPT 125, 126 or 135, and MACM 101, or equivalents"}]}},
+  {"key": "upper", "label": "15 upper division computing units", "kind": "units", "section": "Program Requirements > Upper Division Requirements", "uses_courses": true, "reading": "SFU’s rule says “CMPT or MACM”, but its list also has MATH 308, 340 and 343. I count those toward the 12 but not the 15, so nobody is told they’re done too early.", "rule": {"type": "courses_from", "min_units": 15, "filter": {"subjects": ["CMPT", "MACM"], "level_min": 300}}},
+  {"key": "upper-list", "label": "12 of those units from SFU’s list", "kind": "units", "section": "Program Requirements > Upper Division Requirements", "uses_courses": false, "rule": {"type": "courses_from", "min_units": 12, "filter": {"courses": ["CMPT 310", "CMPT 340", "CMPT 410", "CMPT 411", "CMPT 413", "CMPT 417", "CMPT 419", "CMPT 420", "CMPT 361", "CMPT 363", "CMPT 365", "CMPT 412", "CMPT 461", "CMPT 464", "CMPT 466", "CMPT 467", "CMPT 469", "CMPT 303", "CMPT 305", "CMPT 371", "CMPT 379", "CMPT 403", "CMPT 431", "CMPT 433", "CMPT 450", "CMPT 471", "CMPT 479", "CMPT 499", "CMPT 353", "CMPT 354", "CMPT 362", "CMPT 372", "CMPT 441", "CMPT 454", "CMPT 456", "CMPT 459", "CMPT 474", "CMPT 373", "CMPT 383", "CMPT 384", "CMPT 473", "CMPT 475", "CMPT 477", "CMPT 489", "CMPT 307", "CMPT 308", "CMPT 404", "CMPT 405", "CMPT 406", "CMPT 407", "CMPT 409", "CMPT 476", "MACM 300", "MACM 316", "MACM 401", "MACM 442", "MATH 308", "MATH 340", "MATH 343"]}}},
+  {"key": "gpa", "label": "2.00 GPA in upper division computing", "kind": "gpa", "section": "Program Requirements > Upper Division Requirements", "uses_courses": false, "rule": {"type": "gpa", "min": 2.0, "filter": {"subjects": ["CMPT", "MACM"], "level_min": 300}}},
+  {"key": "sfu-ud", "label": "Two thirds of those units at SFU", "kind": "residency", "section": "Residency Requirements and Transfer Credit", "uses_courses": false, "reading": "From SFU’s general rule for every program. The Applied Sciences page it points to hasn’t been read.", "rule": {"type": "residency", "min_fraction": 0.6666666666666666, "program_units": 15, "filter": {"subjects": ["CMPT", "MACM"], "level_min": 300}}}
+ ]
+}

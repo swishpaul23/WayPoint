@@ -38,13 +38,13 @@ export function blockedCredit({ attempts, noCredit }: Context): Map<Attempt, Blo
 
 const isSure = (b?: Blocked) => !!b && !b.only_if
 
-/** The record as credit counts it. Certain blocks are taken out, and possible ones are marked for an advisor. */
+/** The record as a degree counts it. Co-op units and certain blocks are taken out, and possible ones are marked for an advisor. */
 export function credited(ctx: Context): Context {
-  const blocked = blockedCredit(ctx)
-  const { noCredit: _, ...rest } = ctx
-  if (!blocked.size) return rest
+  const { noCredit, noDegreeUnits, ...rest } = ctx
+  const degree = noDegreeUnits ? ctx.attempts.filter((a) => !noDegreeUnits.includes(a.code)) : ctx.attempts
+  const blocked = blockedCredit({ attempts: degree, noCredit })
   return {
     ...rest,
-    attempts: ctx.attempts.filter((a) => !isSure(blocked.get(a))).map((a) => (blocked.has(a) ? { ...a, creditUnsure: true } : a)),
+    attempts: degree.filter((a) => !isSure(blocked.get(a))).map((a) => (blocked.has(a) ? { ...a, creditUnsure: true } : a)),
   }
 }

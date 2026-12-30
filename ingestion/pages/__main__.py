@@ -8,7 +8,7 @@ from pathlib import Path
 from courses.api import Api, ApiError
 from courses.shape import Unexpected, term_code
 
-from .nocredit import no_credit
+from .nocredit import no_credit, no_degree_units
 from .outline import outline
 
 PAGES = json.loads((Path(__file__).parent / "pages.json").read_text())
@@ -42,7 +42,8 @@ def fetch(api, term: str, folder: Path) -> int:
         page = {"url": url, "sha256": hashlib.sha256(text.encode()).hexdigest(), "text": text}
         if name.startswith("courses-"):
             page["no_credit"], page["unread"] = no_credit(text)
-            print(f"{name}: {len(page['no_credit'])} courses with a no-credit rule, {len(page['unread'])} to read by hand")
+            page["no_degree_units"] = no_degree_units(text)
+            print(f"{name}: {len(page['no_credit'])} courses with a no-credit rule, {len(page['unread'])} to read by hand, {len(page['no_degree_units'])} with no degree units")
         else:
             print(f"{name}: {len(text)} characters")
         (folder / f"{name}.json").write_text(json.dumps(page, indent=1, ensure_ascii=False), encoding="utf-8")

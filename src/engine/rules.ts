@@ -20,6 +20,8 @@ export type Context = {
   admitted?: Record<string, TermId>
   /** By course code: what stops it earning credit. */
   noCredit?: Record<string, NoCredit[]>
+  /** Courses whose units never count toward a degree, such as co-op work terms. */
+  noDegreeUnits?: string[]
 }
 
 export const statusOf = (a: Attempt, min?: Grade): Status => {
@@ -72,7 +74,7 @@ export function evaluate(rule: Rule, ctx: Context): Result {
     case 'n_of':
       return nOf(rule.n, rule.of, ctx)
     case 'units': {
-      if (ctx.noCredit) return evaluate(rule, credited(ctx))
+      if (ctx.noCredit || ctx.noDegreeUnits) return evaluate(rule, credited(ctx))
       const pool = ctx.attempts.filter((a) => inTime(a, ctx.term) && matches(a, rule.filter))
       const other = rule.filter ? 0 : (ctx.transferCredits ?? 0)
       const units = (as: Attempt[]) => sumCredits(as) + other

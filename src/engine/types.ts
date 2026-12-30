@@ -5,6 +5,8 @@ export type Filter = {
   level_max?: number
   courses?: string[]
   exclude?: string[]
+  /** Smallest course that counts. */
+  units_min?: number
   exclude_subjects?: string[]
   /** WQB labels. Matches a course that carries any of them. */
   designations?: string[]

@@ -16,8 +16,13 @@ def say(rule: dict) -> str | tuple[str, list]:
         return rule["course"] + grade + (", in the same term or earlier" if rule.get("concurrent") else "")
     if kind == "courses_from" and "name" in rule:
         return rule["name"][0].upper() + rule["name"][1:]
+    if kind == "courses_from":
+        return _pool(rule)
     if kind == "units" and "min" in rule and "max" not in rule:
         return f"{rule['min']} units{_where(rule)}"
+    if kind == "residency":
+        share = {0.5: "Half", 0.6667: "Two thirds"}[round(rule["min_fraction"], 4)]
+        return f"{share} of at least {rule['program_units']}{_where(rule) or ' units'} taken at SFU"
     if kind == "gpa":
         return f"{rule['min']:.2f} GPA or higher{_where(rule) or ', cumulative'}"
     if kind == "program":
@@ -29,13 +34,36 @@ def say(rule: dict) -> str | tuple[str, list]:
     raise ValueError(f"no plain wording for {rule}")
 
 
-def _where(rule: dict) -> str:
-    f = rule.get("filter")
-    if not f:
-        return ""
-    if set(f) - {"subjects", "level_min"} or f.get("level_min", 300) != 300:
+def _pool(rule: dict) -> str | tuple[str, list]:
+    much = [f"{rule['min_courses']} course" + "s" * (rule["min_courses"] > 1)] if "min_courses" in rule else []
+    much += [f"{rule['min_units']} units"] if "min_units" in rule else []
+    line = " and ".join(much) + _where(rule, "courses") + (f", at {rule['min_grade']} or better" if "min_grade" in rule else "")
+    if "min_groups" in rule:
+        return (line + f", with at least one from each of {rule['min_groups']} lists", [", ".join(g["courses"]) for g in rule["groups"]])
+    return line
+
+
+def _where(rule: dict, *shown: str) -> str:
+    """Every key in the filter is said, or this stops. A limit the reviewer can't see can't be approved."""
+    f = dict(rule.get("filter") or {})
+    said = []
+    if "level_min" in f:
+        said.append({300: ", upper division", 400: ", 400 division"}[f.pop("level_min")])
+    if "subjects" in f:
+        said.append(" " + " or ".join(f.pop("subjects")))
+    if "exclude_subjects" in f:
+        said.append(" outside " + " and ".join(f.pop("exclude_subjects")))
+    if "designations" in f:
+        said.append(" labelled " + " or ".join(f.pop("designations")))
+    if "units_min" in f:
+        said.append(f", each {f.pop('units_min')} units or more")
+    if "exclude" in f:
+        said.append(", not counting " + ", ".join(f.pop("exclude")))
+    if "courses" in f:
+        said.append(" from " + ", ".join(f.pop("courses")))
+    if f:
         raise ValueError(f"no plain wording for {f}")
-    return ", upper division" * ("level_min" in f) + (" " + " or ".join(f["subjects"]) if "subjects" in f else "")
+    return "".join(said)
 
 
 def _admitted(rule: dict) -> str:

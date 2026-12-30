@@ -77,6 +77,8 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5432/empty_db npm test
 | `ingestion/courses` | Fetches SFU's courses and loads them into the catalog. Run by hand, see `ingestion/courses/README.md` |
 | `ingestion/rules` | Prerequisite rules: drafts, the check against SFU's wording, and the review page. See `ingestion/rules/README.md` |
 | `ingestion/pages` | Saves the calendar pages that program rules come from, without course descriptions. `python -m pages 2027/spring` |
+| `ingestion/programs` | Majors, minors and university rules: drafts, the check, the review page and the loader. See `ingestion/programs/README.md` |
+| `src/engine/requirements.ts` | Turns stored program rules into what the audit reads |
 | `api/upload.py`, `ingestion` | Reads a transcript PDF: removes private details, then lists the courses |
 | `requirements.txt` | What the Python part needs on Vercel |
 | `db/migrations` | Tables and access rules. Only `003` is specific to Supabase |

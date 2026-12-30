@@ -54,7 +54,8 @@ class _Reader(HTMLParser):
 
     def handle_data(self, data):
         if self._reading():
-            (self.out if self.course is None else self.course).append(data)
+            # Line breaks in the file mean nothing. Only tags start a new line.
+            (self.out if self.course is None else self.course).append(re.sub(r"\s+", " ", data))
 
     def _reading(self) -> bool:
         return self._in("main") and not self._in("skip")

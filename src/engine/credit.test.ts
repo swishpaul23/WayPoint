@@ -41,6 +41,13 @@ describe('no further credit', () => {
     const area = { id: 'p', name: 'p', short: 'p', calendarTerm: '2027-1', areas: [{ id: 'a', name: 'a', credits: 6, filter: { subjects: ['CMPT'] } }] }
     expect(audit(area, { attempts, noCredit }).status).toBe('needs_advisor')
   })
+  it('leaves co-op work terms out of the degree, but keeps them as prerequisites', () => {
+    const ctx = { attempts: [took('CMPT 426', '2025-1', { grade: 'P' }), took('CMPT 225', '2025-1')], noDegreeUnits: ['CMPT 426'] }
+    expect(evaluate({ type: 'units', min: 6 }, ctx).status).toBe('missing')
+    expect(evaluate({ type: 'course', course: 'CMPT 426' }, ctx).status).toBe('met')
+    const area = { id: 'p', name: 'p', short: 'p', calendarTerm: '2027-1', areas: [{ id: 'a', name: 'a', credits: 6, filter: { subjects: ['CMPT'] } }] }
+    expect(audit(area, ctx).areas[0]).toMatchObject({ done: 3, status: 'missing' })
+  })
   it('still counts a blocked course as a prerequisite', () => {
     expect(evaluate({ type: 'course', course: 'BUS 202' }, { attempts: [took('BUS 201', '2025-1'), took('BUS 202', '2025-4')], noCredit }).status).toBe('met')
   })

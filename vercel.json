@@ -6,7 +6,7 @@
   "buildCommand": "npm test && npm run build",
   "outputDirectory": "dist",
   "functions": {
-    "api/upload.py": { "maxDuration": 30, "excludeFiles": "{src,server,db,public,dist,node_modules,ingestion/tests,ingestion/courses,ingestion/rules,ingestion/pages}/**" }
+    "api/upload.py": { "maxDuration": 30, "excludeFiles": "{src,server,db,public,dist,node_modules,ingestion/tests,ingestion/courses,ingestion/rules,ingestion/pages,ingestion/programs}/**" }
   },
   "rewrites": [{ "source": "/((?!api/).*)", "destination": "/index.html" }],
   "headers": [
