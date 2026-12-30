@@ -261,7 +261,9 @@ details[open] > summary .chev { rotate: 0deg; }
 @keyframes card-in { from { opacity: 0; translate: 0 16px; } }
 .add-wrap { position: relative; z-index: 1; }
 .add-wrap.wide { width: 100%; }
-.menu { right: 0; bottom: 46px; width: 240px; }
+.menu { right: 0; bottom: 46px; width: 240px; max-height: 320px; overflow-y: auto; }
+.menu.below { top: 46px; bottom: auto; }
+.area-row:has([aria-expanded='true']) .add-wrap { z-index: 5; }
 .wide .menu { inset-inline: 0; margin: auto; bottom: 50px; }
 .menu button { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 8px 10px; border-radius: 8px; font-size: 15px; }
 .menu .danger { color: var(--danger); border-top: 1px solid var(--line); border-radius: 0 0 8px 8px; margin-top: 4px; }
@@ -476,6 +478,7 @@ dt { color: var(--muted); } dd { text-align: right; }
   .req-add { padding: 16px; } .req-terms { grid-template-columns: 1fr 1fr; }
   .area-row { flex-wrap: wrap; padding-left: 0; }
   .area-row > .grow { flex-basis: 60%; }
+  .area-row .add-wrap + .status { display: none; }
   .area-bar { width: 56px; }
   .subject-row { flex-wrap: wrap; }
   .subject-row .title-btn { flex-basis: 50%; }
