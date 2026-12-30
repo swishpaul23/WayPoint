@@ -26,8 +26,8 @@ def main() -> int:
         print(f"Could not read this transcript: {error.code}", file=sys.stderr)
         return 1
     options.out.mkdir(parents=True, exist_ok=True)
-    _write(options.out / "redacted.pdf", redacted.pdf)
-    _write(options.out / "transcript.json", json.dumps(record, indent=2).encode())
+    write_private(options.out / "redacted.pdf", redacted.pdf)
+    write_private(options.out / "transcript.json", json.dumps(record, indent=2).encode())
     states = Counter(a["state"] for a in record["attempts"])
     print("Removed:", ", ".join(f"{kind} x{count}" for kind, count in redacted.removed.items()))
     print(f"Read: {states['completed']} completed, {states['enrolled']} enrolled")
@@ -35,7 +35,7 @@ def main() -> int:
     return 0
 
 
-def _write(path: Path, data: bytes) -> None:
+def write_private(path: Path, data: bytes) -> None:
     """Readable by the owner only."""
     path.unlink(missing_ok=True)
     with os.fdopen(os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as file:

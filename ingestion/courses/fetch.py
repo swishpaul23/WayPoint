@@ -35,7 +35,7 @@ def fetch(api: Api, term: str, folder: Path, only: list[str] | None = None, offe
 
 def _department(api: Api, term: str, department: str, offered_only: bool) -> dict:
     numbers = [n for n in api.get(*term.split("/"), department) or [] if undergraduate(n["value"])]
-    read = (lambda n: _listed(department, n)) if offered_only else (lambda n: _course(api, term, department, n))
+    read = (lambda n: _listed(department, n)) if offered_only else (lambda n: course_in(api, term, department, n))
     with ThreadPoolExecutor(WORKERS) as pool:
         courses = [c for c in pool.map(read, numbers) if c]
     return {"term": term, "offered_only": offered_only, "courses": courses}
@@ -45,7 +45,7 @@ def _listed(department: str, number: dict) -> dict:
     return {"subject": department.upper(), "number": number["text"].upper(), "title": number.get("title") or "", "sections": None, "details": None}
 
 
-def _course(api: Api, term: str, department: str, number: dict) -> dict | None:
+def course_in(api: Api, term: str, department: str, number: dict) -> dict | None:
     """Keeps course facts only. Instructor names and contact details in the outline are left behind."""
     path = (*term.split("/"), department, number["value"])
     sections = api.get(*path)

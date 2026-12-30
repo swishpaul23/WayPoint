@@ -1,0 +1,3 @@
+# What python -m compare needs. Node and `npm install` too.
+certifi
+pymupdf>=1.24,<2

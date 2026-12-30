@@ -37,8 +37,11 @@ export type Rule =
 
 export type Grade = 'A+' | 'A' | 'A-' | 'B+' | 'B' | 'B-' | 'C+' | 'C' | 'C-' | 'D' | 'F'
 
-/** What a transcript can show besides a letter. P, CR and CC give credit but no GPA points. FD and N count as an F. */
-export type Mark = 'P' | 'CR' | 'CC' | 'FD' | 'N'
+/**
+ * What a record can show besides a letter. P, CR and CC give credit but no GPA points. FD and N count as an F.
+ * TR is credit SFU gave for an exam, such as A Levels.
+ */
+export type Mark = 'P' | 'CR' | 'CC' | 'TR' | 'FD' | 'N'
 
 export type Status = 'met' | 'in_progress' | 'planned' | 'needs_advisor' | 'low_grade' | 'missing'
 

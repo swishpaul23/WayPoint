@@ -1,4 +1,4 @@
-import { countedAttempts, failed, gpa, matches, meetsGrade } from './grades'
+import { attemptMeets, countedAttempts, failed, gpa, matches } from './grades'
 import { blockedCredit, credited, type NoCredit } from './credit'
 import type { Attempt, Course, Filter, Grade, Reason, Result, Rule, Status, TermId } from './types'
 
@@ -29,7 +29,7 @@ export const statusOf = (a: Attempt, min?: Grade): Status => {
   if (a.state === 'draft') return 'planned'
   if (a.creditUnsure) return 'needs_advisor'
   if (!a.grade) return min && min !== 'D' ? 'needs_advisor' : 'met'
-  const meets = meetsGrade(a.grade, min ?? 'D')
+  const meets = attemptMeets(a, min ?? 'D')
   return meets === null ? 'needs_advisor' : meets ? 'met' : 'low_grade'
 }
 
@@ -243,7 +243,7 @@ export type Light = 'red' | 'yellow' | 'green'
 
 /** Planner warning: red missing or low grade, yellow in progress or advisor needed, green fine. */
 export function checkPlacement(course: Course, term: TermId, ctx: Context): { light: Light; reasons: Reason[] } {
-  if (attemptsOf(course.code, ctx).some((a) => a.state === 'completed' && a.grade && meetsGrade(a.grade, 'C-')))
+  if (attemptsOf(course.code, ctx).some((a) => a.state === 'completed' && a.grade && attemptMeets(a, 'C-')))
     return { light: 'yellow', reasons: [{ status: 'met', text: 'You’ve already completed this course' }] }
   const spent = noCreditFor(course, term, ctx)
   if (spent) return spent

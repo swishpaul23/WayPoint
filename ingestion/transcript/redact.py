@@ -42,7 +42,7 @@ def redact(pdf: bytes) -> Redacted:
         plans = []
         for page in doc:
             words = words_on(page)
-            if any(info["width"] and pymupdf.Rect(info["bbox"]).get_area() > page.rect.get_area() / 4
+            if any(info["width"] and _area(info["bbox"]) > _area(page.rect) / 4
                    for info in page.get_image_info()):
                 raise TranscriptError("scanned")
             header, found = _header(words)
@@ -78,6 +78,12 @@ def _open(pdf: bytes):
     if not 0 < doc.page_count <= MAX_PAGES:
         raise TranscriptError("not_recognized")
     return doc
+
+
+def _area(box) -> float:
+    """PyMuPDF's own get_area is missing from the version Python 3.9 gets."""
+    x0, y0, x1, y1 = box
+    return (x1 - x0) * (y1 - y0)
 
 
 def _header(words: list[Word]) -> tuple[list[Word], dict[str, list[Word]]]:
@@ -179,7 +185,9 @@ def _prove_clean(pdf: bytes, names: set[str]) -> None:
 def _prove_empty(pdf: bytes, erased: list[list[Word]]) -> None:
     """No character may remain where something was erased, whether or not it can be decoded."""
     with pymupdf.open(stream=pdf, filetype="pdf") as doc:
-        for page, words in zip(doc, erased, strict=True):
+        if len(doc) != len(erased):  # zip's own check needs Python 3.10
+            raise TranscriptError("redaction_incomplete")
+        for page, words in zip(doc, erased):
             for block in page.get_text("rawdict")["blocks"]:
                 for line in block.get("lines", []):
                     if abs(line["dir"][1]) > 0.01:
