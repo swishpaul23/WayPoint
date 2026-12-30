@@ -73,7 +73,7 @@ export function Landing() {
             {FEATURES.map((f, i) => <div className="feature" key={f.tab} data-on={tab === i} inert={tab !== i}><div><h3>{f.title}</h3><p>{f.text}</p></div><Demo index={i} /></div>)}
           </div>
           <div className="trust">
-            <div><b>Your transcript and grades stay out of Gemini and our logs.</b><span>The transcript PDF is deleted once you confirm your courses.</span></div>
+            <div><b>Your transcript and grades stay out of Gemini and our logs.</b><span>We read the transcript PDF once and don’t keep it.</span></div>
             <div><b>This is not an official SFU service.</b><span>Check anything that affects enrolment or graduation with SFU or an academic advisor.</span></div>
           </div>
         </section>

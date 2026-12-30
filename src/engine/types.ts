@@ -18,6 +18,9 @@ export type Rule =
 
 export type Grade = 'A+' | 'A' | 'A-' | 'B+' | 'B' | 'B-' | 'C+' | 'C' | 'C-' | 'D' | 'F'
 
+/** What a transcript can show besides a letter. P, CR and CC give credit but no GPA points. FD and N count as an F. */
+export type Mark = 'P' | 'CR' | 'CC' | 'FD' | 'N'
+
 export type Status = 'met' | 'in_progress' | 'planned' | 'needs_advisor' | 'low_grade' | 'missing'
 
 /** Terms use sortable ids: 2027-1 spring, 2027-4 summer, 2027-7 fall. */
@@ -30,7 +33,7 @@ export type Attempt = {
   /** null means the student has not placed the course in a term yet. */
   term: TermId | null
   state: 'completed' | 'enrolled' | 'draft'
-  grade?: Grade
+  grade?: Grade | Mark
 }
 
 export type Course = {

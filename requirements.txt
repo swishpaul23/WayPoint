@@ -1,0 +1,3 @@
+# What api/upload.py needs on Vercel. Tests and tools are in ingestion/requirements-dev.txt.
+pymupdf>=1.24,<2
+pyjwt[crypto]>=2.10,<3

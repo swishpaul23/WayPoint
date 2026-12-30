@@ -1,5 +1,7 @@
 # Transcript reader
 
+The app uses it through `api/upload.py`. It also runs on its own, below.
+
 Redacts a goSFU transcript, then reads the courses from the redacted copy. Plain code, no AI model, no network.
 
 ```

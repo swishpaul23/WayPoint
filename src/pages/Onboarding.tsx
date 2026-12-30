@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAccount, Waiting } from '../account/Account'
+import { ApiError, readTranscript } from '../account/client'
+import { fromTranscript, mergePlan, type ReadResult } from '../account/transcript'
 import { BRAND } from '../brand'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icon'
@@ -8,29 +10,46 @@ import { findCourse } from '../data/catalog'
 import { CURRENT_TERM, SAMPLE_ATTEMPTS, SAMPLE_MESSAGES, SAMPLE_PROFILE, type Profile } from '../data/sample'
 import { earnedCredits, GRADES } from '../engine/grades'
 import { termName, termRange } from '../engine/terms'
-import type { Attempt, Grade } from '../engine/types'
+import type { Attempt } from '../engine/types'
 import { BLANK_PROFILE, useStore } from '../state/store'
 import { GRADUATION_TERMS } from './Profile'
 
 type Step = 'sign-in' | 'upload' | 'reading' | 'confirm'
 const SIDE: Record<Step, [string, string]> = {
   'sign-in': ['Know exactly what to take next.', 'Your degree plan, courses and advisor in one place.'],
-  upload: ['Drop your transcript. Skip the typing.', 'We read your courses, credits and program from it.'],
-  reading: ['Drop your transcript. Skip the typing.', 'We read your courses, credits and program from it.'],
-  confirm: ['Check what we read.', 'Your plan is built from these details.'],
+  upload: ['Drop your transcript. Skip the typing.', 'We read your courses, grades and credits from it.'],
+  reading: ['Drop your transcript. Skip the typing.', 'We read your courses, grades and credits from it.'],
+  confirm: ['Check your details.', 'Your plan is built from these.'],
 }
-const MAX_BYTES = 10 * 1024 * 1024
+const MAX_BYTES = 4 * 1024 * 1024
+const PROBLEMS: Record<string, string> = {
+  not_a_pdf: 'That file isn’t a PDF we can open. Download your transcript from goSFU as a PDF and try again.',
+  too_large: 'That PDF is over 4 MB. An unofficial transcript is usually much smaller, so check it’s the right file.',
+  password_required: 'That PDF needs a password. Download a fresh copy from goSFU and try again.',
+  scanned: 'That looks like a scan or photo, which we can’t read. Use the PDF you download from goSFU.',
+  not_recognized: 'That doesn’t look like an SFU unofficial transcript. Check it’s the right file, or enter your details manually.',
+  redaction_incomplete: 'We couldn’t be sure your private details were removed, so we stopped. Enter your details manually for now.',
+  'signed-out': 'You’ve been signed out. Reload the page and sign in again.',
+}
+const NOT_READ = 'We couldn’t read your transcript just now. Check your connection and try again.'
 
 export function Onboarding() {
   const { status } = useAccount()
-  const [demoStep, setStep] = useState<Step>('sign-in')
-  const [file, setFile] = useState('')
-  // With an account, sign-in status decides the step. Reading a transcript slots in between later.
-  const step = status === 'demo' ? demoStep : status === 'setup' ? 'confirm' : 'sign-in'
-  const [title, lead] = status === 'setup' ? ['Tell us where you are.', 'Your plan is built from these details.'] : SIDE[step]
-  useEffect(() => { document.title = `Get started · ${BRAND}` }, [])
-  if (status === 'ready') return <Navigate to="/app" replace />
+  const [params] = useSearchParams()
+  const [at, setStep] = useState<Step>('sign-in')
+  const [file, setFile] = useState<File | null>(null)
+  const [read, setRead] = useState<ReadResult | null>(null)
+  const [error, setError] = useState('')
+  const demo = status === 'demo'
+  const updating = status === 'ready' && params.has('update')
+  // With an account, being signed in is what moves you past the first step.
+  const step = status === 'signed-out' ? 'sign-in' : !demo && at === 'sign-in' ? 'upload' : at
+  const [title, lead] = SIDE[step]
+  useEffect(() => { document.title = `${updating ? 'Update your courses' : 'Get started'} · ${BRAND}` }, [updating])
+  if (status === 'ready' && !updating) return <Navigate to="/app" replace />
   if (status === 'loading' || status === 'failed') return <Waiting />
+
+  const restart = (problem = '') => { setFile(null); setRead(null); setError(problem); setStep('upload') }
   return (
     <div className="onboarding">
       <aside>
@@ -40,9 +59,11 @@ export function Onboarding() {
       </aside>
       <main key={step}>
         {step === 'sign-in' && <SignIn onNext={() => setStep('upload')} />}
-        {step === 'upload' && <Upload onFile={(name) => { setFile(name); setStep('reading') }} onManual={() => { setFile(''); setStep('confirm') }} />}
-        {step === 'reading' && <Reading file={file} onDone={() => setStep('confirm')} onCancel={() => setStep('upload')} />}
-        {step === 'confirm' && <Confirm file={file} onBack={() => setStep('upload')} />}
+        {step === 'upload' && <Upload error={error} onError={setError} updating={updating} onFile={(f) => { setFile(f); setError(''); setStep('reading') }} onManual={() => { restart(); setStep('confirm') }} />}
+        {step === 'reading' && file && (demo
+          ? <SampleReading file={file.name} onDone={() => setStep('confirm')} onCancel={() => restart()} />
+          : <Reading file={file} onDone={(r) => { setRead(r); setStep('confirm') }} onFail={restart} />)}
+        {step === 'confirm' && <Confirm file={file?.name ?? ''} read={read} updating={updating} onBack={() => restart()} />}
       </main>
     </div>
   )
@@ -53,7 +74,7 @@ function SignIn({ onNext }: { onNext: () => void }) {
   const demo = status === 'demo'
   return (
     <div className="box">
-      <div className="step">Step 1 of {demo ? 3 : 2}</div><h1>{demo ? 'Create your account' : 'Sign in or create your account'}</h1><p className="sub">Use any Google account.</p>
+      <div className="step">Step 1 of 3</div><h1>{demo ? 'Create your account' : 'Sign in or create your account'}</h1><p className="sub">Use any Google account.</p>
       <button type="button" className="btn soft tall block" onClick={() => (demo ? onNext() : void signIn())}><b>G</b>Continue with Google</button>
       <p className="fine">We never ask for your SFU password.</p>
       {problem && <p className="error" role="alert">{problem}</p>}
@@ -62,34 +83,62 @@ function SignIn({ onNext }: { onNext: () => void }) {
   )
 }
 
-function Upload({ onFile, onManual }: { onFile: (name: string) => void; onManual: () => void }) {
+function Upload({ error, onError, updating, onFile, onManual }: { error: string; onError: (text: string) => void; updating: boolean; onFile: (file: File) => void; onManual: () => void }) {
+  const demo = useAccount().status === 'demo'
   const [over, setOver] = useState(false)
-  const [error, setError] = useState('')
   const input = useRef<HTMLInputElement>(null)
   const take = (f?: File) => {
     if (!f) return
-    if (f.type !== 'application/pdf') return setError('That file isn’t a PDF. Download your transcript from goSFU as a PDF and try again.')
-    if (f.size > MAX_BYTES) return setError('That PDF is over 10 MB. An unofficial transcript is usually much smaller, so check it’s the right file.')
-    onFile(f.name)
+    if (f.type !== 'application/pdf' && !/\.pdf$/i.test(f.name)) return onError(PROBLEMS.not_a_pdf!)
+    if (f.size > MAX_BYTES) return onError(PROBLEMS.too_large!)
+    onFile(f)
   }
   return (
     <div className="box">
-      <div className="step">Step 2 of 3</div><h1>Upload your transcript</h1><p className="sub">An unofficial transcript PDF from goSFU works.</p>
+      {!updating && <div className="step">Step 2 of 3</div>}<h1>{updating ? 'Update from your transcript' : 'Upload your transcript'}</h1>
+      <p className="sub">{updating ? 'Your past and current courses are replaced with what’s on it. Your planned courses stay.' : 'Use the unofficial transcript PDF from goSFU.'}</p>
       <div className="drop-zone" data-over={over} onDragOver={(e) => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files[0]) }}>
         <Icon name="upload" size={32} /><b>Drag your PDF here</b><small>or</small>
         <button type="button" className="btn" onClick={() => input.current?.click()}>Choose file</button>
         <input ref={input} type="file" accept="application/pdf" hidden aria-label="Transcript PDF" onChange={(e) => { take(e.target.files?.[0]); e.target.value = '' }} />
       </div>
       {error && <p className="error" role="alert">{error}</p>}
-      <div className="note"><b>{BRAND} is unofficial and not run by SFU.</b><br />Your transcript and grades are never sent to Gemini or written to logs.<br /><b>Preview:</b> your file isn’t opened or uploaded. A sample student loads instead.</div>
-      <button type="button" className="link center-link" onClick={onManual}>No transcript? Enter details manually</button>
+      <div className="note"><b>{BRAND} is unofficial and not run by SFU.</b><br />Your transcript and grades are never sent to Gemini or written to logs.<br />{demo
+        ? <><b>Preview:</b> your file isn’t opened or uploaded. A sample student loads instead.</>
+        : 'We read the PDF once and don’t keep it. Your name, student number and birthdate are removed before we read your courses.'}</div>
+      {updating ? <Link className="link center-link" to="/app/profile">Cancel</Link>
+        : <button type="button" className="link center-link" onClick={onManual}>No transcript? Enter details manually</button>}
+    </div>
+  )
+}
+
+function Reading({ file, onDone, onFail }: { file: File; onDone: (r: ReadResult) => void; onFail: (problem?: string) => void }) {
+  const done = useRef({ onDone, onFail })
+  done.current = { onDone, onFail }
+  useEffect(() => {
+    const stop = new AbortController()
+    readTranscript(file, stop.signal).then(
+      (t) => { if (!stop.signal.aborted) done.current.onDone(fromTranscript(t, CURRENT_TERM)) },
+      (e: unknown) => { if (!stop.signal.aborted) done.current.onFail((e instanceof ApiError && PROBLEMS[e.reason]) || NOT_READ) },
+    )
+    return () => stop.abort()
+  }, [file])
+  return (
+    <div className="box">
+      <h1>Reading your transcript</h1><p className="sub">This usually takes a few seconds.</p>
+      <div className="card">
+        <b className="clip">{file.name}</b>
+        <div className="progress busy" role="progressbar" aria-label="Reading transcript"><i /></div>
+        <p className="muted">Removing your private details, then listing your courses.</p>
+      </div>
+      <button type="button" className="link center-link" onClick={() => onFail()}>Cancel upload</button>
     </div>
   )
 }
 
 const READ_STEPS = ['Loading the sample student', 'Listing courses', 'Totalling credits']
 
-function Reading({ file, onDone, onCancel }: { file: string; onDone: () => void; onCancel: () => void }) {
+function SampleReading({ file, onDone, onCancel }: { file: string; onDone: () => void; onCancel: () => void }) {
   const [at, setAt] = useState(0)
   useEffect(() => {
     const t = window.setTimeout(() => (at < READ_STEPS.length ? setAt(at + 1) : onDone()), 450)
@@ -110,45 +159,65 @@ function Reading({ file, onDone, onCancel }: { file: string; onDone: () => void;
   )
 }
 
-function Confirm({ file, onBack }: { file: string; onBack: () => void }) {
+const TERMS = termRange('2015-1', CURRENT_TERM)
+/** Newest first, stretched back if a transcript starts earlier. */
+const termsFrom = (first: string) => (first < TERMS[0]! ? termRange(first, CURRENT_TERM) : [...TERMS]).reverse()
+
+function Confirm({ file, read, updating, onBack }: { file: string; read: ReadResult | null; updating: boolean; onBack: () => void }) {
   const { state, dispatch } = useStore()
   const { status, signOut } = useAccount()
   const demo = status === 'demo'
   const navigate = useNavigate()
-  const [profile, setProfile] = useState<Profile>(file ? { ...SAMPLE_PROFILE, graduation: '' } : { ...BLANK_PROFILE, name: state.onboarded ? '' : state.profile.name })
-  const [courses, setCourses] = useState<Attempt[]>(file ? SAMPLE_ATTEMPTS : [])
+  const sample = demo && file !== ''
+  const [profile, setProfile] = useState<Profile>(() => sample ? { ...SAMPLE_PROFILE, graduation: '' }
+    : { ...(updating ? state.profile : { ...BLANK_PROFILE, name: demo ? '' : state.profile.name }), ...(read && { admitted: read.admitted, transferCredits: read.transferCredits }) })
+  const [courses, setCourses] = useState<Attempt[]>(sample ? SAMPLE_ATTEMPTS : read?.attempts ?? [])
   const [review, setReview] = useState<'completed' | 'enrolled' | null>(null)
   const set = (p: Partial<Profile>) => setProfile({ ...profile, ...p })
   const total = (state: Attempt['state']) => courses.filter((c) => c.state === state).length
 
   const confirm = (e: React.FormEvent) => {
     e.preventDefault()
-    dispatch({ type: 'record', attempts: courses, messages: file ? SAMPLE_MESSAGES : [], profile: { ...profile, name: profile.name.trim(), preferred: profile.name.trim().split(' ')[0] ?? '' } })
+    const name = profile.name.trim()
+    dispatch({
+      type: 'record', keepPlan: updating,
+      attempts: updating ? mergePlan(courses, state.attempts) : courses,
+      messages: sample ? SAMPLE_MESSAGES : updating ? state.messages : [],
+      profile: { ...profile, name, preferred: updating ? profile.preferred : name.split(' ')[0] ?? '' },
+    })
     navigate('/app')
   }
   return (
     <form className="box roomy" onSubmit={confirm}>
-      <div className="step">Step {demo ? '3 of 3' : '2 of 2'}</div><h1>Confirm your details</h1>
-      <p className="sub">{file ? `Sample details standing in for ${file}. Fix anything that’s wrong.` : demo ? 'Fill in what you know. You can change it later.' : 'Reading transcripts isn’t ready yet, so fill in what you know.'}</p>
+      {!updating && <div className="step">Step 3 of 3</div>}<h1>Confirm your details</h1>
+      <p className="sub">{sample ? `Sample details standing in for ${file}. Fix anything that’s wrong.` : read ? 'This is what we read from your transcript. Fix anything that’s wrong.' : 'Fill in what you know. You can change it later.'}</p>
+      {read && read.checks.length > 0 && <div className="note" role="status"><b>Please check</b><ul>{read.checks.map((c) => <li key={c}>{c}</li>)}</ul></div>}
       <div className="fields">
         <label className="field-label">Name<input required maxLength={100} autoComplete="name" value={profile.name} onChange={(e) => set({ name: e.target.value })} /></label>
         <label className="field-label">Student number<input inputMode="numeric" pattern="\s*(\d\s*){9}" title="9 digits, or leave it blank" autoComplete="off" value={profile.studentNumber} onChange={(e) => set({ studentNumber: e.target.value })} /></label>
       </div>
       <label className="field-label">Major<select value={profile.program} onChange={(e) => set({ program: e.target.value })}><option>{SAMPLE_PROFILE.program}</option></select></label>
+      {read && <p className="help-text">{read.program && <>Your transcript says “{read.program}”. </>}We only have this sample program so far, so your requirement results won’t match your real degree yet.</p>}
       <div className="fields">
-        <label className="field-label">Admitted<select value={profile.admitted} onChange={(e) => set({ admitted: e.target.value })}>{termRange('2023-7', CURRENT_TERM).reverse().map((t) => <option key={t} value={t}>{termName(t)}</option>)}</select></label>
+        <label className="field-label">Admitted<select value={profile.admitted} onChange={(e) => set({ admitted: e.target.value })}>{termsFrom(profile.admitted).map((t) => <option key={t} value={t}>{termName(t)}</option>)}</select></label>
         <label className="field-label">Target graduation<select required value={profile.graduation} onChange={(e) => set({ graduation: e.target.value })}><option value="">Select a term</option>{GRADUATION_TERMS.map((t) => <option key={t} value={t}>{termName(t)}</option>)}</select></label>
       </div>
-      {file && <p className="help-text">Target graduation isn’t on your transcript.</p>}
-      <div className="review-row"><span>{total('completed')} completed courses · {earnedCredits(courses)} credits</span><button type="button" className="link" onClick={() => setReview('completed')}>{total('completed') ? 'Review' : 'Add'}<span className="sr-only"> completed courses</span></button></div>
-      <div className="review-row"><span>{total('enrolled')} courses in progress</span><button type="button" className="link" onClick={() => setReview('enrolled')}>{total('enrolled') ? 'Review' : 'Add'}<span className="sr-only"> courses in progress</span></button></div>
-      <button type="submit" className="btn tall block">Confirm and build my plan</button>
-      {demo ? <button type="button" className="link center-link" onClick={onBack}>{file ? 'Upload a different file' : 'Upload a transcript instead'}</button>
-        : <button type="button" className="link center-link" onClick={() => void signOut()}>Not you? Use a different account</button>}
+      {file && !updating && <p className="help-text">Target graduation isn’t on your transcript.</p>}
+      <label className="field-label">Transfer and test credits<input type="number" min={0} max={200} step={0.5} required value={Number.isNaN(profile.transferCredits) ? '' : profile.transferCredits} onChange={(e) => set({ transferCredits: e.target.valueAsNumber })} /></label>
+      <p className="help-text">From another school, AP or IB. They count toward your total credits, but an advisor has to confirm which requirements they meet.</p>
+      <div className="review-row"><span>{total('completed')} completed {total('completed') === 1 ? 'course' : 'courses'} · {earnedCredits(courses)} credits</span><button type="button" className="link" onClick={() => setReview('completed')}>{total('completed') ? 'Review' : 'Add'}<span className="sr-only"> completed courses</span></button></div>
+      <div className="review-row"><span>{total('enrolled')} {total('enrolled') === 1 ? 'course' : 'courses'} in progress</span><button type="button" className="link" onClick={() => setReview('enrolled')}>{total('enrolled') ? 'Review' : 'Add'}<span className="sr-only"> courses in progress</span></button></div>
+      {total('draft') > 0 && !sample && <p className="help-text">Courses you’ve registered for next go straight into your degree plan: {courses.filter((c) => c.state === 'draft').map((c) => c.code).join(', ')}.</p>}
+      <button type="submit" className="btn tall block">{updating ? 'Update my courses' : 'Confirm and build my plan'}</button>
+      <button type="button" className="link center-link" onClick={onBack}>{file ? 'Upload a different file' : 'Upload a transcript instead'}</button>
+      {!demo && !updating && <button type="button" className="link center-link" onClick={() => void signOut()}>Not you? Use a different account</button>}
       {review && <Review kind={review} courses={courses} onChange={setCourses} onClose={() => setReview(null)} />}
     </form>
   )
 }
+
+const PAST_TERMS = TERMS.slice(0, -1).reverse()
+const gradeChoices = (g: Attempt['grade']) => [...new Set([...GRADES, 'P' as const, 'CR' as const, ...(g ? [g] : [])])]
 
 function Review({ kind, courses, onChange, onClose }: { kind: 'completed' | 'enrolled'; courses: Attempt[]; onChange: (c: Attempt[]) => void; onClose: () => void }) {
   const [code, setCode] = useState('')
@@ -164,7 +233,7 @@ function Review({ kind, courses, onChange, onClose }: { kind: 'completed' | 'enr
     const known = findCourse(clean)
     const n = known?.credits ?? Number(credits)
     if (!(n > 0 && n <= 15)) return setError('Credits must be between 1 and 15.')
-    onChange([...courses, { code: clean, title: known?.title ?? clean, credits: n, term, state: kind, ...(kind === 'completed' && { grade: 'C' as Grade }) }])
+    onChange([...courses, { code: clean, title: known?.title ?? clean, credits: n, term, state: kind, ...(kind === 'completed' && { grade: 'C' as const }) }])
     setCode(''); setError('')
   }
   return (
@@ -173,7 +242,7 @@ function Review({ kind, courses, onChange, onClose }: { kind: 'completed' | 'enr
       <div className="review-list">
         {rows.map((r) => (
           <div className="line" key={r.code + r.term}><span className="line-code">{r.code}</span><span className="grow">{r.title !== r.code && r.title}<small>{termName(r.term!)} · {r.credits} credits</small></span>
-            {kind === 'completed' && <select aria-label={`Grade for ${r.code}`} value={r.grade} onChange={(e) => onChange(courses.map((c) => (c === r ? { ...c, grade: e.target.value as Grade } : c)))}>{GRADES.map((g) => <option key={g}>{g}</option>)}</select>}
+            {kind === 'completed' && <select aria-label={`Grade for ${r.code}`} value={r.grade} onChange={(e) => onChange(courses.map((c) => (c === r ? { ...c, grade: e.target.value as Attempt['grade'] } : c)))}>{gradeChoices(r.grade).map((g) => <option key={g}>{g}</option>)}</select>}
             <button type="button" className="x" aria-label={`Remove ${r.code}`} onClick={() => onChange(courses.filter((c) => c !== r))}><Icon name="close" size={13} /></button>
           </div>
         ))}
@@ -182,7 +251,7 @@ function Review({ kind, courses, onChange, onClose }: { kind: 'completed' | 'enr
       <div className="add-course" onKeyDown={(e) => { if (e.key === 'Enter' && (e.target as HTMLElement).tagName === 'INPUT') { e.preventDefault(); add() } }}>
         <label className="field-label">Course<input value={code} placeholder="CMPT 225" onChange={(e) => setCode(e.target.value)} /></label>
         <label className="field-label">Credits<input type="number" min={1} max={15} value={credits} onChange={(e) => setCredits(e.target.value)} /></label>
-        {kind === 'completed' && <label className="field-label">Term<select value={term} onChange={(e) => setTerm(e.target.value)}>{termRange('2023-7', '2026-4').reverse().map((t) => <option key={t} value={t}>{termName(t)}</option>)}</select></label>}
+        {kind === 'completed' && <label className="field-label">Term<select value={term} onChange={(e) => setTerm(e.target.value)}>{PAST_TERMS.map((t) => <option key={t} value={t}>{termName(t)}</option>)}</select></label>}
         <button type="button" className="btn" onClick={add}>Add course</button>
       </div>
       {error && <p className="error" role="alert">{error}</p>}

@@ -1,4 +1,4 @@
-import { countedAttempts, gpa, matches, meetsGrade } from './grades'
+import { countedAttempts, failed, gpa, matches, meetsGrade } from './grades'
 import type { Attempt, Course, Grade, Reason, Result, Rule, Status, TermId } from './types'
 
 /** Worst to best. "all" takes its weakest child, "any" its strongest. */
@@ -11,13 +11,16 @@ export type Context = {
   term?: TermId
   /** Codes treated as the same course, e.g. a renumbered one. */
   sameAs?: Record<string, string>
+  /** Units from another school or exams. They count toward unit totals, not toward any one course. */
+  transferCredits?: number
 }
 
-const statusOf = (a: Attempt, min?: Grade): Status => {
+export const statusOf = (a: Attempt, min?: Grade): Status => {
   if (a.state === 'enrolled') return 'in_progress'
   if (a.state === 'draft') return 'planned'
   if (!a.grade) return 'met'
-  return meetsGrade(a.grade, min ?? 'D') ? 'met' : 'low_grade'
+  const meets = meetsGrade(a.grade, min ?? 'D')
+  return meets === null ? 'needs_advisor' : meets ? 'met' : 'low_grade'
 }
 
 export function attemptsOf(code: string, ctx: Context): Attempt[] {
@@ -45,6 +48,8 @@ export function evaluate(rule: Rule, ctx: Context): Result {
       const min = rule.min_grade
       if (best.status === 'low_grade')
         return one('low_grade', `${rule.course} needs ${min ?? 'D'}, you got ${best.a.grade}`, rule.course)
+      if (best.status === 'needs_advisor')
+        return one('needs_advisor', `${rule.course} needs ${min}, and ${best.a.grade} doesn’t say if you reached it`, rule.course)
       if (best.status === 'in_progress')
         return one('in_progress', `${rule.course} is still in progress${min ? `, needs ${min}` : ''}`, rule.course)
       return { status: best.status, reasons: [] }
@@ -60,7 +65,8 @@ export function evaluate(rule: Rule, ctx: Context): Result {
       return nOf(rule.n, rule.of, ctx)
     case 'units': {
       const pool = ctx.attempts.filter((a) => inTime(a, ctx.term) && matches(a.code, rule.filter))
-      return total(rule.min, pool, (as) => as.reduce((n, a) => n + a.credits, 0), 'credits')
+      const other = rule.filter ? 0 : (ctx.transferCredits ?? 0)
+      return total(rule.min, pool, (as) => as.reduce((n, a) => n + a.credits, other), 'credits')
     }
     case 'courses_from': {
       const pool = ctx.attempts.filter(
@@ -101,7 +107,7 @@ function nOf(n: number, of: Rule[], ctx: Context): Result {
 
 function total(min: number, pool: Attempt[], measure: (a: Attempt[]) => number, noun: string): Result {
   const unique = (as: Attempt[]) => [...new Map(as.map((a) => [a.code, a])).values()]
-  const done = countedAttempts(pool).filter((a) => a.grade !== 'F')
+  const done = countedAttempts(pool).filter((a) => !failed(a.grade!))
   const withProgress = unique([...done, ...pool.filter((a) => a.state === 'enrolled')])
   const withPlans = unique([...withProgress, ...pool.filter((a) => a.state === 'draft')])
   if (measure(done) >= min) return { status: 'met', reasons: [] }

@@ -15,10 +15,11 @@ const UNVERIFIED = '00000000-0000-4000-8000-00000000000e'
 const ADVISOR = '00000000-0000-4000-8000-00000000000f'
 
 const record: StudentRecord = {
-  profile: { name: 'Ana', preferred: 'An', studentNumber: '301000001', admitted: '2024-7', graduation: '' },
+  profile: { name: 'Ana', preferred: 'An', studentNumber: '301000001', admitted: '2024-7', graduation: '', transferCredits: 15.5 },
   attempts: [
     { code: 'CMPT 120', title: 'Intro', credits: 3, term: '2024-7', state: 'completed', grade: 'D' },
     { code: 'CMPT 120', title: 'Intro', credits: 3, term: '2025-1', state: 'completed', grade: 'B+' },
+    { code: 'BUS 203', title: 'Launch', credits: 1, term: '2025-1', state: 'completed', grade: 'P' },
     { code: 'BUS 312', title: 'Finance', credits: 4, term: '2026-7', state: 'enrolled' },
     { code: 'BUS 315', title: 'Investments', credits: 4, term: null, state: 'draft' },
   ],
@@ -38,7 +39,7 @@ describe.skipIf(!url)('database', () => {
     await admin.unsafe(`CREATE SCHEMA auth;
       CREATE TABLE auth.users (id uuid PRIMARY KEY, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb);
       CREATE TABLE auth.identities (user_id uuid REFERENCES auth.users ON DELETE CASCADE, provider text, identity_data jsonb);`)
-    for (const f of ['001_schema', '002_access', '003_supabase_accounts'])
+    for (const f of ['001_schema', '002_access', '003_supabase_accounts', '004_transfer_units'])
       await admin.unsafe(readFileSync(`db/migrations/${f}.sql`, 'utf8'))
     await admin.unsafe(`CREATE ROLE waypoint_api LOGIN PASSWORD 'test' IN ROLE api_rw`)
     const person = async (id: string, email: string, provider = 'google', confirmed = true) => {
@@ -76,13 +77,13 @@ describe.skipIf(!url)('database', () => {
   })
   it('refuses a save from an old copy and changes nothing', async () => {
     await expect(save(api, A, 0, { ...record, attempts: [] })).rejects.toBeInstanceOf(Stale)
-    expect((await load(api, A)).record?.attempts).toHaveLength(4)
+    expect((await load(api, A)).record?.attempts).toHaveLength(5)
   })
   it('moves, removes and re-grades courses', async () => {
     const attempts = record.attempts.slice(1).map((a) => (a.state === 'draft' ? { ...a, term: '2027-1' } : a.grade ? { ...a, grade: 'A' as const } : a))
     await save(api, A, 1, { ...record, attempts, coop: {}, overrides: {} })
     const got = (await load(api, A)).record!
-    expect(got.attempts).toHaveLength(3)
+    expect(got.attempts).toHaveLength(4)
     expect(got.attempts).toEqual(expect.arrayContaining(attempts))
     expect(got.coop).toEqual({})
   })

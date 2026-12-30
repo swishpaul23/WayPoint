@@ -5,9 +5,9 @@ import { audit } from './audit'
 import { earnedCredits, gpa, gradeNeeded } from './grades'
 import { blockedBy, checkPlacement, coopRoom, evaluate } from './rules'
 import { nextTerm, termRange } from './terms'
-import type { Attempt, Grade, Rule } from './types'
+import type { Attempt, Grade, Mark, Rule } from './types'
 
-const took = (code: string, grade: Grade, term = '2025-7', credits = 3): Attempt => ({ code, title: code, credits, term, state: 'completed', grade })
+const took = (code: string, grade: Grade | Mark, term = '2025-7', credits = 3): Attempt => ({ code, title: code, credits, term, state: 'completed', grade })
 const now = (code: string, term = '2026-7'): Attempt => ({ code, title: code, credits: 3, term, state: 'enrolled' })
 const plan = (code: string, term: string | null): Attempt => ({ code, title: code, credits: 3, term, state: 'draft' })
 const need = (course: string, extra = {}): Rule => ({ type: 'course', course, min_grade: 'C-', ...extra })
@@ -115,5 +115,30 @@ describe('degree audit on the sample student', () => {
     const moved = audit(PROGRAMS[0]!, ctx, { 'cs-major:STAT 100': 'electives' })
     expect(area('gened', moved).done).toBe(21)
     expect(area('electives', moved).courses.map((c) => c.code)).toContain('STAT 100')
+  })
+})
+
+describe('marks other than letters', () => {
+  it('leaves a pass out of the GPA but keeps its credits', () => {
+    const attempts = [took('BUS 203', 'P', '2025-7', 1), took('X 100', 'B')]
+    expect(gpa(attempts)).toBe(3)
+    expect(earnedCredits(attempts)).toBe(4)
+    expect(gpa([took('BUS 203', 'P')])).toBeNull()
+  })
+  it('asks an advisor when a pass has to reach C-', () => {
+    const ctx = { attempts: [took('X 100', 'P')] }
+    expect(evaluate(need('X 100'), ctx).status).toBe('needs_advisor')
+    expect(evaluate({ type: 'course', course: 'X 100' }, ctx).status).toBe('met')
+  })
+  it('counts FD and N like an F', () => {
+    const attempts = [took('X 100', 'FD'), took('X 200', 'N'), took('X 300', 'A')]
+    expect(gpa(attempts)).toBeCloseTo(4 / 3)
+    expect(earnedCredits(attempts)).toBe(3)
+    expect(evaluate(need('X 100'), { attempts }).status).toBe('low_grade')
+  })
+  it('counts transfer credits toward a plain credit minimum only', () => {
+    const ctx = { attempts: [took('X 100', 'B')], transferCredits: 42 }
+    expect(evaluate({ type: 'units', min: 45 }, ctx).status).toBe('met')
+    expect(evaluate({ type: 'units', min: 45, filter: { subjects: ['X'] } }, ctx).status).toBe('missing')
   })
 })

@@ -42,7 +42,7 @@ export type Action =
   | { type: 'override'; program: string; code: string; area: string | null }
   | { type: 'send'; text: string }
   | { type: 'profile'; profile: Partial<Profile> }
-  | { type: 'record'; profile: Profile; attempts: Attempt[]; messages: Message[] }
+  | { type: 'record'; profile: Profile; attempts: Attempt[]; messages: Message[]; keepPlan?: boolean }
   | { type: 'appearance'; appearance: Partial<Appearance> }
   | { type: 'collapse'; collapsed: boolean }
   /** What the server holds for the signed-in student. null means they haven't set up yet. */
@@ -103,7 +103,7 @@ export function reducer(s: State, a: Action): State {
     case 'profile':
       return { ...s, profile: { ...s.profile, ...a.profile } }
     case 'record':
-      return { ...s, profile: a.profile, attempts: a.attempts, messages: a.messages, coop: {}, overrides: {}, onboarded: true }
+      return { ...s, profile: a.profile, attempts: a.attempts, messages: a.messages, onboarded: true, ...(!a.keepPlan && { coop: {}, overrides: {} }) }
     case 'hydrate':
       return {
         ...initial, appearance: s.appearance, collapsed: s.collapsed,
@@ -171,16 +171,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [state])
 
   const derived = useMemo<Derived>(() => {
-    const rules = { attempts: state.attempts, sameAs: SAME_AS }
+    const transferCredits = state.profile.transferCredits ?? 0 // missing in demo data saved before this existed
+    const rules = { attempts: state.attempts, sameAs: SAME_AS, transferCredits }
     const end = state.profile.graduation && state.profile.graduation >= NEXT ? state.profile.graduation : nextTerm(nextTerm(nextTerm(NEXT)))
     return {
       rules,
-      credits: earnedCredits(state.attempts),
+      credits: earnedCredits(state.attempts) + transferCredits,
       programs: PROGRAMS.map((p) => audit(p, rules, state.overrides)),
       upcoming: termRange(NEXT, end),
       nextTerm: NEXT,
     }
-  }, [state.attempts, state.overrides, state.profile.graduation])
+  }, [state.attempts, state.overrides, state.profile.graduation, state.profile.transferCredits])
 
   const store = useMemo(() => ({ state, dispatch, derived }), [state, derived])
   return <StoreContext value={store}>{children}</StoreContext>

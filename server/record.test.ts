@@ -23,6 +23,8 @@ describe('checking what the browser sends', () => {
     ['a term that does not exist', { ...good, attempts: [{ ...course, term: '2025-5' }] }],
     ['a term past the table', { ...good, attempts: [{ ...course, term: '2046-1' }] }],
     ['the same course twice in a term', { ...good, attempts: [course, course] }],
+    ['a withdrawal', { ...good, attempts: [{ ...course, grade: 'W' }] }],
+    ['transfer credits below zero', { ...good, profile: { ...SAMPLE_PROFILE, transferCredits: -3 } }],
     ['too many credits', { ...good, attempts: [{ ...course, credits: 99 }] }],
     ['text that Postgres can’t store', { ...good, attempts: [{ ...course, title: 'a\0b' }] }],
     ['nothing', null],

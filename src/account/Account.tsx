@@ -28,7 +28,7 @@ export function useAccount(): Account {
 }
 
 const recordOf = ({ profile: p, attempts, coop, overrides }: State): StudentRecord => ({
-  profile: { name: p.name, preferred: p.preferred, studentNumber: p.studentNumber, admitted: p.admitted, graduation: p.graduation },
+  profile: { name: p.name, preferred: p.preferred, studentNumber: p.studentNumber, admitted: p.admitted, graduation: p.graduation, transferCredits: p.transferCredits },
   attempts, coop, overrides,
 })
 

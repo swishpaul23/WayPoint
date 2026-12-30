@@ -28,5 +28,6 @@ const devApi = (): Plugin => ({
 export default defineConfig(({ mode }) => {
   // .env.local holds the server's settings too. Only names starting with VITE_ reach the browser.
   for (const [k, v] of Object.entries(loadEnv(mode, process.cwd(), ''))) process.env[k] ??= v
-  return { plugins: [react(), devApi()] }
+  // The transcript reader is Python, so it runs on its own: python api/upload.py
+  return { plugins: [react(), devApi()], server: { proxy: { '/api/upload': 'http://localhost:5174' } } }
 })
