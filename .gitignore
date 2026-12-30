@@ -3,3 +3,11 @@ dist
 .env*
 .DS_Store
 .vercel
+
+# Transcripts hold private details and this repo is public. Tests draw a made-up one.
+*.pdf
+transcript.json
+ingestion/out/
+.venv
+__pycache__
+.pytest_cache

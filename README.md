@@ -9,7 +9,7 @@ npm test           # rules engine
 npm run build      # type check, then dist/ for Vercel
 ```
 
-Needs Node 20.19 or newer. There is no Python here, so no venv. The transcript reader will need one.
+Needs Node 20.19 or newer. The app itself needs no Python. The transcript reader in `ingestion/` does; see its README.
 
 ## Publishing
 
@@ -30,7 +30,7 @@ The site can only load scripts and data from its own address. If a feature needs
 ## Not connected yet
 
 - Google and SFU sign-in. The buttons just continue.
-- Transcript reading. The PDF is never opened, and a sample student loads instead.
+- Transcript reading. `ingestion/` works from the command line, but the upload page still loads a sample student.
 - Advisor chat. Messages stay in the browser.
 - The search-backed chatbot. Course help uses fixed answers.
 - Writing, quantitative and breadth (WQB) rules, course offerings, and any program besides the two samples.
