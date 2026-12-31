@@ -6,13 +6,21 @@ import COURSES from './courses.json'
 // The same rules as the live database, straight from the drafts in this repo, for running without an account.
 // Real students get theirs from /api/catalog.
 type Draft = Omit<StoredProgram, 'calendar_term'> & { parent?: string }
-const programs = import.meta.glob<Draft>('../../ingestion/programs/drafts/2027-spring/*.json', { eager: true, import: 'default' })
+/** `same_as` points to another term's draft, for a program SFU didn't change. */
+const files = import.meta.glob<Draft | { code: string; same_as: string }>('../../ingestion/programs/drafts/*/*.json', { eager: true, import: 'default' })
+const SEASON: Record<string, string> = { spring: '1', summer: '4', fall: '7' }
+const drafts = Object.entries(files).map(([path, d]) => {
+  const folder = path.split('/').at(-2)!
+  const [year, season] = folder.split('-')
+  const same = 'same_as' in d ? files[path.replace(folder, d.same_as.replace('/', '-'))] : d
+  return { ...(same as Draft), calendar_term: `${year}-${SEASON[season!]}` }
+})
 const rules = import.meta.glob<Record<string, { rule: Rule | null }>>('../../ingestion/rules/drafts/2027-spring/*.json', { eager: true, import: 'default' })
 const prereqs = Object.assign({}, ...Object.values(rules)) as Record<string, { rule: Rule | null }>
 
 export const DEMO_CATALOG: Catalog = {
-  programs: Object.values(programs).map(({ code, name, kind, parent, requirements }) => ({
-    code, name, kind, ...(parent && { parent }), calendar_term: '2027-1',
+  programs: drafts.map(({ code, name, kind, parent, calendar_term, requirements }) => ({
+    code, name, kind, ...(parent && { parent }), calendar_term,
     requirements: requirements.map((r) => ({ key: r.key, label: r.label, kind: r.kind, uses_courses: r.uses_courses, rule: r.rule, ...(r.parent && { parent: r.parent }) })),
   })),
   courses: Object.entries(COURSES as unknown as Record<string, [string, number, string?]>).map(([code, [title, credits, labels]]) => {

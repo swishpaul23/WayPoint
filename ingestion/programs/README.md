@@ -8,10 +8,22 @@ python -m programs review 2027/spring
 python -m programs load 2027/spring
 ```
 
+Some majors also have older calendars, for students who declared earlier. Save just that page, then load the term:
+
+```
+python -m pages 2024/fall --only cmpt-major
+python -m programs load 2024/fall
+```
+
+Approve every calendar of a program together. With only the newest one live, a student from an older calendar would be checked against the wrong rules.
+
 `review` and `load` check every draft against the saved page first, and stop if a course, number or section is unaccounted for.
 
 One file per program in `drafts/<term>/`. Each requirement names the page section it comes from. `skipped` says why a section has no rule, `reading` explains a judgment call, and `wording` holds fingerprints that stop a draft loading after SFU edits the page. SFU's text itself stays out of this public repo.
 
 - `uses_courses: true` means a course is used up there. `false` only looks, so it can count elsewhere too.
 - `kind: wqb` is checked apart from the major, since those courses overlap everything.
+- `also` lists other sections a rule needs, such as a table further down the page.
+- `stands_in` names a course a person decided can replace a listed one. Say who and when in `reading`.
+- `same_as` reuses another term's draft when SFU changed nothing. The check still compares it with its own term's page.
 - `../pages/hand.json` holds no-credit rules whose sentences the reader can't follow.

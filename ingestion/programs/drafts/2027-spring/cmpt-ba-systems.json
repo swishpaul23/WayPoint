@@ -1,0 +1,18 @@
+{
+ "code": "cmpt-ba-systems",
+ "name": "Computing Systems concentration",
+ "kind": "concentration",
+ "parent": "cmpt-ba",
+ "page": "cmpt-major",
+ "skipped": {
+  "*": "Belongs to the major or another concentration."
+ },
+ "wording": {
+  "Areas of Concentration > Table I – Computing Science Concentrations > Computing Systems": "da22d892e9e60159a8178665633042948e4c07b3a8c5c2c7c7e6982940466094",
+  "Areas of Concentration": "2bf151bc9ac1c59abcca0bf664ccd722c0d72a5ac5ef130c892b06a6ff609dbe"
+ },
+ "requirements": [
+  {"key": "four", "label": "Four courses in this area", "kind": "courses", "section": "Areas of Concentration > Table I – Computing Science Concentrations > Computing Systems", "also": ["Areas of Concentration"], "uses_courses": false, "reading": "These can also count toward the major. SFU says so.", "rule": {"type": "courses_from", "min_courses": 4, "filter": {"courses": ["CMPT 303", "CMPT 305", "CMPT 371", "CMPT 379", "CMPT 403", "CMPT 431", "CMPT 433", "CMPT 450", "CMPT 471", "CMPT 479", "CMPT 499"]}}},
+  {"key": "two-400", "label": "Two of them at the 400 division", "kind": "courses", "section": "Areas of Concentration > Table I – Computing Science Concentrations > Computing Systems", "also": ["Areas of Concentration"], "uses_courses": false, "rule": {"type": "courses_from", "min_courses": 2, "filter": {"courses": ["CMPT 303", "CMPT 305", "CMPT 371", "CMPT 379", "CMPT 403", "CMPT 431", "CMPT 433", "CMPT 450", "CMPT 471", "CMPT 479", "CMPT 499"], "level_min": 400}}}
+ ]
+}

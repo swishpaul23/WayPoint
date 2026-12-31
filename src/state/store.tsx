@@ -208,7 +208,7 @@ export const rulesOf = ({ attempts, programs, admittedTo, profile }: Pick<Planne
 })
 
 export const planInput = (s: Planned): PlanInput => ({
-  programs: programsFor(s.programs, s.profile.admitted), find: findCourse, overrides: s.overrides, ctx: rulesOf(s),
+  programs: programsFor(s.programs, s.profile.admitted, s.admittedTo), find: findCourse, overrides: s.overrides, ctx: rulesOf(s),
   pinnedCoop: Object.keys(s.coop), start: NEXT, end: s.profile.graduation || NEXT, summers: s.auto.summers, coops: s.auto.coops,
 })
 
@@ -236,7 +236,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const derived = useMemo<Derived>(() => {
     const planned = planOf({ attempts, coop, overrides, auto, programs, admittedTo, profile: { graduation, transferCredits, admitted } })
     const rules = rulesOf({ attempts: planned.attempts, programs, admittedTo, profile: { graduation, transferCredits, admitted } })
-    const sources = programsFor(programs, admitted)
+    const sources = programsFor(programs, admitted, admittedTo)
     return {
       ...planned,
       rules, sources,

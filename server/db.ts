@@ -134,23 +134,24 @@ export const save = (sql: Sql, sub: string, version: number, r: StudentRecord): 
       INSERT INTO student.student_term (student_id, term, is_coop, coop_course)
       SELECT ${id}::uuid, n.term, true, n.course FROM jsonb_to_recordset(${coop}::jsonb) AS n(term int, course text)`
 
-    if (r.programs) await setPrograms(tx, id, r.programs, toCode(r.profile.admitted))
+    if (r.programs) await setPrograms(tx, id, r.programs, toCode(r.profile.admitted), Object.fromEntries(Object.entries(r.admittedTo ?? {}).map(([k, t]) => [k, toCode(t)])))
     return saved.version
   })
 
 /**
- * Links each program to the calendar nearest to when the student was admitted: that one or the last before it,
- * else the first after. The app says so when it isn't the student's own calendar.
+ * Links each program to the calendar nearest to when the student declared it, or was admitted if they haven't said:
+ * that one or the last before it, else the first after. The app says so when it isn't the student's own calendar.
  */
-async function setPrograms(tx: postgres.TransactionSql, id: string, codes: string[], admitted: number) {
+async function setPrograms(tx: postgres.TransactionSql, id: string, codes: string[], admitted: number, declared: Record<string, number>) {
   await tx`DELETE FROM student.student_program sp USING catalog.program p
     WHERE sp.student_id = ${id}::uuid AND p.id = sp.program_id AND p.code NOT IN (SELECT jsonb_array_elements_text(${tx.json(codes)}::jsonb))`
   const chosen = await tx`
     INSERT INTO student.student_program AS sp (student_id, program_id, program_version_id)
     SELECT DISTINCT ON (p.id) ${id}::uuid, p.id, v.id
     FROM catalog.program p JOIN catalog.program_version v ON v.program_id = p.id AND v.status = 'published'
+    CROSS JOIN LATERAL (SELECT coalesce((${tx.json(declared)}::jsonb ->> p.code)::int, ${admitted}::int) AS term) since
     WHERE p.code IN (SELECT jsonb_array_elements_text(${tx.json(codes)}::jsonb))
-    ORDER BY p.id, v.calendar_term <= ${admitted}::int DESC, abs(v.calendar_term - ${admitted}::int)
+    ORDER BY p.id, v.calendar_term <= since.term DESC, abs(v.calendar_term - since.term)
     -- A new version is a new choice, so an advisor's confirmation of the old one no longer stands.
     ON CONFLICT (student_id, program_id) DO UPDATE SET program_version_id = excluded.program_version_id,
       confirmed_by = CASE WHEN sp.program_version_id = excluded.program_version_id THEN sp.confirmed_by END,

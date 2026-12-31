@@ -26,6 +26,8 @@ export type Program = {
   id: string; name: string; short: string; calendarTerm: string; areas: Area[]
   /** University-wide rules, which don't compete with a major or minor for courses. */
   overlay?: boolean
+  /** Set when the student's own calendar is older than any we have. Nothing here can be called done, and this says why. */
+  tooOld?: string
 }
 
 export type AuditCourse = { code: string; title?: string; credits: number; status: Status; grade?: Grade | Mark
@@ -199,6 +201,8 @@ export function auditAll(programs: Program[], record: Context, overrides: Record
       const other = takenBy(i, code)
       return other && (other.program === l.program ? other.area.name : `your ${other.program.name}`)
     })
+    if (l.program.tooOld && read.status === 'met')
+      return { ...read, status: 'needs_advisor' as Status, reasons: [...read.reasons, { status: 'needs_advisor' as Status, text: l.program.tooOld }] }
     return unsure.has(i) && read.status === 'missing'
       ? { ...read, status: 'needs_advisor' as Status, reasons: [...read.reasons, { status: 'needs_advisor' as Status, text: 'Your courses can be split in too many ways to check them all' }] }
       : read

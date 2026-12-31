@@ -32,6 +32,9 @@ export function Requirements() {
   )
   const calendar = derived.programs[0]!.calendarTerm
   const listed = programTitle(state.programs)
+  /** A major on a different calendar from the degree rules, when we have more than one. */
+  const own = derived.programs.find((p) => p.calendarTerm !== calendar)
+  const since = own && state.admittedTo[own.id]
   const unlabelled = state.attempts.filter((a) => a.state === 'completed' && a.atSfu !== false && !a.designations).length
 
   return (
@@ -40,8 +43,9 @@ export function Requirements() {
         <div>
           <h1>Requirement areas</h1>
           <p className="sub">
-            {listed || 'SFU’s general degree rules'}, checked against SFU’s {termName(calendar)} calendar. Not approved by SFU.{' '}
-            {state.profile.admitted !== calendar && `You were admitted in ${termName(state.profile.admitted)}, so SFU may hold you to an older calendar. Check differences with an advisor.`}
+            {listed || 'SFU’s general degree rules'}, checked against SFU’s {own ? 'calendars' : `${termName(calendar)} calendar`}. Not approved by SFU.{' '}
+            {own && `Your major uses the ${termName(own.calendarTerm)} calendar, from when you ${since ? 'declared it' : 'were admitted. If you declared it later, say so in Profile'}. The degree rules are from ${termName(calendar)}. `}
+            {state.profile.admitted !== calendar && `You were admitted in ${termName(state.profile.admitted)}, so SFU may hold you to ${own ? 'older degree rules' : 'an older calendar'}. Check differences with an advisor.`}
           </p>
           {!listed && <p className="sub"><b>Your major isn’t checked yet.</b> We don’t have its requirements.</p>}
           {unlabelled > 0 && <p className="sub">We don’t have SFU’s writing, quantitative and breadth labels for {unlabelled} of your past courses yet, so those areas may show as not done when they are.</p>}

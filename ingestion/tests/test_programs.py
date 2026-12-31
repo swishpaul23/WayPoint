@@ -40,9 +40,38 @@ def test_catches_what_was_dropped_or_invented(change, says):
     assert says in " ".join(check(wrong, TEXT))
 
 
-def test_every_real_draft_can_be_said_and_stays_free_of_page_text():
-    found = drafts("2027/spring")
-    assert {"bus-major", "bus-finance", "cmpt-minor", "sfu-major"} <= set(found)
+def test_a_list_kept_elsewhere_counts_only_for_its_own_section():
+    text = "# T\n## Rule\nTwo courses from Table I\n## Tables\nAbout the tables.\n### Table I\n[CMPT 310 3] [CMPT 340 3]\n### Table II\n[CMPT 354 3]"
+    d = {"code": "t", "name": "T", "kind": "major", "page": "t", "skipped": {"Tables": "An introduction.", "Tables > Table II": "Not used."},
+         "wording": {"Rule": fingerprint("Two courses from Table I"), "Tables > Table I": fingerprint("[CMPT 310 3] [CMPT 340 3]")},
+         "requirements": [{"key": "a", "label": "A", "kind": "courses", "section": "Rule", "also": ["Tables > Table I"], "uses_courses": False,
+                           "rule": {"type": "courses_from", "min_courses": 2, "filter": {"courses": ["CMPT 310", "CMPT 340"]}}}]}
+    assert check(d, text) == []
+    assert "CMPT 999 is in “Tables > Table I”" in " ".join(check(d, text.replace("[CMPT 340 3]", "[CMPT 340 3] [CMPT 999 3]")))
+    d["requirements"][0]["rule"]["filter"]["courses"].append("CMPT 354")
+    assert "CMPT 354 is in the rule" in " ".join(check(d, text))
+    html = page("2027/spring", {"t": d}, {"t": {"url": "https://x", "text": text}})
+    assert "Two courses from Table I" in html and "[CMPT 340 3]" in html
+
+
+def test_a_stand_in_must_be_named():
+    d = draft()
+    d["requirements"][1]["rule"]["of"].append({"type": "course", "course": "CMPT 128"})
+    assert "CMPT 128 is in the rule" in " ".join(check(d, TEXT))
+    d["requirements"][1]["stands_in"] = ["CMPT 128"]
+    assert check(d, TEXT) == []
+
+
+def test_same_as_reads_the_other_terms_draft():
+    assert drafts("2026/fall")["cmpt-bsc"] == drafts("2027/spring")["cmpt-bsc"]
+    assert drafts("2024/fall")["cmpt-bsc"] != drafts("2027/spring")["cmpt-bsc"]
+
+
+@pytest.mark.parametrize("term, codes", [("2027/spring", {"bus-major", "bus-finance", "cmpt-minor", "sfu-major", "cmpt-bsc", "cmpt-ba", "cmpt-bsc-ai", "cmpt-ba-theory"}),
+                                         ("2026/fall", {"cmpt-bsc", "cmpt-ba"}), ("2024/fall", {"cmpt-bsc", "cmpt-ba"})])
+def test_every_real_draft_can_be_said_and_stays_free_of_page_text(term, codes):
+    found = drafts(term)
+    assert codes <= set(found)
     for d in found.values():
         assert all(len(w) == 64 for w in d["wording"].values())
         assert all(say(r["rule"]) for r in d["requirements"] if r["rule"])

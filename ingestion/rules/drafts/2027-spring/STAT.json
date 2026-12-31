@@ -1,0 +1,4 @@
+{
+  "STAT 270": {"wording": "931366653758fb5d2d6c5cdc28c9fd928036f268bddb713959e46cae2cf69c50", "reading": "SFU’s wording starts with “or Corequisite”, so the math can be taken in the same term.", "rule": {"type": "all", "of": [{"type": "any", "of": [{"type": "course", "course": "MATH 152", "min_grade": "C-", "concurrent": true}, {"type": "course", "course": "MATH 155", "min_grade": "C-", "concurrent": true}, {"type": "course", "course": "MATH 158", "min_grade": "C-", "concurrent": true}]}, {"type": "note", "text": "For an intuitive overview first, SFU suggests STAT 100"}]}},
+  "STAT 271": {"wording": "76a49275073a0b88270a2cb1c78c75b2abb8d1381915cb1b7e672e4c0d32d92a", "rule": {"type": "course", "course": "CMPT 210", "min_grade": "C-"}}
+}
