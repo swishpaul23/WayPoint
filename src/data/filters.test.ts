@@ -4,7 +4,7 @@ import { auditAll } from '../engine/audit'
 import type { Attempt, Course } from '../engine/types'
 import { rulesOf } from '../state/store'
 import { CATALOG, programsFor, setCatalog } from './catalog'
-import { countFilters, filterCourses, NO_FILTERS, onRecord, openWqb, readFilters, timetable, writeFilters, type Filters } from './filters'
+import { componentNames, countFilters, filterCourses, NO_FILTERS, onRecord, openWqb, readFilters, termsOffered, timetable, writeFilters, type Filters } from './filters'
 import { SAMPLE_ATTEMPTS, SAMPLE_PROFILE, SAMPLE_PROGRAMS } from './sample'
 
 beforeAll(() => setCatalog(DEMO_CATALOG))
@@ -22,6 +22,23 @@ describe('when a course runs', () => {
   it('claims nothing without term data', () => {
     const none = timetable([{ code: 'A 100', title: 'A', credits: 3 }])
     expect([none.newest, none.runsIn(list[0]!, '1')]).toEqual([undefined, false])
+  })
+})
+
+describe('the course card', () => {
+  const list = [
+    course('A 100', ['2027-1', '2026-7', '2025-7', '2024-7']), course('B 100', ['2025-7', '2023-7']),
+    course('C 100', []), course('D 100', ['2026-4', '2025-4', '2024-4']),
+  ]
+  const line = (i: number) => termsOffered(list[i]!, timetable(list))
+  it('lists terms in calendar order and says what they are based on', () => {
+    expect(line(0)?.text).toBe('Spring, Fall')
+    expect(line(0)?.note).toMatch(/^Spring is SFU’s Spring 2027 list\. The others ran in at least two/)
+  })
+  it('says when a course without a pattern last ran', () => { expect(line(1)?.text).toBe('No regular term. Last ran Fall 2025') })
+  it('leaves the line out when we don’t know', () => { expect([line(2), termsOffered(list[0]!, timetable([]))]).toEqual([undefined, undefined]) })
+  it('names components in a fixed order and never drops one it doesn’t know', () => {
+    expect(componentNames(['FLD', 'LAB', 'LEC', 'TUT'])).toEqual(['Lecture', 'Tutorial', 'Lab', 'FLD'])
   })
 })
 

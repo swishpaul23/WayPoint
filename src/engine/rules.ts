@@ -232,15 +232,21 @@ export function unlocks(code: string, catalog: Course[], sameAs: Record<string, 
   return catalog.filter((c) => coursesIn(c.prereq).some(same))
 }
 
-/** Every course held up by this one, following the chain, unless another route is already open. */
+/**
+ * Every course held up by a low grade in this one, following the chain, unless another route is already open.
+ * A course still waiting on something else isn't held up by a grade that's good enough for it.
+ */
 export function blockedBy(code: string, catalog: Course[], ctx: Context): string[] {
+  const tooLow = (rule: Rule): boolean => 'of' in rule ? rule.of.some(tooLow)
+    : rule.type === 'course' && (rule.course === code || ctx.sameAs?.[rule.course] === code || ctx.sameAs?.[code] === rule.course) && evaluate(rule, ctx).status === 'low_grade'
   const blocked: string[] = []
   const queue = [code]
   while (queue.length) {
-    for (const c of unlocks(queue.shift()!, catalog, ctx.sameAs)) {
+    const from = queue.shift()!
+    for (const c of unlocks(from, catalog, ctx.sameAs)) {
       if (blocked.includes(c.code) || c.code === code) continue
       if (attemptsOf(c.code, ctx).some((a) => a.state === 'completed')) continue
-      if (!c.prereq || evaluate(c.prereq, ctx).status === 'met') continue
+      if (!c.prereq || evaluate(c.prereq, ctx).status === 'met' || (from === code && !tooLow(c.prereq))) continue
       blocked.push(c.code)
       queue.push(c.code)
     }

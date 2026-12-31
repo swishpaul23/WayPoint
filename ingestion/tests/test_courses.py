@@ -1,5 +1,6 @@
 """Runs against a made-up API. The database tests need TEST_DATABASE_URL, an empty Postgres 15 or newer."""
 import io
+import json
 import urllib.error
 
 import psycopg
@@ -32,7 +33,7 @@ def term(pages=None, name="2027/spring", dept="cmpt", **courses):
     pages[f"{name}/{dept}"] = [{"text": n[1:].upper(), "value": n[1:], "title": f"Course {n[1:]}"} for n in courses]
     for n, info in courses.items():
         if info is not None:
-            pages[f"{name}/{dept}/{n[1:]}"] = [{"value": "d100", "classType": "e"}, {"value": "d101", "classType": "n"}, {"value": "d200", "classType": "e"}]
+            pages[f"{name}/{dept}/{n[1:]}"] = [{"value": "d100", "classType": "e", "sectionCode": "LEC"}, {"value": "d101", "classType": "n", "sectionCode": "LAB"}, {"value": "d200", "classType": "e", "sectionCode": "LEC"}]
             pages[f"{name}/{dept}/{n[1:]}/d100"] = {"info": {**INFO, **info}, "instructor": [{"name": "Private Person", "email": "p@sfu.ca"}]}
     return pages
 
@@ -76,8 +77,8 @@ def test_unpublished_is_not_the_same_as_none():
 def test_keeps_course_facts_and_leaves_people_out(tmp_path):
     parts = fetch(Fake(term(_225={"designation": "Quantitative", "prerequisites": "MACM 101"}, _999={})), "2027/spring", tmp_path, say=lambda _: None)
     [course] = read(parts)["cmpt"]["courses"]
-    assert course == {"subject": "CMPT", "number": "225", "title": "Course 225", "sections": 2,
-                      "details": {"units": 3.0, "designations": ["Q"], "prerequisites": "MACM 101", "corequisites": ""}}
+    assert course == {"subject": "CMPT", "number": "225", "title": "Course 225", "sections": 2, "components": ["LAB", "LEC"],
+                      "details": {"units": 3.0, "designations": ["Q"], "prerequisites": "MACM 101", "corequisites": "", "description": ""}}
     assert "Private" not in (parts / "cmpt.json").read_text()
 
 
@@ -125,6 +126,17 @@ def test_fetches_a_department_again_when_its_wording_could_not_be_read(tmp_path)
     again = Fake(term(_1={"designation": "Writing"}))
     fetch(again, "2027/spring", tmp_path, say=lambda _: None)
     assert again.asked == ["2027/spring"]
+
+
+def test_fetches_a_department_again_when_it_was_saved_without_descriptions_or_components(tmp_path):
+    pages = term(_1={"description": "<p>Lists &amp; trees.</p>"})
+    parts = fetch(Fake(pages), "2027/spring", tmp_path, past=True, say=lambda _: None)
+    assert read(parts)["cmpt"]["courses"][0]["components"] is None
+    [course] = read(fetch(Fake(pages), "2027/spring", tmp_path, say=lambda _: None))["cmpt"]["courses"]
+    assert course["components"] == ["LAB", "LEC"] and course["details"]["description"] == "Lists & trees."
+    old = {"term": "2027/spring", "offered_only": False, "courses": [{**course, "details": {k: v for k, v in course["details"].items() if k != "description"}}]}
+    (parts / "cmpt.json").write_text(json.dumps(old))
+    assert read(fetch(Fake(pages), "2027/spring", tmp_path, say=lambda _: None))["cmpt"]["courses"] == [course]
 
 
 def test_retries_then_gives_up_but_takes_404_as_an_answer(monkeypatch):
@@ -183,6 +195,12 @@ def test_quick_mode_does_not_erase_details(catalog, tmp_path):
     put(tmp_path, term(_1={}))
     put(tmp_path, term(_1={}), offered_only=True)
     assert rows(catalog, "SELECT units::float, sections FROM catalog.course_term") == [(3.0, 2)]
+
+
+def test_keeps_descriptions_and_components_that_a_quicker_fetch_leaves_out(catalog, tmp_path):
+    put(tmp_path, term(_1={"description": "Lists and trees."}))
+    put(tmp_path, term(_1={}), past=True)
+    assert rows(catalog, "SELECT description, components FROM catalog.course_term") == [("Lists and trees.", ["LAB", "LEC"])]
 
 
 def test_removes_dropped_courses_but_not_most_of_a_department(catalog, tmp_path):

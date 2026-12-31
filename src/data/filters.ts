@@ -1,6 +1,7 @@
 import type { AuditArea, AuditProgram, Program } from '../engine/audit'
 import { leavesOf } from '../engine/audit'
 import { levelOf, matches } from '../engine/grades'
+import { termName } from '../engine/terms'
 import type { Attempt, Course, Filter, Rule, TermId } from '../engine/types'
 
 export type Season = '1' | '4' | '7'
@@ -46,6 +47,24 @@ export function timetable(courses: Course[]) {
     },
   }
 }
+
+/**
+ * The card's "Terms offered" line. A course with no pattern says when it last ran instead.
+ * undefined when we have no term data for it.
+ */
+export function termsOffered(c: Course, { newest, runsIn }: ReturnType<typeof timetable>): { text: string; note: string } | undefined {
+  if (!newest || !c.terms?.length) return undefined
+  const seasons = SEASONS.filter(([s]) => runsIn(c, s)).map(([, name]) => name)
+  const list = `${SEASONS.find(([s]) => s === seasonOf(newest))![1]} is SFU’s ${termName(newest)} list.`
+  return seasons.length
+    ? { text: seasons.join(', '), note: `${list} The others ran in at least two of the last three years, so check before you count on one.` }
+    : { text: `No regular term. Last ran ${termName([...c.terms].sort().at(-1)!)}`, note: `It isn’t on SFU’s ${termName(newest)} list, and hasn’t run in the same season in two of the last three years.` }
+}
+
+const COMPONENTS: Record<string, string> = { LEC: 'Lecture', SEC: 'Section', SEM: 'Seminar', TUT: 'Tutorial', LAB: 'Lab', OPL: 'Open lab' }
+/** Names in a fixed order. A code we don't have a name for is shown as SFU writes it. */
+export const componentNames = (codes: string[]) =>
+  [...Object.keys(COMPONENTS).filter((k) => codes.includes(k)).map((k) => COMPONENTS[k]!), ...codes.filter((k) => !(k in COMPONENTS))]
 
 const flat = (areas: AuditArea[]): AuditArea[] => areas.flatMap((a) => (a.children.length ? flat(a.children) : [a]))
 const labelled = (rule?: Rule): Filter[] => !rule ? [] : 'of' in rule ? rule.of.flatMap(labelled) : rule.type === 'courses_from' && rule.filter.designations ? [rule.filter] : []

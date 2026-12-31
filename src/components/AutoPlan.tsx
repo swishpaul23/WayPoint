@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react'
+import { useId, useMemo } from 'react'
 import { programTitle } from '../data/catalog'
 import { DEGREE_CREDITS } from '../data/sample'
 import { FULL_TIME, graduationChoices, MAX_COOPS, MAX_LOAD, NORMAL_LOAD, type Choice, type Plan } from '../engine/autoplan'
@@ -8,6 +8,7 @@ import type { TermId } from '../engine/types'
 import { GRADUATION_TERMS } from '../pages/Profile'
 import { isDraft, planInput, useStore } from '../state/store'
 import { Icon } from './Icon'
+import { Info } from './Info'
 
 const FIT = { ok: '', heavy: '', too_soon: ' · too soon' }
 const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`
@@ -59,7 +60,7 @@ export function AutoPlan({ progress, stuck }: { progress: Progress | null; stuck
             </div>
           </div>
         )}
-        {auto.on && derived.plan?.ok && <Info lines={notesOn(derived.plan, coops, transferCredits)} />}
+        {auto.on && derived.plan?.ok && <Info label="About this plan" lines={notesOn(derived.plan, coops, transferCredits)} />}
       </div>
       {progress && <Building {...progress} />}
       {auto.on && (
@@ -128,17 +129,5 @@ function Verdict({ plan, graduation, choices, coops, stuck, graduate }: { plan: 
       {plan.gaps.length > 0 && <div className="auto-note"><Icon name="warn" size={15} /><p><b>Not in this plan:</b> {plan.gaps.join(', ')}. Courses alone can’t finish {plan.gaps.length === 1 ? 'it' : 'these'}. See Requirement areas for why.</p></div>}
       {general && <p>This only plans SFU’s general degree rules, because we don’t have your major yet.</p>}
     </>
-  )
-}
-
-/** The fine print, one tap or hover away. */
-function Info({ lines }: { lines: (string | false)[] }) {
-  const [open, setOpen] = useState(false)
-  const id = useId()
-  return (
-    <span className="info" data-open={open} onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false) }} onBlur={() => setOpen(false)}>
-      <button type="button" aria-label="About this plan" aria-expanded={open} aria-describedby={id} onClick={(e) => { e.currentTarget.focus(); setOpen(!open) }}>i</button>
-      <span className="tip" role="tooltip" id={id}>{lines.filter(Boolean).map((line) => <span key={String(line)}>{line}</span>)}</span>
-    </span>
   )
 }

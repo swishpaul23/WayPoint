@@ -1,6 +1,7 @@
 import { AuthClient } from '@supabase/auth-js'
 import type { Me, StudentRecord } from '../../server/record'
 import type { Catalog } from '../../server/catalog'
+import type { CourseInfo } from '../../server/course'
 import type { Moved, Transcript } from './transcript'
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
@@ -52,6 +53,19 @@ export async function loadCatalog(): Promise<Catalog> {
   const res = await fetch('/api/catalog')
   if (!res.ok) throw new ApiError(res.status, 'server')
   return (await res.json()) as Catalog
+}
+
+const infos = new Map<string, Promise<CourseInfo | null>>()
+/** One course's description and components, asked for once a visit. The demo doesn't have them. */
+export function courseInfo(code: string): Promise<CourseInfo | null> {
+  if (!hasAccounts) return Promise.resolve(null)
+  const asked = infos.get(code) ?? fetch(`/api/course?${new URLSearchParams({ code })}`).then((res) => {
+    if (!res.ok) throw new ApiError(res.status, 'server')
+    return res.json() as Promise<CourseInfo>
+  })
+  infos.set(code, asked)
+  asked.catch(() => infos.delete(code)) // so opening it again tries again
+  return asked
 }
 
 /** Sends the PDF to be read. It isn't kept, and nothing is saved until the student confirms. */

@@ -65,7 +65,12 @@ describe('planner', () => {
     expect(blockedBy('MATH 232', CATALOG, ctx)).toEqual(['MACM 316'])
   })
   it('follows the chain of blocked courses', () => {
-    expect(blockedBy('ECON 103', CATALOG, ctx)).toEqual(['BUS 312', 'BUS 315'])
+    const low = { ...ctx, attempts: [...SAMPLE_ATTEMPTS, took('ECON 103', 'D')] }
+    expect(blockedBy('ECON 103', CATALOG, low)).toEqual(['BUS 312', 'BUS 315'])
+  })
+  it('does not blame a good grade for courses that are waiting on something else', () => {
+    const good = { ...ctx, attempts: [...SAMPLE_ATTEMPTS, took('ECON 103', 'B')] }
+    expect(blockedBy('ECON 103', CATALOG, good)).toEqual([])
   })
   it('caps a co-op term at one course and four credits', () => {
     expect(coopRoom([], findCourse('CMPT 354')).ok).toBe(true)

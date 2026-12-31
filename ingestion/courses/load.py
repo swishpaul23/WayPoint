@@ -51,14 +51,16 @@ def _department(cur, subject: str, data: dict) -> Counter:
         raise Refused(f"{subject} {data['term']} would lose {cur.rowcount} of {before} courses. Fetch it again, and nothing was changed")
 
     cur.executemany(
-        """INSERT INTO catalog.course_term AS t (course_id, term, title, units, designations, prerequisites, corequisites, sections)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+        """INSERT INTO catalog.course_term AS t (course_id, term, title, units, designations, prerequisites, corequisites, sections, components, description)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
            ON CONFLICT (course_id, term) DO UPDATE SET title = excluded.title,
              sections = coalesce(excluded.sections, t.sections), units = coalesce(excluded.units, t.units),
              designations = coalesce(excluded.designations, t.designations),
              prerequisites = coalesce(excluded.prerequisites, t.prerequisites),
-             corequisites = coalesce(excluded.corequisites, t.corequisites)""",
-        [(ids[c["number"]], term, c["title"], *(c["details"][k] if c["details"] else None for k in ("units", "designations", "prerequisites", "corequisites")), c["sections"]) for c in offered],
+             corequisites = coalesce(excluded.corequisites, t.corequisites),
+             components = coalesce(excluded.components, t.components), description = coalesce(excluded.description, t.description)""",
+        [(ids[c["number"]], term, c["title"], *(c["details"][k] if c["details"] else None for k in ("units", "designations", "prerequisites", "corequisites")), c["sections"],
+          c.get("components"), (c["details"] or {}).get("description") or None) for c in offered],
     )
     counts["offered"] = len(offered)
 

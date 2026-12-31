@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from .api import Api, ApiError
-from .shape import Unexpected, details, term_code, undergraduate
+from .shape import Unexpected, components, details, term_code, undergraduate
 
 WORKERS = 3
 
@@ -25,7 +25,7 @@ def fetch(api: Api, term: str, folder: Path, only: list[str] | None = None, offe
 
     for department in only or departments:
         saved = parts / f"{department}.json"
-        if saved.exists() and _covers(saved, offered_only):
+        if saved.exists() and _covers(saved, offered_only, past):
             continue
         result = _department(api, term, department, offered_only, past)
         _write(saved, result)
@@ -42,14 +42,14 @@ def _department(api: Api, term: str, department: str, offered_only: bool, past: 
 
 
 def _listed(department: str, number: dict) -> dict:
-    return {"subject": department.upper(), "number": number["text"].upper(), "title": number.get("title") or "", "sections": None, "details": None}
+    return {"subject": department.upper(), "number": number["text"].upper(), "title": number.get("title") or "", "sections": None, "components": None, "details": None}
 
 
 def course_in(api: Api, term: str, department: str, number: dict, past: bool = False) -> dict | None:
     """Keeps course facts only. Instructor names and contact details in the outline are left behind.
 
-    `past` skips counting sections, which only matters for terms still to come. Nearly every course
-    has a section D100, so asking for it first saves half the requests.
+    `past` skips the list of sections, so it can't say how many there were or whether the course had
+    tutorials or labs. Nearly every course has a section D100, so asking for it first saves half the requests.
     """
     path = (*term.split("/"), department, number["value"])
     if past:
@@ -64,6 +64,7 @@ def course_in(api: Api, term: str, department: str, number: dict, past: bool = F
     course = _listed(department, number)
     main = [s for s in sections if s.get("classType") == "e"] or sections
     course["sections"] = len(main)
+    course["components"] = components(sections) or None
     # Some sections have no outline, so try the next one.
     for section in main:
         _read(course, api.get(*path, section["value"]))
@@ -81,10 +82,15 @@ def _read(course: dict, outline) -> None:
         course["problem"] = str(problem)
 
 
-def _covers(saved: Path, offered_only: bool) -> bool:
-    """Departments with wording this code couldn't read are fetched again, in case it can now."""
+def _covers(saved: Path, offered_only: bool, past: bool) -> bool:
+    """Departments with wording this code couldn't read are fetched again, in case it can now. So are
+    ones saved before descriptions and components were kept."""
     data = json.loads(saved.read_text())
-    return (offered_only or not data["offered_only"]) and not any("problem" in c for c in data["courses"])
+    if offered_only:
+        return not any("problem" in c for c in data["courses"])
+    return not data["offered_only"] and all(
+        "problem" not in c and "description" in (c["details"] or {"description": ""}) and (past or ("components" in c and c["sections"] is not None))
+        for c in data["courses"])
 
 
 def _write(path: Path, data: dict) -> None:
