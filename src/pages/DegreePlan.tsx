@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AutoPlan } from '../components/AutoPlan'
+import { dropZone, liftable } from '../components/dragCourse'
 import { Icon } from '../components/Icon'
 import { useToast } from '../components/Toast'
 import { usePlanReveal } from '../components/usePlanReveal'
@@ -87,6 +88,7 @@ export function DegreePlan() {
 
         <section
           className="card tray"
+          ref={dropZone((code) => place(code, null))}
           data-short={!!plan}
           onDragOver={(e) => { if (e.dataTransfer.types.includes(DRAG_TYPE)) e.preventDefault() }}
           onDrop={(e) => { const code = e.dataTransfer.getData(DRAG_TYPE); setDragging(false); if (code) place(code, null) }}
@@ -96,7 +98,7 @@ export function DegreePlan() {
             : unassigned.length ? 'Drag a course to a term, or click it and then “Drop here”.' : 'Nothing here yet. Add a course in the explorer.'}</p>
           <div className="tray-list">
             {unassigned.map((a) => (
-              <div className="tray-row" key={a.code} data-picked={picked === a.code} {...draggable(a.code, setDragging)}>
+              <div className="tray-row" key={a.code} data-picked={picked === a.code} {...draggable(a.code, setDragging)} {...liftable(a.code)}>
                 <button type="button" aria-pressed={picked === a.code} onClick={() => setPicked(picked === a.code ? null : a.code)}>{a.code}<small>{a.title} · {a.credits} credits</small></button>
                 {picked === a.code && <span className="code">Picked</span>}
                 {isOwn(a.code) && <button type="button" className="x" aria-label={`Remove ${a.code}`} onClick={() => { dispatch({ type: 'removeDraft', code: a.code }); setPicked(null) }}><Icon name="close" size={13} /></button>}
@@ -178,6 +180,7 @@ function Upcoming({ term, first, drafts, slots, loading, drag }: { term: TermId;
   return (
     <section
       className="term"
+      ref={dropZone((code) => { drag.place(code, term); setOpen(true) })}
       data-empty={empty && !coop && !!plan}
       data-coop={!!coop}
       data-loading={loading}
@@ -213,7 +216,7 @@ function Upcoming({ term, first, drafts, slots, loading, drag }: { term: TermId;
           <div className="course-row static"><span className="code">{coop.course.split(' · ')[0]}</span><span className="grow">{coop.course.split(' · ')[1]}</span><span className="small">1 cr</span><button type="button" className="link end" onClick={() => dispatch({ type: 'pickCoopCourse', term, course: null })}>Change</button></div>
         )}
         {checks.map(({ a, light, reasons, unchecked }) => (
-          <div className="draft" key={a.code} data-light={light} {...draggable(a.code, drag.setDragging)}>
+          <div className="draft" key={a.code} data-light={light} {...draggable(a.code, drag.setDragging)} {...liftable(a.code)}>
             <div className="course-row static">
               <span className="code">{a.code}</span>
               <button type="button" className="grow title-btn" onClick={() => course.open(a.code)}>{a.title}</button>

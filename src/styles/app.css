@@ -136,6 +136,7 @@ button.course-row:hover .grow { text-decoration: underline; text-underline-offse
 .drop { padding: 4px 14px; border: 1px dashed var(--red); border-radius: 99px; color: var(--red-text); font-size: 14px; font-weight: 500; white-space: nowrap; }
 .drop:hover:not(:disabled) { background: var(--tint); }
 .term[data-over='true'] { background: var(--tint); }
+.tray[data-over='true'] { border-color: var(--red); }
 .slot { display: block; margin: 6px 0 12px; padding: 9px 12px; border: 1px dashed var(--line-strong); border-radius: 10px; font-size: 14px; color: var(--muted); }
 .slot:hover { border-color: var(--red); color: var(--red-text); }
 .tray { position: sticky; top: 24px; display: flex; flex-direction: column; width: 356px; min-height: 420px; max-height: calc(100dvh - 200px); flex: none; }
@@ -182,6 +183,14 @@ button.course-row:hover .grow { text-decoration: underline; text-underline-offse
 .draft { position: relative; }
 .draft::before { content: '\2807'; position: absolute; left: -12px; top: 12px; color: var(--muted); opacity: 0; }
 .draft:hover::before { opacity: 1; }
+/* A course being dragged: the copy rises off the page, its old place stays faint. */
+.lifted { position: fixed; z-index: 60; margin: 0; padding-inline: 12px; box-sizing: content-box; translate: 0 0; scale: 1.02; pointer-events: none; background: var(--raised); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); cursor: grabbing; transform-origin: center; margin-left: -13px; animation: lift 0.16s var(--ease); }
+.lifted .course-row { border-top-color: transparent; }
+@keyframes lift { from { scale: 1; box-shadow: 0 0 0 rgb(0 0 0 / 0); } }
+[data-lifted] { opacity: 0.35; }
+[data-lifted='landing'] { opacity: 0; }
+body.lifting, body.lifting * { cursor: grabbing !important; user-select: none; }
+@media (prefers-reduced-motion: reduce) { .lifted { animation: none; } }
 .auto-coop { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 4px 0 12px; }
 .auto-slot { display: flex; gap: 16px; margin: 6px 0; }
 .auto-slot:last-child { margin-bottom: 12px; }
