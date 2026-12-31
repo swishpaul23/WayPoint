@@ -1,5 +1,7 @@
 /* Shell */
-.shell { display: flex; height: 100dvh; }
+/* Only main scrolls. A scroll that reaches its end stops there instead of dragging the whole app off the screen. */
+html:has(.shell) { overscroll-behavior: none; }
+.shell { position: relative; display: flex; height: 100dvh; overflow: hidden; }
 .skip { position: fixed; top: 8px; left: 8px; z-index: 99; padding: 8px 16px; border-radius: 8px; background: var(--surface); translate: 0 -80px; }
 .skip:focus { translate: 0 0; }
 .shell > aside { display: flex; flex-direction: column; flex: none; width: 252px; padding: 22px 14px; background: var(--side); color: #fff; overflow: hidden; white-space: nowrap; transition: width 0.32s var(--ease); }
@@ -34,7 +36,7 @@
 .crumbs [aria-current] { color: var(--text); font-weight: 500; }
 .unofficial, .save-note { font-size: 14px; color: var(--muted); }
 .save-note[data-state='failed'] { color: var(--red-text); font-weight: 500; }
-.frame > main { flex: 1; overflow-y: auto; }
+.frame > main { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: none; }
 .page { max-width: 1208px; padding: 32px 32px 128px; animation: fade 0.28s ease-out; }
 p.sub { margin: 8px 0 24px; color: var(--muted); }
 .account { position: relative; z-index: 40; }
@@ -305,10 +307,13 @@ details[open] > summary .chev { rotate: 0deg; }
 }
 .subjects { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
 .subject { padding: 8px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
-.subject summary { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 14px; border-radius: 16px; font-weight: 500; }
+.subject summary { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 4px 14px; border-radius: 16px; }
+.subject-code { width: 52px; font-weight: 500; }
 .subject summary:hover { background: var(--sunken); }
-.subject summary .small { font-weight: 400; }
+.subject summary .small { white-space: nowrap; }
 .subject-row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 8px 8px 14px; border-radius: 16px; }
+.subject[open] .subject-row { animation: row-in 0.24s var(--ease) calc(var(--i) * 24ms) backwards; }
+@keyframes row-in { from { opacity: 0; translate: 0 -8px; } }
 .subject-row:hover { background: var(--sunken); }
 .subject-row .code { width: 98px; }
 
