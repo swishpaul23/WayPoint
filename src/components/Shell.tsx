@@ -16,7 +16,7 @@ const NAV: Item[] = [
   { to: '/app/requirements', label: 'Requirement areas', short: 'Required', icon: 'graph', sub: true },
   { to: '/app/courses', label: 'Course explorer', short: 'Courses', icon: 'book', end: true },
   { to: '/app/courses/all', label: 'All categories', icon: 'list', sub: true },
-  { to: '/app/messages', label: 'Advisor messages', short: 'Advisor', icon: 'chat' },
+  { to: '/app/messages', label: 'Ask an advisor', short: 'Advisor', icon: 'chat' },
 ]
 
 type Crumb = { to: string; label: string }
@@ -28,7 +28,7 @@ const TRAILS: Crumb[][] = [
   [PLAN, { to: '/app/requirements', label: 'Requirement areas' }],
   [COURSES],
   [COURSES, { to: '/app/courses/all', label: 'All categories' }],
-  [{ to: '/app/messages', label: 'Advisor messages' }],
+  [{ to: '/app/messages', label: 'Ask an advisor' }],
   [{ to: '/app/profile', label: 'Profile' }],
   [{ to: '/app/settings', label: 'Account settings' }],
   [{ to: '/app/appearance', label: 'Appearance' }],

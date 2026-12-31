@@ -3,7 +3,7 @@ import type { StudentRecord } from '../../server/record'
 import { hasAccounts } from '../account/client'
 import { standing } from '../account/programs'
 import { creditRules, creditsOf, findCourse, programsFor } from '../data/catalog'
-import { CURRENT_TERM, SAMPLE_ADMITTED, SAMPLE_ATTEMPTS, SAMPLE_MESSAGES, SAMPLE_PROFILE, SAMPLE_PROGRAMS, type Message, type Profile } from '../data/sample'
+import { CURRENT_TERM, SAMPLE_ADMITTED, SAMPLE_ATTEMPTS, SAMPLE_PROFILE, SAMPLE_PROGRAMS, type Profile } from '../data/sample'
 import { auditAll, type AuditProgram, type Program } from '../engine/audit'
 import { AUTO_OFF, autoPlan, type AutoSettings, type Plan, type PlanInput } from '../engine/autoplan'
 import { credited } from '../engine/credit'
@@ -33,7 +33,6 @@ export type State = {
   programs: string[]
   /** When they got into a faculty or program, by its code. */
   admittedTo: Record<string, TermId>
-  messages: Message[]
   /** False until a signed-in student confirms their details. */
   onboarded: boolean
   appearance: Appearance
@@ -51,11 +50,10 @@ export type Action =
   | { type: 'pickCoopCourse'; term: TermId; course: string | null }
   | { type: 'override'; program: string; code: string; area: string | null }
   | { type: 'auto'; auto: Partial<AutoSettings> }
-  | { type: 'send'; text: string }
   | { type: 'profile'; profile: Partial<Profile> }
   | { type: 'programs'; programs: string[]; admittedTo: Record<string, TermId> }
   | { type: 'catalog'; ready: boolean }
-  | { type: 'record'; profile: Profile; programs: string[]; admittedTo: Record<string, TermId>; attempts: Attempt[]; messages: Message[]; keepPlan?: boolean }
+  | { type: 'record'; profile: Profile; programs: string[]; admittedTo: Record<string, TermId>; attempts: Attempt[]; keepPlan?: boolean }
   | { type: 'appearance'; appearance: Partial<Appearance> }
   | { type: 'collapse'; collapsed: boolean }
   /** What the server holds for the signed-in student. null means they haven't set up yet. */
@@ -73,7 +71,6 @@ export const initial: State = {
   auto: AUTO_OFF,
   programs: hasAccounts ? [] : SAMPLE_PROGRAMS,
   admittedTo: hasAccounts ? {} : SAMPLE_ADMITTED,
-  messages: hasAccounts ? [] : SAMPLE_MESSAGES,
   onboarded: !hasAccounts,
   appearance: { mode: 'system', light: 'red', dark: 'red', contrast: false },
   collapsed: false,
@@ -116,11 +113,6 @@ export function reducer(s: State, a: Action): State {
     }
     case 'auto':
       return { ...s, auto: { ...s.auto, ...a.auto } }
-    case 'send':
-      return {
-        ...s,
-        messages: [...s.messages, { id: s.messages.length + 1, from: 'me', day: 'Today', text: a.text, meta: 'Saved here only. Chat isn’t connected yet' }],
-      }
     case 'profile':
       return { ...s, profile: { ...s.profile, ...a.profile } }
     case 'programs':
@@ -129,7 +121,7 @@ export function reducer(s: State, a: Action): State {
     case 'catalog':
       return { ...s, catalog: a.ready }
     case 'record':
-      return { ...s, profile: a.profile, programs: a.programs, admittedTo: a.admittedTo, attempts: a.attempts, messages: a.messages, onboarded: true, ...(!a.keepPlan && { coop: {}, overrides: {}, auto: AUTO_OFF }) }
+      return { ...s, profile: a.profile, programs: a.programs, admittedTo: a.admittedTo, attempts: a.attempts, onboarded: true, ...(!a.keepPlan && { coop: {}, overrides: {}, auto: AUTO_OFF }) }
     case 'hydrate':
       return {
         ...initial, appearance: s.appearance, collapsed: s.collapsed, catalog: s.catalog,

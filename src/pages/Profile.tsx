@@ -4,7 +4,7 @@ import { Icon } from '../components/Icon'
 import { ProgramPicker } from '../components/ProgramPicker'
 import { SaveButton } from '../components/SaveButton'
 import { NOT_LISTED, programTitle } from '../data/catalog'
-import { ADVISOR, CURRENT_TERM, DEGREE_CREDITS } from '../data/sample'
+import { CURRENT_TERM, DEGREE_CREDITS } from '../data/sample'
 import { nextTerm, termName, termRange } from '../engine/terms'
 import { useStore } from '../state/store'
 
@@ -39,12 +39,11 @@ export function Profile() {
               <select id="grad" value={p.graduation} onChange={(e) => dispatch({ type: 'profile', profile: { graduation: e.target.value } })}>
                 <option value="">Not set</option>{GRADUATION_TERMS.map((t) => <option key={t} value={t}>{termName(t)}</option>)}
               </select></dd></div>
-            <div><dt>Academic advisor</dt><dd>{ADVISOR.name}</dd></div>
           </dl>
         </section>
       </div>
       {status !== 'demo' && <section className="card"><h2>Transcript</h2><div className="row between gap-16 wrap"><span className="muted">New grades? Upload a newer transcript to update your courses.</span><Link className="btn soft" to="/start?update">Update from transcript</Link></div></section>}
-      <div className="row between gap-12 wrap"><span className="muted">Something wrong? Your advisor can correct it.</span><Link className="btn soft" to="/app/messages" state={{ draft: `Hi ${ADVISOR.short}, something on my profile looks wrong: ` }}>Message advisor</Link></div>
+      <p className="muted">Something wrong? You can change your program and graduation term here. For your official SFU record, <Link className="text-link" to="/app/messages">ask an advisor</Link>.</p>
     </div>
   )
 }

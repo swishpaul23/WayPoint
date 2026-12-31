@@ -4,7 +4,7 @@ import { hasAccounts } from '../account/client'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icon'
 import { NOT_LISTED, programTitle } from '../data/catalog'
-import { ADVISOR, CURRENT_TERM, DEGREE_CREDITS, REGISTRATION_OPENS, SCHEDULE } from '../data/sample'
+import { ADD_DEADLINES, CURRENT_TERM, DEGREE_CREDITS, SCHEDULE } from '../data/sample'
 import { termName } from '../engine/terms'
 import { useStore } from '../state/store'
 
@@ -25,7 +25,7 @@ export function Overview() {
   const current = state.attempts.filter((a) => a.state === 'enrolled')
   const credits = current.reduce((n, a) => n + a.credits, 0)
   const percent = Math.min(100, Math.round((derived.credits / DEGREE_CREDITS) * 100))
-  const reply = state.messages.findLast((m) => m.from === 'them')
+  const addBy = ADD_DEADLINES[derived.nextTerm]
   const target = state.profile.graduation
 
   return (
@@ -49,7 +49,7 @@ export function Overview() {
       <div className="shortcuts">
         <Link to="/app/plan"><span className="tile"><Icon name="plan" /></span><span className="grow">Plan my degree<small>Build your {termName(derived.nextTerm).split(' ')[0]?.toLowerCase()} schedule.</small></span><Icon name="arrow" /></Link>
         <Link to="/app/courses"><span className="tile"><Icon name="book" /></span><span className="grow">Explore courses<small>Check prerequisites and ask questions.</small></span><Icon name="arrow" /></Link>
-        {reply && <Link to="/app/messages"><span className="tile red"><Icon name="chat" /></span><span className="grow">{ADVISOR.short} replied<small className="clip">{reply.text}</small></span><Icon name="arrow" /></Link>}
+        <Link to="/app/requirements"><span className="tile"><Icon name="graph" /></span><span className="grow">Check requirements<small>See what’s done and what’s left.</small></span><Icon name="arrow" /></Link>
       </div>
 
       <div className="split">
@@ -80,11 +80,11 @@ export function Overview() {
         </section>
         <div className="split-side">
           <section className="card">
-            <div className="row gap-12"><span className="tile"><Icon name="chat" /></span><div>{ADVISOR.name}<small>Your academic advisor</small></div></div>
-            <p className="muted">{ADVISOR.reply}.</p>
-            <Link className="btn soft" to="/app/messages">Message {ADVISOR.short}<Icon name="arrow" size={14} /></Link>
+            <div className="row gap-12"><span className="tile"><Icon name="chat" /></span><div>Need an advisor?<small>Chat is coming soon</small></div></div>
+            <p className="muted">For now, find your faculty’s SFU advisors here.</p>
+            <Link className="btn soft" to="/app/messages">Find an advisor<Icon name="arrow" size={14} /></Link>
           </section>
-          <div className="row gap-12 notice"><span className="tile"><Icon name="calendar" /></span><div>{termName(derived.nextTerm).split(' ')[0]} registration opens<small>{REGISTRATION_OPENS}</small></div></div>
+          {addBy && <div className="row gap-12 notice"><span className="tile"><Icon name="calendar" /></span><div>Last day to add {termName(derived.nextTerm).split(' ')[0]?.toLowerCase()} classes<small>{addBy}. <a className="text-link" href="https://www.sfu.ca/students/deadlines/spring.html" target="_blank" rel="noreferrer">Check SFU’s dates</a></small></div></div>}
         </div>
       </div>
       {week && <Week credits={credits} onClose={() => setWeek(false)} />}

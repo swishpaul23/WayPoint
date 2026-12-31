@@ -5,10 +5,10 @@ import { Shell } from './components/Shell'
 import { AccountSettings } from './pages/AccountSettings'
 import { AllCategories } from './pages/AllCategories'
 import { Appearance } from './pages/Appearance'
+import { AskAdvisor } from './pages/AskAdvisor'
 import { DegreePlan } from './pages/DegreePlan'
 import { Explorer } from './pages/Explorer'
 import { Landing } from './pages/Landing'
-import { Messages } from './pages/Messages'
 import { Onboarding } from './pages/Onboarding'
 import { Overview } from './pages/Overview'
 import { Profile } from './pages/Profile'
@@ -27,7 +27,7 @@ export function App() {
         <Route path="requirements" element={<Requirements />} />
         <Route path="courses" element={<Explorer />} />
         <Route path="courses/all" element={<AllCategories />} />
-        <Route path="messages" element={<Messages />} />
+        <Route path="messages" element={<AskAdvisor />} />
         <Route path="profile" element={<Profile />} />
         <Route path="settings" element={<AccountSettings />} />
         <Route path="appearance" element={<Appearance />} />

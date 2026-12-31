@@ -10,7 +10,7 @@ export type Step = {
   /** Matches a data-guide attribute on the page. */
   target: string
   text: string
-  /** Text to put in the advisor chat box when this step opens it. */
+  /** Text to put in the question box when this step opens it. */
   draft?: string
 }
 
@@ -53,9 +53,9 @@ export function findSteps(text: string, rules: Context, next: TermId): Step[] {
   if (has(text, 'elective', 'find a course', 'easy', 'interesting'))
     steps.push({ topic: 'Find a course', route: '/app/courses', target: 'search', text: 'Search by code or title, or browse what other students look up.' })
   if (has(text, 'advis', 'talk to', 'office hour', 'walk-?in', 'appointment'))
-    steps.push({ topic: 'Ask an advisor', route: '/app/messages', target: 'composer', text: 'Write to your advisor here. Walk-in times are beside the chat.' })
+    steps.push({ topic: 'Ask an advisor', route: '/app/messages', target: 'composer', text: 'Write your question here and copy it. SFU’s advising pages are listed on this page.' })
 
   if (!steps.length && text.trim())
-    steps.push({ topic: 'Ask an advisor', route: '/app/messages', target: 'composer', draft: text.trim(), text: 'I don’t have a page for that one. I put your words in the message box so an advisor can help.' })
+    steps.push({ topic: 'Ask an advisor', route: '/app/messages', target: 'composer', draft: text.trim(), text: 'I don’t have a page for that one. I put your words here so you can copy them and ask an SFU advisor.' })
   return steps
 }
