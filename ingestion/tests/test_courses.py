@@ -45,6 +45,7 @@ def term(pages=None, name="2027/spring", dept="cmpt", **courses):
     ("Quantitative/Breadth-Soc", ["B-Soc", "Q"]),
     ("Breadth-Hum/Social Sci/Science", ["B-Hum", "B-Sci", "B-Soc"]),
     ("Breadth-Humanities/Sciences", ["B-Hum", "B-Sci"]), ("Writing/Breadth-Hum/Soc Sci", ["B-Hum", "B-Soc", "W"]),
+    ("Q/Breadth-Social Sci/Sciences", ["B-Sci", "B-Soc", "Q"]),
 ])
 def test_reads_every_label_wording_seen_at_sfu(text, expected):
     assert labels(text) == expected
