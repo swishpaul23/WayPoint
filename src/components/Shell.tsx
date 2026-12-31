@@ -115,7 +115,6 @@ export function Shell() {
         <header>
           <Breadcrumbs trail={trail} />
           <div className="row gap-16">
-            <SaveNote />
             <span className="unofficial">Unofficial.<span className="long"> Not run by SFU.</span> {status === 'demo' ? 'Sample data.' : 'Check with an advisor.'}</span>
             <AccountMenu />
           </div>
@@ -126,14 +125,6 @@ export function Shell() {
       <VoiceGuide />
     </div>
   )
-}
-
-const SAVE_NOTE = { saved: 'Saved', saving: 'Saving…', failed: 'Not saved. Retrying…' }
-
-function SaveNote() {
-  const { status, saving } = useAccount()
-  if (status === 'demo') return null
-  return <span className="save-note" role="status" data-state={saving}>{SAVE_NOTE[saving]}</span>
 }
 
 function AccountMenu() {
