@@ -1,0 +1,10 @@
+{
+  "CHEM 121": {"wording": "6fa74679cf9acc8726e06c48b7bfdef8cf3e21502ffc508cf82efe27508e7662", "rule": {"type": "any", "of": [{"type": "course", "course": "CHEM 111", "min_grade": "C-"}, {"type": "all", "of": [{"type": "course", "course": "CHEM 110", "min_grade": "C-"}, {"type": "course", "course": "CHEM 115", "min_grade": "C-"}]}, {"type": "manual", "reason": "Chemistry 12 with a grade of B or better also counts. We can’t see high school grades, so check yours"}]}},
+  "CHEM 122": {"wording": "0a697b4947e7a81845d79791556428575148feaeafa17411eb2fd01ff25255b4", "rule": {"type": "any", "of": [{"type": "course", "course": "CHEM 120", "min_grade": "C-"}, {"type": "course", "course": "CHEM 121", "min_grade": "C-"}]}},
+  "CHEM 126": {"wording": "d150640052f94a0c3055608eff1ecfceaa4b584e9f07c44bc6b1f3c30d9b22db", "rule": {"type": "all", "of": [{"type": "course", "course": "CHEM 121", "min_grade": "C-"}, {"type": "any", "of": [{"type": "course", "course": "CHEM 122", "concurrent": true}, {"type": "course", "course": "CHEM 180", "concurrent": true}]}]}},
+  "CHEM 180": {"wording": "b4324e2494611a93be6d33f083e2b2c72312af4bd72dd57a84a6f63c9760455f", "rule": {"type": "course", "course": "CHEM 121", "min_grade": "C-"}},
+  "CHEM 281": {"wording": "d150640052f94a0c3055608eff1ecfceaa4b584e9f07c44bc6b1f3c30d9b22db", "rule": {"type": "all", "of": [{"type": "course", "course": "CHEM 121", "min_grade": "C-"}, {"type": "any", "of": [{"type": "course", "course": "CHEM 122", "concurrent": true}, {"type": "course", "course": "CHEM 180", "concurrent": true}]}]}},
+  "CHEM 282": {"wording": "406b85bdae763a168e2a5958f73979ac5352f763fa81762f99bd443d90a35388", "rule": {"type": "course", "course": "CHEM 281", "min_grade": "C-"}},
+  "CHEM 283": {"wording": "406b85bdae763a168e2a5958f73979ac5352f763fa81762f99bd443d90a35388", "rule": {"type": "course", "course": "CHEM 281", "min_grade": "C-"}},
+  "CHEM 360": {"wording": "d4420931d3348274d23d3bed6fcc3bc57d0cd2ae6bf939058fa6e06dc2813666", "rule": {"type": "all", "of": [{"type": "course", "course": "CHEM 260", "min_grade": "C-"}, {"type": "note", "text": "Recommended: MATH 251"}]}}
+}

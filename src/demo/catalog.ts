@@ -25,8 +25,9 @@ export const DEMO_CATALOG: Catalog = {
   })),
   courses: Object.entries(COURSES as unknown as Record<string, [string, number, string?]>).map(([code, [title, credits, labels]]) => {
     const prereq = prereqs[code]?.rule
-    return { code, title, credits, designations: labels?.split(' ') ?? [], ...(prereq ? { prereq } : !/^(BUS|CMPT) |^(PSYC|CRIM|ECON|CMNS) 1/.test(code) && { unchecked: true as const }) }
+    return { code, title, credits, designations: labels?.split(' ') ?? [], ...(prereq ? { prereq } : !/^(BUS|CMPT) |^(PSYC|CRIM|ECON|CMNS|BPK|HSCI) 1/.test(code) && { unchecked: true as const }) }
   }),
   noCredit: {},
-  noDegreeUnits: ['BUS 225', 'BUS 325', 'BUS 326', 'BUS 327', 'BUS 390', 'BUS 425', 'CMPT 426', 'CMPT 427', 'CMPT 428', 'CMPT 429', 'CMPT 430', 'CMNS 395', 'CMNS 396', 'CMNS 494', 'CMNS 495', 'CMNS 496'],
+  noDegreeUnits: ['BUS 225', 'BUS 325', 'BUS 326', 'BUS 327', 'BUS 390', 'BUS 425', 'CMPT 426', 'CMPT 427', 'CMPT 428', 'CMPT 429', 'CMPT 430', 'CMNS 395', 'CMNS 396', 'CMNS 494', 'CMNS 495', 'CMNS 496',
+    'BPK 351', 'BPK 352', 'BPK 451', 'BPK 452', 'BPK 453', 'BISC 341', 'BISC 342', 'BISC 443', 'BISC 444', 'BISC 446', 'HSCI 350', 'HSCI 351', 'HSCI 390', 'HSCI 450', 'HSCI 451', 'HSCI 452'],
 }

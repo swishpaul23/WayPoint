@@ -72,12 +72,33 @@ def test_a_course_or_gpa_in_a_sentence_counts_as_said():
     assert "ECON 115 is in the rule" in " ".join(check(d, text))
 
 
+def test_a_total_must_be_declared_and_a_left_out_section_stays_out():
+    text = "# T\n## Upper\nAll of\n[BPK 305 3]\nand 21 units, and three more units\n### Stream\n[BPK 401 3]"
+    d = {"code": "t", "name": "T", "kind": "major", "page": "t", "skipped": {"Upper > Stream": "It has its own draft."}, "wording": {"Upper": fingerprint("All of\n[BPK 305 3]\nand 21 units, and three more units")},
+         "requirements": [{"key": "a", "label": "A", "kind": "units", "section": "Upper", "uses_courses": False, "rule": {"type": "all", "of": [{"type": "course", "course": "BPK 305"}, {"type": "courses_from", "min_units": 24, "filter": {"level_min": 300}}]}}]}
+    assert check(d, text) == ["a: 24 is in the rule, not in the section"]
+    d["requirements"][0]["sums"] = [24]
+    assert check(d, text) == []
+    d["skipped"] = {}
+    assert "BPK 401 is in" in " ".join(check(d, text))
+
+
+def test_credit_sentences_kept_under_another_course(catalog):
+    catalog.execute("INSERT INTO catalog.course (subject, number, title, units) VALUES ('BPK', '105', 'x', 3), ('BPK', '205', 'x', 3)")
+    page = {"url": "https://x", "sha256": "1", "no_credit": {}, "unread": [], "no_degree_units": [],
+            "text": "# BPK\n### BPK 105 - A (3)\nBasics.\n### BPK 205 - B (3)\nMore. For students taking both of these courses, credit will only be given for BPK 205."}
+    hand = {"BPK 105": [{"courses": ["BPK 205"], "any_order": True, "said_by": "BPK 205"}], "BPK 205": [{"courses": ["BPK 208"], "said_by": "BPK 208"}]}
+    load(psycopg.conninfo.make_conninfo(ADMIN, user="course_loader", password="test"), "2027/spring", {}, {"courses-bpk": page}, hand)
+    assert catalog.execute("SELECT blocked_by, only_if, source_text FROM catalog.course_exclusion").fetchall() == [
+        ({"courses": ["BPK 205"], "any_order": True}, None, "For students taking both of these courses, credit will only be given for BPK 205.")]
+
+
 def test_same_as_reads_the_other_terms_draft():
     assert drafts("2026/fall")["cmpt-bsc"] == drafts("2027/spring")["cmpt-bsc"]
     assert drafts("2024/fall")["cmpt-bsc"] != drafts("2027/spring")["cmpt-bsc"]
 
 
-@pytest.mark.parametrize("term, codes", [("2027/spring", {"bus-major", "bus-finance", "cmpt-minor", "sfu-major", "cmpt-bsc", "cmpt-ba", "cmpt-bsc-ai", "cmpt-ba-theory", "psyc-ba", "crim-ba", "econ-ba", "econ-bsc", "econ-ba-data", "econ-ba-policy", "cmns-ba"}),
+@pytest.mark.parametrize("term, codes", [("2027/spring", {"bus-major", "bus-finance", "cmpt-minor", "sfu-major", "cmpt-bsc", "cmpt-ba", "cmpt-bsc-ai", "cmpt-ba-theory", "psyc-ba", "crim-ba", "econ-ba", "econ-bsc", "econ-ba-data", "econ-ba-policy", "cmns-ba", "bphy-bsc", "kin-bsc", "kin-bsc-active", "bisc-bsc", "bisc-bsc-eec", "hsci-ba", "hsci-bsc", "hsci-bsc-virology"}),
                                          ("2026/fall", {"cmpt-bsc", "cmpt-ba", "bus-major", "bus-marketing"}), ("2026/summer", {"bus-major", "bus-strategy", "crim-ba", "econ-ba", "econ-ba-policy"}), ("2026/spring", {"bus-major"}),
                                          ("2025/fall", {"bus-major", "bus-finance", "cmns-ba"}), ("2024/fall", {"cmpt-bsc", "cmpt-ba", "bus-major"}), ("2024/spring", {"bus-finance"}), ("2023/fall", {"bus-major", "bus-hr", "psyc-ba", "crim-ba", "econ-ba", "cmns-ba"})])
 def test_every_real_draft_can_be_said_and_stays_free_of_page_text(term, codes):

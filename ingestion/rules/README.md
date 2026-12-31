@@ -22,7 +22,8 @@ python -m rules review 2027/spring
 - `wording` is a fingerprint of the text the rule came from. If SFU changes the text, the rule stops loading until it's redrafted. The text itself stays out of this public repo.
 - `reading` explains a judgment call to the reviewer. Courses with one are listed first.
 - `from: calendar` means the course isn't offered this term, so its wording comes from the calendar's course list (`python -m pages`).
-- BUS, CMPT, PSYC, CRIM, ECON and CMNS must have a rule for every course offered. Other subjects only have the courses a program names, and `check` lists the rest.
+- BUS, CMPT, PSYC, CRIM, ECON, CMNS, BPK, BISC and HSCI must have a rule for every course offered.
+- `stands_in` names a course SFU doesn't list here that the rule sends to an advisor. Other subjects only have the courses a program names, and `check` lists the rest.
 - `programs.json` names the programs that rules mention. Some, like `bus-joint-major`, stand for several.
 
 ## What the check can't see

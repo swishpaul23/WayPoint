@@ -40,7 +40,7 @@ def no_degree_units(text: str) -> list[str]:
         heading = COURSE.match(line)
         if heading:
             code = f"{heading[1]} {heading[2]}"
-        elif code and re.search(r"Units (?:for|from) this course do not count towards (?:the units required for|completion of) an SFU degree", line):
+        elif code and re.search(r"Units (?:for|from) this course do not count towards (?:the units required for|completion of) an SFU degree", line, re.I):
             found.append(code)
     return found
 

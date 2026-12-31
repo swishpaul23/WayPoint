@@ -7,7 +7,8 @@ import type { Attempt, Filter } from './types'
  * It runs one way: CMPT 125 blocks a later CMPT 120, but 120 then 125 is the normal path.
  */
 export type NoCredit = {
-  blocked_by: Filter
+  /** `any_order`: "credit will only be given for BPK 205", so BPK 105 loses its credit even though it came first. */
+  blocked_by: Filter & { any_order?: true }
   /** Set when it only applies to one topic or period of the blocking course, which a record doesn't show. */
   only_if?: string
 }
@@ -15,6 +16,7 @@ export type NoCredit = {
 export type Blocked = { by: string; only_if?: string }
 
 const LAST = '9999'
+const STAGE = { completed: 2, enrolled: 1, draft: 0 }
 
 /** Attempts that earn no credit because of an earlier course, and which course that was. */
 export function blockedCredit({ attempts, noCredit }: Context): Map<Attempt, Blocked> {
@@ -25,8 +27,10 @@ export function blockedCredit({ attempts, noCredit }: Context): Map<Attempt, Blo
   earning.forEach((a, i) => {
     earning.forEach((b, j) => {
       const same = (a.term ?? LAST) === (b.term ?? LAST)
-      if (i === j || (j > i && !same)) return
+      if (i === j) return
       const rule = blocks(b, a)
+      // A later course only takes credit away once it's as far along: planning BPK 205 doesn't undo a finished BPK 105.
+      if (j > i && !same && !(rule?.blocked_by.any_order && STAGE[b.state] >= STAGE[a.state])) return
       // A course that earned no credit itself can't block another. In one term, a two-way block keeps the first.
       if (!rule || isSure(out.get(b)) || (same && j > i && blocks(a, b))) return
       const seen = out.get(a)

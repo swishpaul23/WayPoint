@@ -100,7 +100,7 @@ def test_every_draft_can_be_said_in_plain_english(term):
     assert len(found) > 100
     for code, d in found.items():
         assert say(d["rule"])
-        assert set(d) <= {"wording", "reading", "rule", "from"} and all("type" in n for n in nodes(d["rule"])), code
+        assert set(d) <= {"wording", "reading", "rule", "from", "stands_in"} and all("type" in n for n in nodes(d["rule"])), code
 
 
 def test_review_page_escapes_and_lists_unclear_ones_first():
@@ -162,3 +162,16 @@ def test_loads_a_course_with_no_outline_from_the_calendar(catalog):
     assert put(found, said)[0]["new"] == 1 and put(found, said)[0]["same"] == 1
     assert catalog.execute("SELECT status, effective_term, source_text, source_url FROM catalog.course_rule").fetchall() == [("draft", 1271, TEXT, "https://calendar")]
     assert "changed the wording" in " ".join(put({"BUS 312": {**found["BUS 312"], "rule": course("BUS 1")}}, {"BUS 312": {"text": TEXT + " New.", "url": "x"}})[1])
+
+
+def test_a_level_is_not_a_course_and_credits_are_units():
+    assert courses("60 units and two HSCI 200-level courses, or a 200-division course") == set()
+    assert units("90 credits, BPK 201") == {90}
+
+
+def test_bpk_can_ask_for_the_grade_its_program_page_gives():
+    text = "BPK 201 and 205."
+    rule = lambda grade: {"wording": fingerprint(text), "rule": {"type": "all", "of": [course("BPK 201", grade), course("BPK 205", grade)]}}
+    assert check("BPK 402", text, rule("C-")) == []
+    assert "B is in the rule" in " ".join(check("BPK 402", text, rule("B")))
+    assert "C- is in the rule" in " ".join(check("BISC 402", text, rule("C-")))

@@ -71,12 +71,18 @@ def check(draft: dict, page: str) -> list[str]:
         for course in sorted(used(r["rule"]) - named - set(r.get("stands_in", []))):
             if course not in {x for n in nodes(r["rule"] or {"type": "none"}) for x in (n.get("filter") or {}).get("exclude", [])}:
                 problems.append(f"{r['key']}: {course} is in the rule, not in the section")
-        for n in sorted(numbers(r["rule"])):
+        # Totals a person added up from numbers SFU gives, and explained in `reading`.
+        for n in sorted(numbers(r["rule"]) - set(r.get("sums", []))):
             # A residency share is of a total the page gives elsewhere.
             if not _says(page if r["kind"] == "residency" else text, n):
                 problems.append(f"{r['key']}: {n:g} is in the rule, not in the section")
         problems += [f"{r['key']}: {p} is not in programs.json" for n in nodes(r["rule"] or {"type": "none"}) for p in n.get("programs", []) if p not in PROGRAMS]
+    named_sections = {s for r in draft["requirements"] for s in places(r)}
     for name, text in parts.items():
+        if name in draft["skipped"] and name not in named_sections:
+            continue  # Under a section that is used, but left out on purpose.
+        if "*" in draft["skipped"] and name not in mentioned and name in shared:
+            continue  # Only pointed to. The draft for the rest of the page covers its courses.
         covered = [m for s, m in mentioned.items() if name == s or name.startswith(s + " > ")] + ([shared[name]] if name in shared else [])
         if not covered:
             if name not in draft["skipped"] and "*" not in draft["skipped"]:
@@ -87,7 +93,7 @@ def check(draft: dict, page: str) -> list[str]:
     return problems
 
 
-WORDS = {3: "three", 6: "six", 9: "nine", 12: "twelve", 14: "fourteen"}
+WORDS = {3: "three", 6: "six", 8: "eight", 9: "nine", 12: "twelve", 14: "fourteen"}
 
 
 def _says(text: str, n: float) -> bool:
