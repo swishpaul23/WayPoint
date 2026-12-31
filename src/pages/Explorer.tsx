@@ -76,7 +76,9 @@ function Search({ query, onSearch }: { query: string; onSearch: (q: string) => v
     return () => document.removeEventListener('pointerdown', away)
   }, [active])
   return (
-    <form ref={form} role="search" className="search" data-guide="search" onSubmit={(e) => { e.preventDefault(); setActive(false) }}
+    // A round button until it's used. It stays open while there is text, so the search is never hidden.
+    <form ref={form} role="search" className="search" data-wide={active || text !== ''} data-guide="search" onSubmit={(e) => { e.preventDefault(); setActive(false) }}
+      onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setActive(false) }}
       onKeyDown={(e) => { if (e.key === 'Escape') { setActive(false); input.current?.blur() } }}>
       <button type="button" className="search-btn" aria-label="Search courses" onClick={() => { setActive(true); input.current?.focus() }}><Icon name="search" /></button>
       <input ref={input} type="search" aria-label="Search by course code or title" placeholder="Search by course code or title" value={text} onFocus={() => setActive(true)} onChange={(e) => { setText(e.target.value); onSearch(e.target.value) }} />
