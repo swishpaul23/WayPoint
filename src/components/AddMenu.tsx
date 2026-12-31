@@ -24,7 +24,7 @@ export function AddMenu({ course, solid = false }: { course: Course; solid?: boo
 
   const toggle = () => {
     // Opens upwards unless the page header would cover it.
-    if (!open && !solid) setBelow(box.current!.getBoundingClientRect().top < 400)
+    if (!open && !solid) setBelow(box.current!.getBoundingClientRect().top < 440)
     setOpen(!open)
   }
 

@@ -23,9 +23,9 @@ export const DEMO_CATALOG: Catalog = {
     code, name, kind, ...(parent && { parent }), calendar_term,
     requirements: requirements.map((r) => ({ key: r.key, label: r.label, kind: r.kind, uses_courses: r.uses_courses, rule: r.rule, ...(r.parent && { parent: r.parent }) })),
   })),
-  courses: Object.entries(COURSES as unknown as Record<string, [string, number, string?]>).map(([code, [title, credits, labels]]) => {
+  courses: Object.entries(COURSES as unknown as Record<string, [string, number, string, string?]>).map(([code, [title, credits, labels, terms]]) => {
     const prereq = prereqs[code]?.rule
-    return { code, title, credits, designations: labels?.split(' ') ?? [], ...(prereq ? { prereq } : !/^(BUS|CMPT) |^(PSYC|CRIM|ECON|CMNS|BPK|HSCI) 1/.test(code) && { unchecked: true as const }) }
+    return { code, title, credits, designations: labels.split(' ').filter(Boolean), terms: (terms ?? '').split(' ').filter(Boolean).map((t) => `${1900 + Math.floor(Number(t) / 10)}-${t.at(-1)}`), ...(prereq ? { prereq } : !/^(BUS|CMPT) |^(PSYC|CRIM|ECON|CMNS|BPK|HSCI) 1/.test(code) && { unchecked: true as const }) }
   }),
   noCredit: {},
   noDegreeUnits: ['BUS 225', 'BUS 325', 'BUS 326', 'BUS 327', 'BUS 390', 'BUS 425', 'CMPT 426', 'CMPT 427', 'CMPT 428', 'CMPT 429', 'CMPT 430', 'CMNS 395', 'CMNS 396', 'CMNS 494', 'CMNS 495', 'CMNS 496',

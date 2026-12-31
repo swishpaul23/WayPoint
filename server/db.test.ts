@@ -278,7 +278,7 @@ describe.skipIf(!url)('database', () => {
       const c = await loadCatalog(api)
       expect(c.programs.map((p) => [p.code, p.calendar_term, p.requirements.map((r) => [r.key, r.parent, r.rule?.type])])).toEqual([
         ['fin', '2025-7', [['core', undefined, undefined], ['all', 'core', 'course']]], ['fin', '2027-1', [['core', undefined, undefined], ['all', 'core', 'course']]]])
-      expect(c.courses.find((x) => x.code === 'BUS 360W')).toEqual({ code: 'BUS 360W', title: 'Business Communication', credits: 4, designations: [], prereq: { type: 'units', min: 15 } })
+      expect(c.courses.find((x) => x.code === 'BUS 360W')).toEqual({ code: 'BUS 360W', title: 'Business Communication', credits: 4, designations: [], terms: ['2027-1', '2026-7'], prereq: { type: 'units', min: 15 } })
       expect(c.courses.find((x) => x.code === 'HIST 300')).toMatchObject({ unchecked: true })
       expect(c.courses.find((x) => x.code === 'BUS 425')).not.toHaveProperty('unchecked')
       expect(c.noCredit).toEqual({ 'BUS 360W': [{ blocked_by: { courses: ['CMNS 1'] } }] })
