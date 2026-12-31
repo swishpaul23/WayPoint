@@ -148,10 +148,12 @@ button.course-row:hover .grow { text-decoration: underline; text-underline-offse
 .tray-row[data-picked='true'] { border-color: var(--red); background: var(--tint); }
 
 /* Auto plan */
-.auto { margin-top: 24px; }
-.auto-choices { display: flex; flex-wrap: wrap; gap: 16px 40px; margin-top: 16px; padding: 16px 0; border-top: 1px solid var(--line); }
+.auto { margin-top: 24px; padding-block: 16px; }
+.auto-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; }
+.auto-on { flex: none; margin-left: auto; }
+.auto-choices { flex: 1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px 32px; }
 .auto-choices > div { display: flex; align-items: center; gap: 12px; }
-.auto-choices .switch, .auto .switch { flex: none; }
+.auto-choices .switch { flex: none; }
 .auto-choices select { min-width: 0; min-height: 40px; }
 .auto-choices label { white-space: nowrap; }
 .tray[data-short='true'] { min-height: 0; }
@@ -165,13 +167,26 @@ button.course-row:hover .grow { text-decoration: underline; text-underline-offse
 .auto-verdict.heavy > .icon { color: var(--now-text); }
 .auto-verdict.bad > .icon, .auto-verdict.bad b { color: var(--low-text); }
 .auto-verdict + .small { margin-top: 8px; }
+.info { position: relative; display: inline-block; margin-left: 8px; }
+.info > button { display: inline-grid; place-items: center; padding: 0; line-height: 1; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line-strong); font-size: 12px; font-weight: 600; color: var(--muted); }
+.info .tip { position: absolute; z-index: 5; left: -140px; top: 28px; display: grid; gap: 8px; width: min(320px, 70vw); padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--raised); box-shadow: var(--shadow); font-size: 14px; color: var(--muted); opacity: 0; visibility: hidden; transition: opacity 0.18s, visibility 0.18s; }
+.info:hover .tip, .info[data-open='true'] .tip { opacity: 1; visibility: visible; }
+/* Term list: actions show when you reach for them. */
+.term-line { position: relative; }
+.term-line .coop-btn { position: absolute; right: 32px; top: 50%; translate: 0 -50%; margin: 0; padding: 4px 12px; font-size: 13px; opacity: 0; transition: opacity 0.15s; }
+.term-line .coop-btn[data-guide], .term:hover .term-line .coop-btn, .term-line:focus-within .coop-btn { opacity: 1; }
+@media (hover: none), (max-width: 760px) { .term-line { flex-wrap: wrap; gap: 0 12px; } .term-line .coop-btn { position: static; translate: none; opacity: 1; margin-bottom: 8px; } }
+.term[data-empty='true'] .term-head { min-height: 36px; }
+.term[data-empty='true'] .term-name { color: var(--muted); }
+.term .fold > div { padding-inline: 14px; margin-inline: -14px; }
+.draft { position: relative; }
+.draft::before { content: '\2807'; position: absolute; left: -12px; top: 12px; color: var(--muted); opacity: 0; }
+.draft:hover::before { opacity: 1; }
 .auto-coop { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 4px 0 12px; }
 .auto-slot { display: flex; gap: 16px; margin: 6px 0; }
 .auto-slot:last-child { margin-bottom: 12px; }
 
-.fold-btn .chev { transition: rotate 0.24s var(--ease); }
-.auto .fold > div { padding-bottom: 2px; }
-.auto-status { display: grid; }
+.auto-status { display: grid; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .auto-status > * { grid-area: 1 / 1; min-width: 0; transition: opacity 0.25s; }
 .auto-status > [data-hidden='true'] { opacity: 0; visibility: hidden; }
 .building { align-self: start; display: grid; gap: 8px; max-width: 420px; padding: 4px 0; animation: fade 0.15s; }
@@ -496,7 +511,7 @@ dt { color: var(--muted); } dd { text-align: right; }
   .stats > * { padding: 4px 12px; }
   .course-row { grid-template-columns: 72px 1fr 36px auto; }
   .flag { padding-left: 0; }
-  .auto-choices { flex-flow: column nowrap; }
+  .auto-choices { order: 3; flex: 0 0 100%; flex-flow: column nowrap; }
   .auto-choices > div { justify-content: space-between; min-width: 0; }
   .auto-verdict { flex-wrap: wrap; }
   .auto-verdict p { flex-basis: 70%; }

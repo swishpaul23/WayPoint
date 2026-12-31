@@ -178,6 +178,7 @@ function Upcoming({ term, first, drafts, slots, loading, drag }: { term: TermId;
   return (
     <section
       className="term"
+      data-empty={empty && !coop && !!plan}
       data-coop={!!coop}
       data-loading={loading}
       aria-busy={loading}
@@ -189,20 +190,20 @@ function Upcoming({ term, first, drafts, slots, loading, drag }: { term: TermId;
       onDrop={(e) => { const code = e.dataTransfer.getData(DRAG_TYPE); setOver(false); drag.setDragging(false); if (code) { drag.place(code, term); setOpen(true) } }}
     >
       <div className="term-line">
-        <button type="button" className="term-head" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <button type="button" className="term-head" data-action={!coop && !drag.picked} aria-expanded={open} onClick={() => setOpen(!open)}>
           <span className="term-name">{termName(term)}</span>
           {!open && (needsPracticum || problems > 0) && <span className="warn-dot" title="Something needs a look"><Icon name="warn" size={13} /></span>}
           {coop && <span className="coop-badge"><Icon name="star" size={12} />Co-op term</span>}
           <span className="small">{coop ? `${credits} of ${COOP_MAX_CREDITS} credits` : !empty ? `${credits} credits · Not registered` : plan ? 'No classes' : 'Draft'}</span>
           <span className={`chev ${open ? 'flip' : ''}`}><Icon name="chevron" /></span>
         </button>
+        {!coop && !drag.picked && <button type="button" className="coop-btn" data-guide={first ? 'coop' : undefined} onClick={start}><Icon name="plus" size={13} />Make this a co-op term</button>}
         {drag.picked && <button type="button" className="drop" disabled={!room?.ok} title={room?.reason} onClick={() => { drag.place(drag.picked!, term); setOpen(true) }}>{room?.ok ? 'Drop here' : 'Full'}</button>}
       </div>
       <Fold open={open}>
         {needsPracticum && <div className="coop-note"><Icon name="warn" size={14} />Co-op practicum course still needs to be added</div>}
         {autoCoop ? <div className="auto-coop"><span className="small">Auto plan picked this term. To move it, mark another term as co-op.</span><button type="button" className="link" onClick={start}>Keep it here</button></div>
-          : coop ? <HoldToUndo onUndo={() => dispatch({ type: 'endCoop', term })} />
-          : <button type="button" className="coop-btn" data-guide={first ? 'coop' : undefined} onClick={start}><Icon name="plus" size={13} />Make this a co-op term</button>}
+          : coop && <HoldToUndo onUndo={() => dispatch({ type: 'endCoop', term })} />}
         {needsPracticum && (
           <div className="coop-options"><div className="small">Choose your co-op course (1 credit)</div>
             {COOP_COURSES.map((c) => <button type="button" key={c} onClick={() => dispatch({ type: 'pickCoopCourse', term, course: c })}>{c}</button>)}
@@ -218,7 +219,7 @@ function Upcoming({ term, first, drafts, slots, loading, drag }: { term: TermId;
               <button type="button" className="grow title-btn" onClick={() => course.open(a.code)}>{a.title}</button>
               <span className="small">{a.credits} cr</span>
               <span className="end row gap-8">{!plan ? <><span className="small">Draft</span><Clear label={`Move ${a.code} to Unassigned`} onClick={() => dispatch({ type: 'moveDraft', code: a.code, term: null })} /></>
-                : !own(a) ? <span className="small">Auto</span>
+                : !own(a) ? null
                 : own(a)!.term === term ? <><span className="small">Pinned</span><Clear label={`Unpin ${a.code} and let auto plan place it`} onClick={() => dispatch({ type: 'moveDraft', code: a.code, term: null })} /></>
                 : <><span className="small">Your pick</span><Clear label={`Remove ${a.code} from your plan`} onClick={() => dispatch({ type: 'removeDraft', code: a.code })} /></>}</span>
             </div>
