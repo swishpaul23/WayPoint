@@ -1,8 +1,10 @@
 import type { Catalog } from '../../server/catalog'
+import { declaredIn } from '../account/programs'
 import type { Program } from '../engine/audit'
 import { toPrograms } from '../engine/requirements'
 import { termName } from '../engine/terms'
 import type { Course, TermId } from '../engine/types'
+import { CURRENT_TERM } from './sample'
 
 /**
  * SFU's courses and rules, the same for every student. Set once, before any screen that needs it is shown:
@@ -29,19 +31,22 @@ export const programList = (kind?: string): ProgramInfo[] =>
   [...new Map(catalog.programs.filter((p) => !kind || p.kind === kind).map(({ code, name, kind, parent }) => [code, { code, name, kind, ...(parent && { parent }) }])).values()]
 
 /**
- * The rules a student follows: the calendar from when they declared that program, or when they started if we don't know,
- * as the server picks it. Where older calendars are loaded too, a student from before all of them is told to ask.
+ * The rules a student follows: the calendar from when they declared that program, as the server picks it.
+ * If they haven't said when, it's the earliest it could be, with every later calendar kept beside it, so the audit
+ * can ask instead of answering where those rules differ. A student from before every calendar we have is told to ask.
  */
-export function programsFor(codes: string[], admitted: TermId, declared: Record<string, TermId> = {}): Program[] {
+export function programsFor(codes: string[], admitted: TermId, admittedTo: Record<string, TermId> = {}): Program[] {
   return codes.flatMap((code) => {
-    const since = declared[code] ?? admitted
+    const { exact, earliest } = declaredIn(code, admittedTo, admitted)
     const versions = catalog.programs.filter((p) => p.code === code).sort((a, b) => (a.calendar_term < b.calendar_term ? -1 : 1))
-    const mine = versions.findLast((v) => v.calendar_term <= since) ?? versions[0]
+    const mine = versions.findLast((v) => v.calendar_term <= earliest) ?? versions[0]
     if (!mine) return []
-    const tooOld = versions.length > 1 && since < mine.calendar_term
-      ? `We don’t have SFU’s rules from before ${termName(mine.calendar_term)}, and they were different. Ask an advisor, or set when you declared in Profile` : undefined
+    const tooOld = versions.length > 1 && earliest < mine.calendar_term
+      ? `We don’t have SFU’s rules from before ${termName(mine.calendar_term)}, and they may be different. Ask an advisor, or set when you declared in Profile` : undefined
+    const maybe = exact ? [] : versions.filter((v) => v.calendar_term > mine.calendar_term && v.calendar_term <= CURRENT_TERM)
+      .flatMap((v) => toPrograms(v).filter((p) => p.id === code))
     // Writing, quantitative and breadth rules are SFU's own, and didn't change with the program.
-    return toPrograms(mine).map((p) => (tooOld && p.id === code ? { ...p, tooOld } : p))
+    return toPrograms(mine).map((p) => (p.id !== code ? p : { ...p, ...(tooOld && { tooOld }), ...(maybe.length && { maybe }) }))
   })
 }
 

@@ -15,6 +15,8 @@ python -m pages 2024/fall --only cmpt-major
 python -m programs load 2024/fall
 ```
 
+Start each new program by comparing its page with earlier calendars, back to Fall 2023. An earlier version must keep every requirement key a later one has, because the app compares them when it doesn't know when a student declared.
+
 Approve every calendar of a program together. With only the newest one live, a student from an older calendar would be checked against the wrong rules.
 
 `review` and `load` check every draft against the saved page first, and stop if a course, number or section is unaccounted for.

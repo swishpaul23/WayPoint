@@ -259,6 +259,20 @@ describe.skipIf(!url)('database', () => {
       await saveB({ programs: [], admittedTo: { beedie: '2025-7' } })
     })
 
+    it('give a business concentration its own date, or the one for Beedie', async () => {
+      const versions = async (admittedTo: Record<string, string>) => {
+        await saveB({ programs: ['bus-major', 'bus-finance'], admittedTo }, '2024-7')
+        return Object.fromEntries(await mine())
+      }
+      for (const code of ['bus-major', 'bus-finance']) for (const term of [1247, 1257, 1271]) await approve(await publish(code, term, 'Any'), by)
+      expect(await versions({})).toEqual({ 'bus-major': 1247, 'bus-finance': 1247 })
+      expect(await versions({ beedie: '2025-7' })).toEqual({ 'bus-major': 1257, 'bus-finance': 1257 })
+      expect(await versions({ beedie: '2025-7', 'bus-finance': '2027-1' })).toEqual({ 'bus-major': 1257, 'bus-finance': 1271 })
+      await saveB({ programs: [], admittedTo: { beedie: '2025-7' } })
+      await admin`DELETE FROM catalog.program_version v USING catalog.program p WHERE p.id = v.program_id AND p.code LIKE 'bus-%'`
+      await admin`DELETE FROM catalog.program WHERE code LIKE 'bus-%'`
+    })
+
     it('are the same for everyone, with no drafts and none of SFU’s wording', async () => {
       const c = await loadCatalog(api)
       expect(c.programs.map((p) => [p.code, p.calendar_term, p.requirements.map((r) => [r.key, r.parent, r.rule?.type])])).toEqual([

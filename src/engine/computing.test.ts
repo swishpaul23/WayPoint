@@ -158,7 +158,7 @@ describe('which computing rules a student gets', () => {
     expect(JSON.stringify(r)).toContain('before Fall 2024')
   })
   it('leaves programs with one calendar as they were', () => {
-    expect(programsFor(['bus-major'], '2020-7')[0]!.tooOld).toBeUndefined()
+    expect(programsFor(['cmpt-minor'], '2020-7')[0]!.tooOld).toBeUndefined()
   })
   it('reads the degree from a transcript, and not joint or honours programs', () => {
     expect(guessPrograms('Major in Computing Science, Bachelor of Science')).toEqual(['sfu-major', 'cmpt-bsc'])
