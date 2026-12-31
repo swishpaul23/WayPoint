@@ -3,6 +3,7 @@ import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createCatalogHandler, loadCatalog } from './catalog'
 import { connect, load, remove, save, Stale, type Sql } from './db'
+import { createFeedbackHandler } from './feedback'
 import { BadRecord, type StudentRecord } from './record'
 
 // Needs an empty Postgres 15+ and an admin login. Skipped when TEST_DATABASE_URL isn't set.
@@ -46,7 +47,7 @@ describe.skipIf(!url)('database', () => {
     await admin.unsafe(`CREATE SCHEMA auth;
       CREATE TABLE auth.users (id uuid PRIMARY KEY, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb);
       CREATE TABLE auth.identities (user_id uuid REFERENCES auth.users ON DELETE CASCADE, provider text, identity_data jsonb);`)
-    for (const f of ['001_schema', '002_access', '003_supabase_accounts', '004_transfer_units', '005_auto_plan', '006_program_catalog', '007_course_loading', '008_no_further_credit', '009_degree_units', '010_student_programs', '011_program_admission'])
+    for (const f of ['001_schema', '002_access', '003_supabase_accounts', '004_transfer_units', '005_auto_plan', '006_program_catalog', '007_course_loading', '008_no_further_credit', '009_degree_units', '010_student_programs', '011_program_admission', '012_feedback'])
       await admin.unsafe(readFileSync(`db/migrations/${f}.sql`, 'utf8'))
     await admin.unsafe(`CREATE ROLE waypoint_api LOGIN PASSWORD 'test' IN ROLE api_rw`)
     await admin.unsafe(`CREATE ROLE waypoint_ingest LOGIN PASSWORD 'test' IN ROLE ingest_rw`)
@@ -325,6 +326,16 @@ describe.skipIf(!url)('database', () => {
       expect(got.map((a) => [a.term, a.designations])).toEqual([['2026-7', ['W']], ['2027-1', []], ['2020-1', undefined]])
       expect(await admin`SELECT 1 FROM student.course_attempt WHERE designations IS NOT NULL`.then((r) => r.length)).toBeLessThan(3)
     })
+  })
+
+  it('takes feedback without a sign-in, keeps it unreadable, and stops a flood', async () => {
+    const send = () => createFeedbackHandler(api)(new Request('http://x', { method: 'POST', body: '{"message":"Hi","email":"a@b.ca"}' })).then((r) => r.status)
+    expect(await send()).toBe(201)
+    expect(await admin`SELECT message, email FROM student.feedback`).toEqual([{ message: 'Hi', email: 'a@b.ca' }])
+    await expect(api`SELECT 1 FROM student.feedback`).rejects.toMatchObject({ code: '42501' })
+    await expect(ingest`SELECT student.send_feedback('x', NULL)`).rejects.toMatchObject({ code: '42501' })
+    await admin`INSERT INTO student.feedback (message) SELECT 'x' FROM generate_series(1, 59)`
+    expect(await send()).toBe(429)
   })
 
   it('deletes everything, and the old sign-in stops working', async () => {
