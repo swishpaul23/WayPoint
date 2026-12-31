@@ -68,6 +68,7 @@ def test_reads_the_selected_topics_courses_as_a_group():
 def test_finds_courses_whose_units_do_not_count():
     text = "### BUS 325 - Co-op Practicum II (3)\nWork. Units for this course do not count towards the units required for an SFU degree.\n### BUS 312 - Finance (3)\nMoney."
     assert no_degree_units(text) == ["BUS 325"]
+    assert no_degree_units(text.replace("the units", "the Units")) == ["BUS 325"]  # SFU's page has this for CMNS 495.
 
 
 def test_saves_pages_and_says_what_is_missing(tmp_path, capsys):
