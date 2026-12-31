@@ -4,6 +4,8 @@ import { BRAND, UNOFFICIAL } from '../brand'
 import { Feedback } from '../components/Feedback'
 import { Glide } from '../components/Glide'
 import { Icon } from '../components/Icon'
+import planSmall from '../assets/plan-1108.webp'
+import planLarge from '../assets/plan-2216.webp'
 
 const PROBLEMS = [
   ['Requirements are scattered.', 'Calendar pages, course outlines and your own spreadsheet rarely agree at a glance.'],
@@ -17,7 +19,7 @@ const TABS = [
   ['Inbox', 'Re: Re: advising appointment'],
 ] as const
 const FEATURES = [
-  { tab: 'Degree plan', title: 'See every term, from past to graduation', text: 'Open any semester, mark one as co-op, and the plan applies that term’s credit limit.' },
+  { tab: 'Degree plan', title: 'See every term, from past to graduation', text: 'Open any semester, mark one as co‑op, and the plan applies that term’s credit limit.' },
   { tab: 'Course explorer', title: 'Check requisites before you commit', text: 'Search courses, see what each one needs and what it unlocks, then send it straight to your draft.' },
   { tab: 'Advisor messages', title: 'Coming soon: ask without waiting in line', text: 'You’ll be able to message an advisor, check walk-in hours and get quick answers to common questions.' },
 ] as const
@@ -48,26 +50,22 @@ export function Landing() {
           <div className="copy">
             <h1>Know exactly what to take next.</h1>
             <p>Your degree plan and courses in one place, built around how SFU students actually plan. Advisor chat is coming soon.</p>
-            <div className="row gap-12 wrap"><Link className="btn big" to="/start">Sign up</Link><Link className="btn big soft" to="/app">Sign in</Link></div>
+            <Link className="btn big white" to="/start">Start your plan</Link>
             <small>Use any Google account.<br /><b>{UNOFFICIAL}</b></small>
           </div>
-          <div className="map">
-            <svg viewBox="0 0 560 440" aria-hidden="true">
-              <path className="draw" pathLength={1} d="M50 370H170Q190 370 190 350V290Q190 270 210 270H300" />
-              <path className="dots" d="M300 270H370Q390 270 390 250V130Q390 110 410 110H490" />
-              <circle cx="50" cy="370" r="9" /><circle cx="190" cy="320" r="9" /><circle cx="490" cy="110" r="9" />
-              <circle cx="300" cy="270" r="26" className="pulse" /><circle cx="300" cy="270" r="11" className="solid" />
-              <path className="flag" d="M490 98V50H528L516 64L528 78H490" />
-              <text x="36" y="405">First year</text><text x="300" y="320" textAnchor="middle">You are here</text><text x="490" y="148" textAnchor="middle">Graduation</text>
-            </svg>
-            <div className="float-chip one">CMPT 354<small>Ready to take this spring</small></div>
-            <div className="float-chip two">72 of 120<small>credits completed</small></div>
+          <div className="stage">
+            <div className="screen glass">
+              <img src={planSmall} srcSet={`${planSmall} 1108w, ${planLarge} 2216w`} sizes="(max-width: 1023px) 680px, 856px" width={1108} height={801} fetchPriority="high"
+                alt="Degree plan for a sample student: 61 of 120 credits completed, with courses listed for Fall 2026 and Spring 2027." />
+            </div>
+            {/* The same warning the plan shows, brought forward. */}
+            <div className="callout glass" aria-hidden="true"><Icon name="warn" size={22} /><div>BUS 360W<span>Needs BUS 300 first</span></div></div>
           </div>
         </section>
 
         <section id="why" className="problem" ref={problem} data-seen={seen}>
-          <div><h2>Planning a degree shouldn’t take six open tabs.</h2><ul>{PROBLEMS.map(([t, d]) => <li key={t}>{t}<span>{d}</span></li>)}</ul></div>
-          <div className="pile" aria-hidden="true">{TABS.map(([t, d]) => <div key={t}><i />{t}<span>{d}</span></div>)}</div>
+          <div><h2>Planning a degree shouldn’t take four open tabs.</h2><ul>{PROBLEMS.map(([t, d]) => <li key={t}>{t}<span>{d}</span></li>)}</ul></div>
+          <div className="pile" aria-hidden="true">{TABS.map(([t, d]) => <div className="glass" key={t}>{t}<span>{d}</span></div>)}</div>
         </section>
 
         <section id="features" className="features">
@@ -110,15 +108,15 @@ export function Landing() {
 function Demo({ index }: { index: number }) {
   if (index === 0) return (
     <div className="demo" aria-hidden="true">
-      <div className="demo-term"><b>Fall 2026</b><span>CMPT 225</span><span>MACM 101</span></div>
-      <div className="demo-term now"><b>Spring 2027</b><span>CMPT 354</span><span>MACM 201</span></div>
-      <div className="demo-term"><b>Summer 2027, co-op</b><span>Co-op course, 1 credit</span><span className="open">Add 1 more course</span></div>
+      <div className="demo-term glass"><b>Fall 2026</b><span>CMPT 225</span><span>MACM 101</span></div>
+      <div className="demo-term now glass"><b>Spring 2027</b><span>CMPT 354</span><span>MACM 201</span></div>
+      <div className="demo-term glass"><b>Summer 2027, co-op</b><span>Co-op course, 1 credit</span><span className="open">Add 1 more course</span></div>
     </div>
   )
   if (index === 1) return (
-    <div className="demo stack" aria-hidden="true"><div className="row gap-16"><span className="demo-node ok">CMPT 225 · done</span><span className="demo-node ok">MACM 101 · done</span></div><i /><span className="demo-node main">CMPT 354</span><i /><span className="demo-node">Unlocks upper-division courses</span></div>
+    <div className="demo stack" aria-hidden="true"><div className="row gap-16"><span className="demo-node glass ok">CMPT 225 done</span><span className="demo-node glass ok">MACM 101 done</span></div><i /><span className="demo-node glass main">CMPT 354</span><i /><span className="demo-node glass">Opens upper-division courses</span></div>
   )
   return (
-    <div className="demo stack talk" aria-hidden="true"><span className="bubble me">Can I take CMPT 354 alongside co-op?</span><span className="bubble them">Yes, as your one extra course. Check your total stays at 4 credits.</span><div className="row gap-8 wrap"><em>Walk-in hours</em><em>Add or drop dates</em><em>Co-op rules</em></div></div>
+    <div className="demo stack talk" aria-hidden="true"><span className="bubble me">Can I take CMPT 354 alongside co-op?</span><span className="bubble them glass">Yes, as your one extra course. Check your total stays at 4 credits.</span><div className="row gap-8 wrap"><em className="glass">Walk-in hours</em><em className="glass">Add or drop dates</em><em className="glass">Co-op rules</em></div></div>
   )
 }

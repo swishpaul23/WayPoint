@@ -1,83 +1,94 @@
 /* Landing page and onboarding */
-/* Content stops at 1248px and stays centred, while section colours still run edge to edge. */
-.landing { --gutter: 96px; --side-space: max(var(--gutter), (100% - 1248px) / 2); font-size: 18px; line-height: 1.55; overflow-x: clip; }
-.landing > header { position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; padding: 16px var(--side-space); background: var(--bg); border-bottom: 1px solid var(--line); }
+/* Content stops at 1248px and stays centred, while section colours still run edge to edge.
+   Type scale: every size on the page is one of these seven steps. */
+.landing {
+  --gutter: 96px; --side-space: max(var(--gutter), (100% - 1248px) / 2); --head: 76px;
+  --t-display: clamp(44px, 5vw, 72px); --t-section: clamp(34px, 3.7vw, 54px); --t-title: 28px; --t-lead: 22px; --t-body: 18px; --t-small: 16px; --t-fine: 14px;
+  --night: #4a0716; --on-night: #fff; --on-night-soft: #f3d9de;
+  font-size: var(--t-body); line-height: 1.55; overflow-x: clip;
+}
+/* Light glass. Dark glass, used over the red sections, changes only the tint and edge. */
+.landing .glass { border: 1px solid color-mix(in srgb, var(--surface) 80%, transparent); background: color-mix(in srgb, var(--surface) 62%, transparent); backdrop-filter: blur(18px) saturate(1.4); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 20px 40px -12px rgb(60 0 14 / 0.2); }
+.landing > header, .landing .callout.glass { border-color: rgb(255 255 255 / 0.18); background: rgb(66 8 22 / 0.72); backdrop-filter: blur(18px) saturate(1.4); color: var(--on-night); }
+.landing > header { position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; height: var(--head); background: rgb(66 8 22 / 0.9); padding: 0 var(--side-space); border-bottom: 1px solid rgb(255 255 255 / 0.14); }
+.landing > header :focus-visible, .land-hero :focus-visible { outline-color: #fff; }
 .landing .mark { background: #cc0633; color: #fff; }
 .unofficial-tag { padding: 3px 10px; border-radius: 20px; background: var(--tint); color: var(--red-text); font-size: 14px; font-weight: 500; letter-spacing: 0; }
-.landing nav { display: flex; align-items: center; gap: 36px; font-size: 17px; font-weight: 500; }
-.landing nav a:hover { color: var(--red-text); }
-.landing nav .login { white-space: nowrap; padding: 8px 18px; border: 1px solid var(--line-strong); border-radius: 9px; }
-.landing nav .login:hover { border-color: var(--red); }
-.landing section { padding: 104px var(--side-space); scroll-margin-top: 66px; }
-.landing h2 { font-size: 44px; line-height: 1.15; letter-spacing: -0.03em; font-weight: 700; text-wrap: balance; }
+.landing > header .unofficial-tag { background: rgb(255 255 255 / 0.14); color: #fff; }
+.landing nav { display: flex; align-items: center; gap: 36px; font-size: var(--t-small); font-weight: 500; }
+.landing nav a:hover { text-decoration: underline; text-underline-offset: 5px; }
+.landing nav .login { white-space: nowrap; padding: 8px 18px; border: 1px solid rgb(255 255 255 / 0.4); border-radius: 9px; }
+.landing nav .login:hover { border-color: #fff; text-decoration: none; }
+.landing section { padding: 128px var(--side-space); scroll-margin-top: var(--head); }
+.landing h2 { font-size: var(--t-section); line-height: 1.1; letter-spacing: -0.035em; font-weight: 600; text-wrap: balance; }
 .btn.big { min-height: 52px; padding: 0 30px; border-radius: 11px; font-size: 18px; }
-.btn.big.soft { color: var(--text); border-color: var(--line-strong); }
-.landing .land-hero { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; padding-block: 72px 88px; }
-.land-hero h1 { font-size: clamp(42px, 4.6vw, 66px); line-height: 1.04; letter-spacing: -0.04em; font-weight: 700; }
+
+[data-theme='dark'] .landing .glass { border-color: rgb(255 255 255 / 0.14); }
+
+/* Ambient light: soft pools of the brand red. They drift slowly and hold still for reduced motion. */
+.land-hero, .landing .mission { position: relative; isolation: isolate; overflow: clip; background: var(--night); color: var(--on-night); }
+.land-hero::before, .mission::before { content: ''; position: absolute; z-index: -1; inset: -20%; background: radial-gradient(44% 50% at 72% 42%, #cc0633, transparent), radial-gradient(36% 44% at 22% 88%, rgb(168 20 52 / 0.8), transparent); animation: drift 24s ease-in-out infinite alternate; }
+.mission::before { background: radial-gradient(46% 60% at 50% 100%, #cc0633, transparent); }
+@keyframes drift { to { transform: translate(-4%, 3%) scale(1.06); } }
+
+/* The hero slides under the header, so its light shows through the glass. */
+.landing .land-hero { display: grid; grid-template-columns: minmax(0, 580px) minmax(0, 1fr); gap: 64px; align-items: center; min-height: min(100svh, 900px); margin-top: calc(-1 * var(--head)); padding-block: calc(var(--head) + 48px) 64px; }
+.land-hero h1 { font-size: var(--t-display); line-height: 1.02; letter-spacing: -0.045em; font-weight: 600; }
 .copy { animation: from-left 0.4s ease-in-out; }
-.copy p { max-width: 460px; margin: 24px 0 32px; font-size: 21px; color: var(--muted); }
-.copy small { display: block; margin-top: 16px; font-size: 15px; }
-.copy small b { color: var(--text); }
-.map { position: relative; display: flex; align-items: center; min-height: 540px; padding: 56px 24px 40px; border-radius: 28px; background: #cc0633; animation: from-right 0.4s ease-in-out; }
-.map svg { width: 100%; fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
-.map circle { fill: #cc0633; }
-.map .solid { fill: #fff; stroke: none; }
-.map .pulse { fill: #fff; stroke: none; opacity: 0.2; transform-origin: 300px 270px; animation: throb 2.4s ease-in-out infinite; }
-.map .dots { stroke-opacity: 0.55; stroke-dasharray: 2 12; }
-.map .draw { animation: draw 2.2s ease-out; }
-.map text { fill: #fff; stroke: none; font-size: 17px; font-weight: 500; }
-.float-chip { position: absolute; display: flex; flex-direction: column; padding: 14px 20px; border-radius: 14px; background: #fff; color: #22181a; font-size: 19px; font-weight: 500; box-shadow: 0 16px 36px rgb(60 0 14 / 0.22); animation: bob 6s ease-in-out infinite; }
-.float-chip small { font-size: 15px; font-weight: 400; color: #6f6366; }
-.float-chip.one { left: 36px; top: 36px; }
-.float-chip.two { right: 36px; bottom: 30px; animation-delay: -3s; }
-@keyframes draw { from { stroke-dasharray: 0 1; } to { stroke-dasharray: 1 0; } }
-@keyframes throb { 50% { transform: scale(1.35); opacity: 0.08; } }
-@keyframes bob { 50% { transform: translateY(-8px); } }
+.copy p { max-width: 480px; margin: 24px 0 36px; font-size: var(--t-lead); line-height: 1.45; color: var(--on-night-soft); }
+.copy small { display: block; margin-top: 20px; font-size: var(--t-fine); color: var(--on-night-soft); }
+.copy small b { color: #fff; }
+.stage { position: relative; width: 880px; animation: from-right 0.4s ease-in-out; }
+.stage::before { content: ''; position: absolute; inset: -28px -28px 28px 40px; border: 1px solid rgb(255 255 255 / 0.16); border-radius: 26px; background: rgb(255 255 255 / 0.07); }
+.landing .screen.glass { position: relative; padding: 11px; border-color: rgb(255 255 255 / 0.3); border-radius: 24px; background: rgb(255 255 255 / 0.18); box-shadow: 0 40px 80px -20px rgb(30 0 8 / 0.6); }
+.screen img { display: block; width: 100%; height: auto; border-radius: 14px; }
+.callout { position: absolute; left: -120px; bottom: -34px; display: flex; align-items: center; gap: 14px; padding: 16px 22px; border-radius: 16px; font-size: var(--t-lead); line-height: 1.3; font-weight: 500; }
+.callout span { display: block; font-size: var(--t-small); font-weight: 400; color: var(--on-night-soft); }
 @keyframes from-left { from { translate: -40px 0; } }
 @keyframes from-right { from { translate: 56px 0; } }
+
 .landing .problem { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; background: var(--surface); overflow: hidden; }
-.problem ul { margin-top: 36px; }
-.problem li { display: flex; flex-direction: column; gap: 4px; padding: 20px 0; border-top: 1px solid var(--line); font-size: 20px; font-weight: 500; }
-.problem li span { font-size: 18px; font-weight: 400; color: var(--muted); }
+.problem ul { margin-top: 48px; }
+.problem li { display: flex; flex-direction: column; gap: 4px; padding: 22px 0; border-top: 1px solid var(--line); font-size: var(--t-lead); line-height: 1.35; font-weight: 500; }
+.problem li span { font-size: var(--t-body); line-height: 1.55; font-weight: 400; color: var(--muted); }
 .problem ul, .pile { transition: translate 0.4s ease-in-out; }
 .problem[data-seen='false'] ul { translate: -48px 0; }
 .problem[data-seen='false'] .pile { translate: 96px 0; }
-.pile { position: relative; height: 460px; }
-.pile > div { position: absolute; width: min(360px, 80%); display: flex; flex-direction: column; gap: 6px; padding: 18px 22px 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 14px 32px rgb(60 0 14 / 0.1); font-weight: 500; transition: transform 0.3s ease; }
-.pile i { width: 44px; height: 7px; margin-bottom: 8px; border-radius: 4px; background: #f0d5da; }
-.pile span { font-size: 16px; font-weight: 400; color: var(--muted); }
-.pile > :nth-child(1) { left: 10px; top: 10px; transform: rotate(-6deg); }
-.pile > :nth-child(2) { right: 0; top: 100px; transform: rotate(4deg); }
-.pile > :nth-child(3) { left: 40px; top: 215px; transform: rotate(-2deg); }
-.pile > :nth-child(4) { right: 30px; top: 320px; transform: rotate(6deg); }
-.pile > :hover { transform: rotate(0deg) scale(1.04); z-index: 2; }
-.features { text-align: center; }
-.features .glide { --pad: 6px; --gap: 6px; width: min(680px, 100%); margin: 32px 0; }
-.panels { display: grid; border: 1px solid var(--line); border-radius: 24px; background: var(--surface); text-align: left; }
-.feature { grid-area: 1 / 1; display: grid; grid-template-columns: 380px 1fr; gap: 48px; align-items: center; min-height: 420px; padding: 48px; opacity: 0; visibility: hidden; transition: opacity 0.2s ease-in-out, visibility 0.2s; }
+.pile { position: relative; display: grid; padding: 24px 0; isolation: isolate; }
+.pile::before { content: ''; position: absolute; z-index: -1; inset: -12%; background: radial-gradient(34% 36% at 62% 38%, rgb(204 6 51 / 0.32), transparent), radial-gradient(33% 34% at 35% 65%, rgb(204 6 51 / 0.22), transparent); }
+/* Each card overlaps the last by its bottom padding only, so no words are covered. */
+.pile > div { width: min(400px, 84%); display: flex; flex-direction: column; gap: 4px; padding: 22px 26px 42px; border-radius: 18px; font-size: var(--t-lead); line-height: 1.35; font-weight: 500; }
+.pile > div + div { margin-top: -20px; }
+.pile > :nth-child(even) { justify-self: end; }
+.pile span { font-size: var(--t-small); font-weight: 400; color: var(--muted); }
+
+.features .glide { --pad: 6px; --gap: 6px; width: min(600px, 100%); margin: 40px 0 48px; }
+.panels { display: grid; }
+.feature { grid-area: 1 / 1; display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 64px; align-items: center; opacity: 0; visibility: hidden; transition: opacity 0.2s ease-in-out, visibility 0.2s; }
 .feature[data-on='true'] { opacity: 1; visibility: visible; }
-.feature h3 { margin-bottom: 14px; font-size: 30px; line-height: 1.2; letter-spacing: -0.02em; }
+.feature h3 { margin-bottom: 14px; font-size: var(--t-title); line-height: 1.2; letter-spacing: -0.02em; }
 .feature p { color: var(--muted); }
-.demo { display: flex; gap: 16px; height: 100%; padding: 28px; border-radius: 16px; background: var(--sunken); }
-.demo-term { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 12px; background: var(--surface); font-size: 16px; }
-.demo-term span { padding: 14px; border: 1px solid var(--line); border-radius: 9px; }
-.demo-term .open { border-style: dashed; color: var(--red-text); }
-.demo-term.now { box-shadow: inset 0 0 0 2px #cc0633; }
+.demo { display: flex; gap: 16px; min-height: 320px; height: 100%; padding: 36px; border-radius: 24px; background: radial-gradient(60% 80% at 80% 10%, rgb(204 6 51 / 0.26), transparent), radial-gradient(50% 70% at 10% 100%, rgb(204 6 51 / 0.16), transparent), var(--sunken); }
+.demo-term { flex: 1 1 auto; display: flex; flex-direction: column; gap: 4px; padding: 20px; border-radius: 16px; font-size: var(--t-small); }
+.demo-term b { margin-bottom: 6px; white-space: nowrap; }
+.demo-term span { padding: 12px 0; border-top: 1px solid var(--line-strong); }
+.demo-term .open { color: var(--red-text); font-weight: 500; }
+.landing .demo-term.now { background: var(--surface); }
 .demo.stack { flex-direction: column; align-items: center; justify-content: center; gap: 0; }
 .demo.stack > i { width: 2px; height: 38px; background: #cc0633; }
-.demo-node { padding: 14px 22px; border: 1px solid var(--line-strong); border-radius: 11px; background: var(--surface); font-size: 16px; font-weight: 500; }
-.demo-node.ok { border-color: var(--done); color: var(--done-text); }
-.demo-node.main { background: #cc0633; border-color: #cc0633; color: #fff; }
-.demo.talk { align-items: stretch; gap: 16px; font-size: 17px; }
-.demo.talk .bubble.them { background: var(--surface); }
-.demo.talk em { padding: 8px 16px; border: 1px solid var(--line-strong); border-radius: 20px; background: var(--surface); font-size: 15px; font-style: normal; }
-.trust { display: flex; flex-wrap: wrap; gap: 32px; margin-top: 32px; padding: 28px 36px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); text-align: left; }
-.trust > div { flex: 1 1 300px; }
-.trust b { display: block; margin-bottom: 4px; font-size: 20px; }
+.demo-node { padding: 14px 22px; border-radius: 12px; font-size: var(--t-small); font-weight: 500; }
+.demo-node.ok { color: var(--done-text); }
+.landing .demo-node.main { background: #cc0633; border-color: #cc0633; color: #fff; font-size: var(--t-lead); }
+.demo.talk { align-items: stretch; gap: 16px; }
+.demo.talk em { padding: 8px 16px; border-radius: 20px; font-size: var(--t-small); font-style: normal; }
+.trust { display: grid; grid-template-columns: 1fr 1fr; gap: 32px 80px; margin-top: 96px; }
+.trust > div { padding-top: 24px; border-top: 1px solid var(--line-strong); }
+.trust b { display: block; margin-bottom: 6px; font-size: var(--t-lead); line-height: 1.35; }
 .trust span { color: var(--muted); }
-.landing .mission { display: flex; flex-direction: column; align-items: center; gap: 28px; padding-block: 120px; background: #6e0d20; color: #fff; text-align: center; }
-.mission h2 { max-width: 860px; font-size: 54px; }
-.mission p { max-width: 620px; font-size: 20px; color: #f3d9de; }
+
+.landing .mission { display: flex; flex-direction: column; align-items: center; gap: 32px; padding-block: 160px; text-align: center; }
+.mission h2 { max-width: 980px; font-size: var(--t-display); line-height: 1.04; letter-spacing: -0.045em; }
+.mission p { max-width: 620px; font-size: var(--t-lead); line-height: 1.45; color: var(--on-night-soft); }
 .landing footer { padding: 64px var(--side-space) 28px; background: #22181a; color: #d9cbce; font-size: 16px; }
 .foot-cols { display: grid; grid-template-columns: 2fr 1fr 1.3fr 1fr 1fr; gap: 32px; }
 .foot-cols p { max-width: 280px; margin-top: 18px; }
@@ -129,15 +140,18 @@
 .add-course .field-label:nth-child(2) { flex: 0 0 76px; }
 .add-course .btn { min-height: 42px; }
 
+@media (max-width: 1199px) { .feature { grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: start; } }
 @media (max-width: 1023px) {
   .landing { --gutter: 24px; }
   .landing nav { gap: 16px; } .landing nav a:not(.login) { display: none; }
-  .landing .land-hero, .landing .problem, .feature { grid-template-columns: 1fr; }
-  .landing section { padding-block: 72px; }
-  .feature { min-height: 0; padding: 24px; gap: 24px; }
+  .landing .land-hero, .landing .problem { grid-template-columns: minmax(0, 1fr); }
+  .landing section { padding-block: 88px; }
+  .landing .land-hero { gap: 72px; min-height: 0; padding-block: calc(var(--head) + 56px) 72px; }
+  .stage { width: 704px; }
+  /* The glow sits behind the screenshot, not the words. */
+  .land-hero::before { background: radial-gradient(70% 30% at 70% 66%, #cc0633, transparent), radial-gradient(60% 24% at 16% 14%, rgb(168 20 52 / 0.6), transparent); }
+  .callout { left: 16px; bottom: -28px; }
   .foot-cols { grid-template-columns: 1fr 1fr; }
-  .map { min-height: 0; padding: 72px 16px; }
-  .landing h2, .mission h2 { font-size: 36px; }
 }
 @media (max-width: 760px) {
   .onboarding { flex-direction: column; }
@@ -145,15 +159,15 @@
   .pitch { margin-top: 20px; font-size: 26px; }
   .aside-note { padding-top: 12px; }
   .onboarding > main { place-items: start center; }
-  .demo { flex-direction: column; } .demo-term { padding: 12px; } .demo-term span { padding: 8px 12px; }
+  .demo { flex-direction: column; min-height: 0; padding: 20px; } .demo-term { padding: 16px; } .demo-term span { padding: 8px 0; }
+  .landing { --t-lead: 20px; --t-title: 26px; }
+  .trust { grid-template-columns: 1fr; margin-top: 64px; }
   .features .glide button { padding-inline: 4px; font-size: 14px; white-space: normal; }
-  .pile { height: 420px; }
-  .float-chip.one { left: 16px; top: 16px; } .float-chip.two { right: 16px; bottom: 16px; }
-  .float-chip { padding: 10px 14px; font-size: 17px; }
   .add-course { flex-wrap: wrap; }
 }
 @media (max-width: 480px) {
-  .landing > header { gap: 8px; padding: 12px 16px; }
+  .landing { --head: 68px; }
+  .landing > header { gap: 8px; padding: 0 16px; }
   .landing > header .logo { gap: 8px; font-size: 20px; }
   .landing > header .unofficial-tag { padding: 2px 8px; font-size: 12px; }
   .landing nav { font-size: 16px; }
@@ -166,3 +180,7 @@
 .feedback .field-label { margin-top: 16px; }
 .feedback textarea { display: block; min-height: 120px; margin-top: 6px; color: var(--text); resize: vertical; }
 .feedback .error { margin: 8px 0 0; }
+/* Solid panels for anyone who asks for less transparency or more contrast, or whose browser can't blur. */
+@media (prefers-reduced-transparency: reduce) { .landing .glass { background: var(--surface); backdrop-filter: none; } .landing > header, .landing .callout.glass { background: #420816; backdrop-filter: none; } }
+@supports not (backdrop-filter: blur(1px)) { .landing .glass { background: var(--surface); } .landing > header, .landing .callout.glass { background: #420816; } }
+[data-contrast='more'] .landing .glass { background: var(--surface); } [data-contrast='more'] .landing :is(header, .callout.glass) { background: #420816; }
