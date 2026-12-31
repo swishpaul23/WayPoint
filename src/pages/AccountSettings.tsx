@@ -7,7 +7,7 @@ import { useStore } from '../state/store'
 
 export function AccountSettings() {
   const { state, dispatch } = useStore()
-  const { status, signOut, remove } = useAccount()
+  const { status, signOut, remove, save } = useAccount()
   const demo = status === 'demo'
   const navigate = useNavigate()
   const toast = useToast()
@@ -35,7 +35,7 @@ export function AccountSettings() {
     <div className="narrow">
       <h1>Account settings</h1>
       <p className="sub">Edit, change or delete your account.</p>
-      <form className="card" onSubmit={(e) => { e.preventDefault(); if (!name.trim()) return; dispatch({ type: 'profile', profile: { name: name.trim(), preferred: preferred.trim() } }); if (demo) toast('Changes saved') }}>
+      <form className="card" onSubmit={(e) => { e.preventDefault(); if (!name.trim()) return; dispatch({ type: 'profile', profile: { name: name.trim(), preferred: preferred.trim() } }); void save().then((ok) => { if (ok) toast('Changes saved') }) }}>
         <h2>Edit account</h2>
         <div className="fields">
           <label className="field-label">Full name<input required maxLength={100} value={name} autoComplete="name" onChange={(e) => setName(e.target.value)} /></label>

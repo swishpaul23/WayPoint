@@ -34,8 +34,7 @@ html:has(.shell) { overscroll-behavior: none; }
 .crumbs li:first-child a { margin-left: -4px; }
 .crumbs a:hover { color: var(--red-text); text-decoration: underline; text-underline-offset: 3px; }
 .crumbs [aria-current] { color: var(--text); font-weight: 500; }
-.unofficial, .save-note { font-size: 14px; color: var(--muted); }
-.save-note[data-state='failed'] { color: var(--red-text); font-weight: 500; }
+.unofficial { font-size: 14px; color: var(--muted); }
 .frame > main { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: none; }
 .page { max-width: 1208px; padding: 32px 32px 128px; animation: fade 0.28s ease-out; }
 p.sub { margin: 8px 0 24px; color: var(--muted); }
@@ -404,6 +403,15 @@ details[open] > summary .chev { rotate: 0deg; }
 .face { display: grid; place-items: center; width: 72px; height: 72px; border: 1px solid var(--line); border-radius: 50%; background: var(--sunken); color: var(--muted); }
 dl > div { padding: 6px 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 46px; border-top: 1px solid var(--line); }
 dt { color: var(--muted); } dd { text-align: right; }
+.profile { max-width: none; }
+.profile-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 16px; margin-bottom: 16px; }
+.profile-cols .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); }
+/* Both labels sit in the same spot, so they cross-fade and the button keeps its size. */
+.save-btn { display: grid; flex: none; min-width: 104px; transition: background 0.25s, opacity 0.2s, scale 0.15s; }
+.save-btn span { grid-area: 1 / 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: opacity 0.25s; }
+.save-btn span[aria-hidden='true'] { opacity: 0; }
+.btn.save-btn[data-saved='true'] { background: #1f6b41; }
+.save-btn[aria-busy='true'] { opacity: 0.6; transition-delay: 0.3s; }
 .mode-label { margin-bottom: 8px; font-size: 16px; }
 .themes { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 20px 0; }
 .themes .row { min-height: 24px; margin-bottom: 14px; }

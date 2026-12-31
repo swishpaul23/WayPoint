@@ -5,19 +5,20 @@ import { useToast } from '../components/Toast'
 import { useStore, type State } from '../state/store'
 import { setCatalog } from '../data/catalog'
 import { ApiError, auth, deleteMe, hasAccounts, loadCatalog, loadMe, saveMe } from './client'
-import { createSaver, type SaveStatus } from './saver'
+import { createSaver } from './saver'
 
 type Status = 'demo' | 'loading' | 'signed-out' | 'setup' | 'ready' | 'failed'
 
 type Account = {
   status: Status
-  saving: SaveStatus
   /** Why the last sign-in didn't work, in words for the student. */
   problem: string
   signIn: () => Promise<void>
   signOut: () => Promise<void>
   remove: () => Promise<void>
   retry: () => void
+  /** Saves now instead of waiting for autosave. Resolves to whether it worked. */
+  save: () => Promise<boolean>
   /** Saves, then loads the record again, so courses come back with the labels SFU gave them that term. */
   sync: () => Promise<void>
 }
@@ -36,6 +37,7 @@ const recordOf = ({ profile: p, attempts, coop, overrides, auto, programs, admit
 })
 
 const NOT_ALLOWED = 'That account can’t be used here. Sign in with a Google account that has a verified email.'
+const NOT_SAVED = 'Your changes aren’t saved yet. We’ll keep trying.'
 const NOT_FINISHED = 'Google sign-in didn’t finish. Try again.'
 
 /** Signs the student in, loads their record into the store, and saves it as it changes. */
@@ -47,7 +49,6 @@ export function AccountProvider({ children }: { children: ReactNode }) {
   const [loaded, setLoaded] = useState<'no' | 'yes' | 'failed'>('no')
   const [attempt, setAttempt] = useState(0)
   const [noCatalog, setNoCatalog] = useState(false)
-  const [saving, setSaving] = useState<SaveStatus>('saved')
   const [problem, setProblem] = useState(() => {
     if (!hasAccounts) return ''
     const q = new URLSearchParams(`${location.search}&${location.hash.slice(1)}`)
@@ -70,7 +71,16 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     }
     return false
   }
-  const [saver] = useState(() => createSaver<StudentRecord>({ save: saveMe, onStatus: setSaving, onError: (e) => onSaveError.current(e) }))
+  /** Saving is quiet until it fails. Then it says so once, not on every retry. */
+  const warned = useRef(false)
+  const [saver] = useState(() => createSaver<StudentRecord>({
+    save: saveMe,
+    onStatus: (s) => {
+      if (s === 'failed' && !warned.current) toast(NOT_SAVED)
+      if (s !== 'saving') warned.current = s === 'failed'
+    },
+    onError: (e) => onSaveError.current(e),
+  }))
 
   useEffect(() => {
     if (state.catalog) return
@@ -143,11 +153,17 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     await auth!.signOut({ scope: 'local' })
   }, [saver])
 
-  const sync = useCallback(async () => {
-    if (!auth) return
+  const save = useCallback(async () => {
+    if (!auth) return true
     await new Promise((r) => setTimeout(r)) // lets the change reach the saver first
-    if (await saver.flush()) reload()
-  }, [saver, reload])
+    const ok = await saver.flush()
+    if (!ok) toast(NOT_SAVED)
+    return ok
+  }, [saver, toast])
+
+  const sync = useCallback(async () => {
+    if (auth && await save()) reload()
+  }, [save, reload])
 
   const remove = useCallback(async () => {
     await deleteMe()
@@ -164,7 +180,7 @@ export function AccountProvider({ children }: { children: ReactNode }) {
     : loaded === 'no' ? 'loading'
     : state.onboarded ? 'ready' : 'setup'
 
-  const account = useMemo(() => ({ status, saving, problem, signIn, signOut, remove, retry: reload, sync }), [status, saving, problem, signIn, signOut, remove, reload, sync])
+  const account = useMemo(() => ({ status, problem, signIn, signOut, remove, retry: reload, save, sync }), [status, problem, signIn, signOut, remove, reload, save, sync])
   return <AccountContext value={account}>{children}</AccountContext>
 }
 
