@@ -21,7 +21,8 @@ const electives = many('HIST 102', 'HIST 200', 'HIST 210', 'POL 100', 'POL 200',
 
 /** 30 upper division computing units: 307, 376W, three other areas, four at the 400 level and one more. */
 const cmpt30 = [...core, ...many('CMPT 310', 'CMPT 371', 'CMPT 354', 'CMPT 410', 'CMPT 420', 'CMPT 431', 'CMPT 454', 'CMPT 361')]
-const bsc = [...lower, ...cmpt30, ...breadth, ...electives, ...many('MACM 316', 'HIST 300', 'HIST 301', 'HIST 302', 'POL 300')]
+/** Two table courses on top of the 30 units, one of them math. */
+const bsc = [...lower, ...cmpt30, ...many('CMPT 383', 'MACM 401', 'MACM 316'), ...breadth, ...electives, ...many('HIST 300', 'HIST 301')]
 const psyc = many('PSYC 201', 'PSYC 210', 'PSYC 300', 'PSYC 301')
 const ba = [...lower, ...cmpt30, took('CMPT 303'), ...psyc, ...breadth, ...electives, ...many('HIST 300', 'HIST 301', 'HIST 302')]
 
@@ -56,7 +57,7 @@ describe.each([...NOW.map(([n, a, w]) => [`${n}, Fall 2026 on`, a, w] as const),
   it('names exactly the course that is missing', () => {
     expect(open(run([...without(done, 'STAT 271'), took('HIST 103')], who))).toEqual(['/ld-all missing'])
     // Swapped for another computing course, so only the course itself is missing.
-    expect(open(run([...without(done, 'CMPT 376W'), took('CMPT 383'), took('HIST 106W', 'W')], who))).toEqual(['/ud-core missing', ':wqb/w-ud missing'])
+    expect(open(run([...without(done, 'CMPT 376W'), took('CMPT 384'), took('HIST 106W', 'W')], who))).toEqual(['/ud-core missing', ':wqb/w-ud missing'])
   })
   it('does not accept a failed course, or a D in the writing course', () => {
     expect(open(run([...graded(done, 'CMPT 225', 'F'), took('HIST 103')], who))).toEqual(['/ld-all low_grade'])
@@ -94,17 +95,17 @@ describe.each([...NOW.map(([n, a, w]) => [`${n}, Fall 2026 on`, a, w] as const),
 
 describe('Computing Science from Fall 2026', () => {
   it('needs four different areas', () => {
-    const three = [...without(bsc, 'CMPT 354', 'CMPT 454', 'CMPT 361'), ...many('CMPT 417', 'CMPT 405', 'CMPT 308')]
+    const three = [...without(bsc, 'CMPT 354', 'CMPT 454', 'CMPT 361', 'CMPT 383'), ...many('CMPT 417', 'CMPT 405', 'CMPT 308', 'CMPT 409')]
     expect(open(run(three))).toEqual(['/breadth missing'])
   })
   it('lets an area course count toward the 400 level units', () => {
-    expect(open(run([...without(bsc, 'CMPT 310', 'CMPT 361'), ...many('CMPT 383', 'CMPT 308')]))).toEqual([])
+    expect(open(run([...without(bsc, 'CMPT 310', 'CMPT 361'), ...many('CMPT 384', 'CMPT 308')]))).toEqual([])
   })
   it('asks about CMPT 415 instead of counting it', () => {
     expect(open(run([...without(bsc, 'CMPT 420'), took('CMPT 415')]))).toEqual(['/depth needs_advisor'])
   })
   it('wants 30 CMPT units in the BSc and 33 in the BA', () => {
-    expect(open(run([...without(bsc, 'CMPT 361'), took('MACM 401')]))).toEqual(['/ud-cmpt missing'])
+    expect(open(run([...without(bsc, 'CMPT 361', 'CMPT 383'), ...many('MATH 308', 'HIST 302')]))).toEqual(['/ud-cmpt missing'])
     expect(open(run([...without(ba, 'CMPT 303'), took('MACM 401')], { degree: 'ba' }))).toEqual(['/ud-cmpt missing'])
   })
   it('wants the BA’s 15 units in one subject, six of them upper division', () => {
@@ -115,11 +116,27 @@ describe('Computing Science from Fall 2026', () => {
   })
 })
 
+describe('the BSc’s two table courses', () => {
+  it('come on top of the 30 computing units', () => {
+    expect(open(run([...without(bsc, 'MACM 401'), took('HIST 302')]))).toEqual(['/tables missing'])
+    expect(open(run([...without(bsc, 'MACM 401', 'CMPT 383'), ...many('HIST 302', 'POL 300')]))).toEqual(['/tables missing'])
+  })
+  it('never include MACM 316, or a course outside the tables', () => {
+    expect(open(run([...without(bsc, 'MACM 401'), took('MATH 320')]))).toEqual(['/tables missing'])
+  })
+  it('can be all computing, or all math', () => {
+    expect(open(run([...without(bsc, 'MACM 401'), took('CMPT 308')]))).toEqual([])
+    expect(open(run([...without(bsc, 'CMPT 383'), took('MATH 308')]))).toEqual([])
+  })
+  it('are not asked of the BA', () => { expect(open(run(ba, { degree: 'ba' }))).toEqual([]) })
+})
+
 describe('Computing Science under the Fall 2024 rules', () => {
   const who: Who = { admitted: '2024-7' }
   it('is not done with what is enough today', () => {
-    expect(open(run(bsc, { declared: '2026-7' }))).toEqual([])
-    expect(open(run(bsc, who)).length).toBeGreaterThan(0)
+    const four = [...without(bsc, 'CMPT 361', 'CMPT 383'), ...many('CMPT 308', 'CMPT 417')]
+    expect(open(run(four, { declared: '2026-7' }))).toEqual([])
+    expect(open(run(four, who)).length).toBeGreaterThan(0)
   })
   it('does not count one course for both an area and the 400 level units', () => {
     // Still five areas and enough units, but one 400 level course would have to count twice.
