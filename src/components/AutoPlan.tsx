@@ -9,12 +9,8 @@ import { GRADUATION_TERMS } from '../pages/Profile'
 import { isDraft, planInput, useStore } from '../state/store'
 import { Icon } from './Icon'
 
-const FIT = { ok: '', heavy: ' · heavy load', too_soon: ' · too soon' }
+const FIT = { ok: '', heavy: '', too_soon: ' · too soon' }
 const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`
-
-const FOLDED = 'waypoint.autoplan.folded'
-const readFolded = () => { try { return localStorage.getItem(FOLDED) === '1' } catch { return false } }
-const saveFolded = (on: boolean) => { try { localStorage.setItem(FOLDED, on ? '1' : '0') } catch { /* Storage can be blocked. It still folds for now. */ } }
 
 /** `ready` terms of `total` have been handed over from their skeletons. */
 export type Progress = { ready: number; total: number }
@@ -25,8 +21,6 @@ export function AutoPlan({ progress }: { progress: Progress | null }) {
   const { auto, attempts, coop, overrides, programs, admittedTo, profile } = state
   const { graduation, transferCredits, admitted } = profile
   const id = useId()
-  const [folded, setFolded] = useState(readFolded)
-  const fold = (on: boolean) => { setFolded(on); saveFolded(on) }
   const choices = useMemo(
     () => (auto.on ? graduationChoices(planInput({ attempts, coop, overrides, auto, programs, admittedTo, profile: { graduation: '', transferCredits, admitted } }), GRADUATION_TERMS) : []),
     [auto, attempts, coop, overrides, programs, admittedTo, transferCredits, admitted],
@@ -41,29 +35,22 @@ export function AutoPlan({ progress }: { progress: Progress | null }) {
 
   return (
     <section className="card auto" aria-labelledby={`${id}-title`}>
-      <div className="row between gap-16">
-        <div className="grow"><h2 id={`${id}-title`}>Auto plan</h2>
-          {auto.on && folded ? (progress ? <Building {...progress} /> : <p className="small">{derived.plan && programs.length ? summary(derived.plan, graduation, coops) : programs.length ? 'Choose when you want to graduate to see your plan.' : 'Choose your program in Profile first.'}</p>)
-            : <p className="small">Fills every term up to graduation, and updates as you change these.</p>}
+      <div className="auto-bar">
+        <div><h2 id={`${id}-title`}>Auto plan</h2>
+          {!auto.on && <p className="small">Fills every term up to graduation.</p>}
         </div>
-        <div className="row gap-12">
-          <button type="button" role="switch" className="switch" aria-labelledby={`${id}-title`} aria-checked={auto.on} onClick={() => { if (!auto.on) fold(false); dispatch({ type: 'auto', auto: { on: !auto.on } }) }}><i /></button>
-          {auto.on && <button type="button" className="x fold-btn" aria-expanded={!folded} aria-controls={`${id}-body`} aria-label={folded ? 'Show auto plan options' : 'Hide auto plan options'} title={folded ? 'Show options' : 'Hide options'} onClick={() => fold(!folded)}><span className={`chev ${folded ? '' : 'flip'}`}><Icon name="chevron" /></span></button>}
-        </div>
-      </div>
-      {auto.on && (
-        <div className="fold" id={`${id}-body`} data-open={!folded} inert={folded}><div>
+        {auto.on && (
           <div className="auto-choices">
-            <div><label htmlFor={`${id}-grad`}>Graduate in</label>
+            <div><label htmlFor={`${id}-grad`}>Graduate</label>
               <select id={`${id}-grad`} value={graduation} onChange={(e) => graduate(e.target.value)}>
                 {!graduation && <option value="">Choose a term</option>}
                 {listed.map(({ term, fit }) => <option key={term} value={term} disabled={fit === 'too_soon' && term !== graduation}>{termName(term)}{FIT[fit]}</option>)}
               </select>
             </div>
-            <div><span id={`${id}-summer`}>Summer classes</span>
-              <button type="button" role="switch" className="switch" aria-labelledby={`${id}-summer`} aria-checked={auto.summers} onClick={() => dispatch({ type: 'auto', auto: { summers: !auto.summers } })}><i /></button>
+            <div><span id={`${id}-summer`}>Summer</span>
+              <button type="button" role="switch" className="switch" aria-label="Summer classes" aria-checked={auto.summers} onClick={() => dispatch({ type: 'auto', auto: { summers: !auto.summers } })}><i /></button>
             </div>
-            <div role="group" aria-labelledby={`${id}-coop`}><span id={`${id}-coop`}>Co-op terms</span>
+            <div role="group" aria-label="Co-op terms"><span>Co-op</span>
               <span className="stepper">
                 <button type="button" aria-label="Fewer co-op terms" disabled={coops <= marked} title={marked && coops <= marked ? 'You marked these co-op terms yourself. Undo one below first.' : undefined} onClick={() => setCoops(coops - 1)}><Icon name="minus" size={14} /></button>
                 <output aria-live="polite">{coops}</output>
@@ -71,11 +58,14 @@ export function AutoPlan({ progress }: { progress: Progress | null }) {
               </span>
             </div>
           </div>
-          <div className="auto-status">
-            {progress && <Building {...progress} />}
-            <div role="status" data-hidden={!!progress}>{!programs.length ? <p className="auto-verdict">Choose your program in Profile first, so there’s something to plan.</p> : derived.plan ? <Verdict plan={derived.plan} graduation={graduation} choices={choices} coops={coops} graduate={graduate} /> : <p className="auto-verdict">Choose when you want to graduate to see your plan.</p>}</div>
-          </div>
-        </div></div>
+        )}
+        <button type="button" role="switch" className="switch auto-on" aria-labelledby={`${id}-title`} aria-checked={auto.on} onClick={() => dispatch({ type: 'auto', auto: { on: !auto.on } })}><i /></button>
+      </div>
+      {auto.on && (
+        <div className="auto-status">
+          {progress && <Building {...progress} />}
+          <div role="status" data-hidden={!!progress}>{!programs.length ? <p className="auto-verdict">Choose your program in Profile first, so there’s something to plan.</p> : derived.plan ? <Verdict plan={derived.plan} graduation={graduation} choices={choices} coops={coops} graduate={graduate} /> : <p className="auto-verdict">Choose when you want to graduate to see your plan.</p>}</div>
+        </div>
       )}
     </section>
   )
@@ -84,17 +74,6 @@ export function AutoPlan({ progress }: { progress: Progress | null }) {
 const loadsOf = (plan: Plan) => plan.study
   .map((t) => [...plan.attempts.filter((a) => isDraft(a) && a.term === t), ...(plan.slots[t] ?? [])].reduce((n, x) => n + x.credits, 0))
   .filter((n) => n > 0)
-
-/** What the folded block says, so the result stays in view. */
-function summary(plan: Plan, graduation: TermId, coops: number) {
-  const loads = loadsOf(plan)
-  const [low, high] = [Math.min(...loads), Math.max(...loads)]
-  return [
-    plan.ok ? termName(graduation) : `${termName(graduation)} is too soon`,
-    plan.ok && loads.length > 0 && `${low === high ? low : `${low} to ${high}`} credits a term${plan.heavy ? ', heavy' : ''}`,
-    coops > 0 && plural(coops, 'co-op term'),
-  ].filter(Boolean).join(' · ')
-}
 
 const Building = ({ ready, total }: Progress) => (
   <div className="building" role="progressbar" aria-label="Planning your terms" aria-valuemin={0} aria-valuemax={total} aria-valuenow={ready}>
@@ -125,7 +104,8 @@ function Verdict({ plan, graduation, choices, coops, graduate }: { plan: Plan; g
       </div>
     )
   const notes = [
-    !mine && 'This only plans SFU’s general degree rules, because we don’t have your major yet.',
+    loads.length > 0 && `${plural(loads.length, 'study term')} of ${low === high ? low : `${low} to ${high}`} credits${coops > 0 ? `, plus ${plural(coops, 'co-op term')}` : ''}.`,
+    plan.heavy && `SFU recommends ${NORMAL_LOAD} and allows ${MAX_LOAD}.`,
     total > DEGREE_CREDITS + 3 && `You’d finish with about ${Math.round(total)} credits, because your major and minor together need more than ${DEGREE_CREDITS}.`,
     loads.length > 0 && low < FULL_TIME && `Some terms are under ${FULL_TIME} credits, which SFU counts as part time.`,
     coops > 0 && coops < 3 && 'SFU’s co-op designation needs 3 work terms.',
@@ -136,12 +116,24 @@ function Verdict({ plan, graduation, choices, coops, graduate }: { plan: Plan; g
     <>
       <div className={`auto-verdict ${plan.heavy || plan.gaps.length ? 'heavy' : 'good'}`}>
         <Icon name={plan.heavy || plan.gaps.length ? 'warn' : 'check'} size={15} />
-        <p><b>{when} {plan.gaps.length ? 'fits, with something left to do.' : plan.heavy ? 'works, but it’s heavy.' : 'works.'}</b> {loads.length ? `${plural(loads.length, 'study term')} of ${low === high ? low : `${low} to ${high}`} credits` : 'Nothing left to place'}{coops > 0 && `, plus ${plural(coops, 'co-op term')}`}.
-          {plan.heavy && ` SFU recommends ${NORMAL_LOAD} and allows ${MAX_LOAD}.`}</p>
+        <p><b>{when} {plan.gaps.length ? 'fits, with something left to do' : plan.heavy ? 'is heavy' : 'works'}</b> · {loads.length ? `up to ${high} credits a term` : 'nothing left to place'}
+          <Info lines={notes} /></p>
         {plan.heavy && lighter && <button type="button" className="pill-btn" onClick={() => graduate(lighter.term)}>Lighter: {termName(lighter.term)}</button>}
       </div>
       {plan.gaps.length > 0 && <p className="small"><b>Not in this plan:</b> {plan.gaps.join(', ')}. Courses alone can’t finish {plan.gaps.length === 1 ? 'it' : 'these'}. See Requirement areas for why.</p>}
-      <p className="small">{notes.join(' ')}</p>
+      {!mine && <p className="small">This only plans SFU’s general degree rules, because we don’t have your major yet.</p>}
     </>
+  )
+}
+
+/** The fine print, one tap or hover away. */
+function Info({ lines }: { lines: (string | false)[] }) {
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  return (
+    <span className="info" data-open={open} onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false) }} onBlur={() => setOpen(false)}>
+      <button type="button" aria-label="About this plan" aria-expanded={open} aria-describedby={id} onClick={(e) => { e.currentTarget.focus(); setOpen(!open) }}>i</button>
+      <span className="tip" role="tooltip" id={id}>{lines.filter(Boolean).map((line) => <span key={String(line)}>{line}</span>)}</span>
+    </span>
   )
 }
