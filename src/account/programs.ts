@@ -1,6 +1,6 @@
 import type { TermId } from '../engine/types'
 
-/** `admittedTo` holds when a student got into Beedie, or declared a major, by its code. */
+/** `admittedTo` holds when a student got into Beedie, or declared a major or concentration, by its code. */
 export type Choice = { programs: string[]; admittedTo: Record<string, TermId> }
 
 /** Being in any business program means the student was admitted to Beedie. */
@@ -22,6 +22,17 @@ export function standing({ programs, admittedTo }: Choice, admitted: TermId): { 
   return { programs: [...mine.programs, 'beedie'], admitted: { ...mine.admitted, ...(beedie && { 'bus-major': beedie }) } }
 }
 export const asksBeedie = inBeedie
+
+/**
+ * When the student's own rules for a program were set. `exact` is what they told us. `earliest` is the first term it could have been:
+ * nobody declares a business concentration before getting into Beedie, or anything before getting into SFU.
+ * server/db.ts picks the same calendar.
+ */
+export function declaredIn(code: string, admittedTo: Record<string, TermId>, admitted: TermId): { exact?: TermId; earliest: TermId } {
+  const exact = admittedTo[code] ?? (code === 'bus-major' ? admittedTo.beedie : undefined)
+  const earliest = exact ?? (code.startsWith('bus-') && code !== 'bus-minor' ? admittedTo.beedie : undefined) ?? admitted
+  return { ...(exact && { exact }), earliest }
+}
 
 /** SFU's computing minor is for students whose major is outside computing. */
 export const minorFits = (minor: string, programs: string[]) => !(minor === 'cmpt-minor' && computingMajor(programs))

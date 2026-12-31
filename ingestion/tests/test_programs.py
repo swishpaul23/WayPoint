@@ -68,7 +68,8 @@ def test_same_as_reads_the_other_terms_draft():
 
 
 @pytest.mark.parametrize("term, codes", [("2027/spring", {"bus-major", "bus-finance", "cmpt-minor", "sfu-major", "cmpt-bsc", "cmpt-ba", "cmpt-bsc-ai", "cmpt-ba-theory"}),
-                                         ("2026/fall", {"cmpt-bsc", "cmpt-ba"}), ("2024/fall", {"cmpt-bsc", "cmpt-ba"})])
+                                         ("2026/fall", {"cmpt-bsc", "cmpt-ba", "bus-major", "bus-marketing"}), ("2026/summer", {"bus-major", "bus-strategy"}), ("2026/spring", {"bus-major"}),
+                                         ("2025/fall", {"bus-major", "bus-finance"}), ("2024/fall", {"cmpt-bsc", "cmpt-ba", "bus-major"}), ("2024/spring", {"bus-finance"}), ("2023/fall", {"bus-major", "bus-hr"})])
 def test_every_real_draft_can_be_said_and_stays_free_of_page_text(term, codes):
     found = drafts(term)
     assert codes <= set(found)

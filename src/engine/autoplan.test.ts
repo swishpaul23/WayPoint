@@ -8,7 +8,7 @@ import type { Attempt, Course, Grade } from './types'
 
 // The real Spring 2027 rules: university, Business major, Finance and the Computing Science minor.
 const CODES = ['sfu-major', 'bus-major', 'bus-finance']
-const programsOf = (codes: string[]) => codes.flatMap((c) => toPrograms(DEMO_CATALOG.programs.find((p) => p.code === c)!))
+const programsOf = (codes: string[]) => codes.flatMap((c) => toPrograms(DEMO_CATALOG.programs.find((p) => p.code === c && p.calendar_term === '2027-1')!))
 const courses = new Map<string, Course>(DEMO_CATALOG.courses.map((c) => [c.code, c]))
 const find = (code: string) => courses.get(code)
 const START = '2027-1'

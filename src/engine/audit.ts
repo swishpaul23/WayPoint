@@ -28,6 +28,8 @@ export type Program = {
   overlay?: boolean
   /** Set when the student's own calendar is older than any we have. Nothing here can be called done, and this says why. */
   tooOld?: string
+  /** Later versions that could be the student's instead, when we don't know when they declared it. */
+  maybe?: Program[]
 }
 
 export type AuditCourse = { code: string; title?: string; credits: number; status: Status; grade?: Grade | Mark
@@ -82,6 +84,32 @@ type Leaf = { program: Program; area: Area }
  * major or minor, though it can still be an elective in the other (SFU Calendar, Credentials Offered).
  */
 export function auditAll(programs: Program[], record: Context, overrides: Record<string, string> = {}): AuditProgram[] {
+  const mine = auditOnce(programs, record, overrides)
+  return mine.map((result, i) => (programs[i]!.maybe ?? []).reduce((r, other) =>
+    differ(r, auditOnce(programs.map((p, k) => (k === i ? other : p)), record, overrides)[i]!), result))
+}
+
+const onTrack = (s: Status) => rank(s) >= rank('planned')
+
+/** Where two versions of a program disagree about an area, neither answer is safe to show, so it says to ask. */
+function differ(mine: AuditProgram, other: AuditProgram): AuditProgram {
+  const theirs = new Map(other.areas.flatMap(function leaves(a): [string, Status][] { return a.children.length ? a.children.flatMap(leaves) : [[a.id, a.status]] }))
+  const text = 'SFU changed this, and the answer depends on when you declared. Set the term in Profile, or ask an advisor'
+  const read = (a: AuditArea): AuditArea => {
+    if (a.children.length) {
+      const children = a.children.map(read)
+      return { ...a, children, status: weakest(children.map((c) => c.status)) }
+    }
+    const status = theirs.get(a.id)
+    if (status === undefined || status === a.status || (onTrack(status) === onTrack(a.status) && !onTrack(status))) return a
+    if (onTrack(status) && onTrack(a.status)) return rank(status) < rank(a.status) ? { ...a, status } : a
+    return { ...a, status: 'needs_advisor', reasons: a.reasons.some((r) => r.text === text) ? a.reasons : [...a.reasons, { status: 'needs_advisor', text }] }
+  }
+  const areas = mine.areas.map(read)
+  return { ...mine, areas, status: weakest(areas.map((a) => a.status)) }
+}
+
+function auditOnce(programs: Program[], record: Context, overrides: Record<string, string>): AuditProgram[] {
   const ctx = credited(record)
   const leaves: Leaf[] = programs.flatMap((program) => leavesOf(program.areas).map((area) => ({ program, area })))
   const holds: Attempt[][] = leaves.map(() => [])

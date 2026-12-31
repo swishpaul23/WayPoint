@@ -134,9 +134,18 @@ export const save = (sql: Sql, sub: string, version: number, r: StudentRecord): 
       INSERT INTO student.student_term (student_id, term, is_coop, coop_course)
       SELECT ${id}::uuid, n.term, true, n.course FROM jsonb_to_recordset(${coop}::jsonb) AS n(term int, course text)`
 
-    if (r.programs) await setPrograms(tx, id, r.programs, toCode(r.profile.admitted), Object.fromEntries(Object.entries(r.admittedTo ?? {}).map(([k, t]) => [k, toCode(t)])))
+    if (r.programs) await setPrograms(tx, id, r.programs, toCode(r.profile.admitted), startOf(r))
     return saved.version
   })
+
+/** By program code, the first term its rules could be from. The same as declaredIn in src/account/programs.ts, which the app uses. */
+function startOf({ programs = [], admittedTo = {} }: StudentRecord): Record<string, number> {
+  const inBeedie = (code: string) => code.startsWith('bus-') && code !== 'bus-minor'
+  return Object.fromEntries(programs.flatMap((code) => {
+    const term = admittedTo[code] ?? (inBeedie(code) ? admittedTo.beedie : undefined)
+    return term ? [[code, toCode(term)]] : []
+  }))
+}
 
 /**
  * Links each program to the calendar nearest to when the student declared it, or was admitted if they haven't said:

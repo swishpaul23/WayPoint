@@ -1,0 +1,17 @@
+{
+ "code": "bus-finance",
+ "name": "Finance concentration",
+ "kind": "concentration",
+ "parent": "bus-major",
+ "page": "bus-major",
+ "skipped": {
+  "*": "Belongs to the major or another concentration."
+ },
+ "wording": {
+  "Area of Concentration > Finance": "eb134d63439f2c0fc2ea9c7a00a2745a5ac2b084739a717c9c4a2ba63cd9ec91"
+ },
+ "requirements": [
+  {"key": "all", "label": "Required courses", "kind": "courses", "section": "Area of Concentration > Finance", "uses_courses": false, "reading": "SFU asks for a C- in core and lower division courses, but not here, so any pass counts. SFU no longer offers BUS 316 or 413, so without them the app says to ask. BUS 313 gives no credit after BUS 413, but SFU doesn’t say it replaces it here.", "rule": {"type": "all", "of": [{"type": "course", "course": "BUS 315"}, {"type": "any", "of": [{"type": "course", "course": "BUS 316"}, {"type": "manual", "reason": "BUS 316 last ran in Summer 2025. Ask an advisor what can take its place"}]}, {"type": "any", "of": [{"type": "course", "course": "BUS 413"}, {"type": "manual", "reason": "BUS 313 replaced BUS 413 in Fall 2025. Ask an advisor whether yours counts, or what can take its place"}]}]}},
+  {"key": "choice", "label": "Two more finance courses", "kind": "courses", "section": "Area of Concentration > Finance", "uses_courses": false, "rule": {"type": "any", "of": [{"type": "courses_from", "min_courses": 2, "filter": {"courses": ["BUS 410", "BUS 411", "BUS 414", "BUS 415", "BUS 417", "BUS 418", "BUS 419"]}}, {"type": "all", "of": [{"type": "courses_from", "min_courses": 2, "filter": {"courses": ["BUS 410", "BUS 411", "BUS 414", "BUS 415", "BUS 417", "BUS 418", "BUS 419", "BUS 490", "BUS 491", "BUS 492", "BUS 493", "BUS 494", "BUS 495"]}}, {"type": "manual", "reason": "BUS 490 to 495 count only when the topic is finance"}]}]}}
+ ]
+}

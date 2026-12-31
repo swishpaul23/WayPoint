@@ -1,0 +1,17 @@
+{
+ "code": "bus-strategy",
+ "name": "Strategic Analysis concentration",
+ "kind": "concentration",
+ "parent": "bus-major",
+ "page": "bus-major",
+ "skipped": {
+  "*": "Belongs to the major or another concentration."
+ },
+ "wording": {
+  "Area of Concentration > Strategic Analysis": "79c4a924ad3d62342a5e1347848dc6e829733306b264bd4901d9fc9a5c361749"
+ },
+ "requirements": [
+  {"key": "all", "label": "Required course", "kind": "courses", "section": "Area of Concentration > Strategic Analysis", "uses_courses": false, "reading": "BUS 478 is also a core course, where it needs a C-.", "rule": {"type": "course", "course": "BUS 478"}},
+  {"key": "choice", "label": "Three strategy courses", "kind": "courses", "section": "Area of Concentration > Strategic Analysis", "uses_courses": false, "reading": "SFU asks for a C- in core and lower division courses, but not here, so any pass counts.", "rule": {"type": "all", "of": [{"type": "any", "of": [{"type": "courses_from", "min_courses": 3, "filter": {"courses": ["BUS 307", "BUS 371", "BUS 471", "BUS 479"]}}, {"type": "all", "of": [{"type": "courses_from", "min_courses": 3, "filter": {"courses": ["BUS 307", "BUS 371", "BUS 471", "BUS 479", "BUS 490", "BUS 491", "BUS 492", "BUS 493", "BUS 494", "BUS 495"]}}, {"type": "manual", "reason": "BUS 490 to 495 count only when the topic is strategic analysis"}]}]}, {"type": "note", "text": "SFU strongly advises adding a second concentration"}]}}
+ ]
+}

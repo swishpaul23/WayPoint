@@ -85,7 +85,9 @@ const MOST_ADDED = 250
  * Required courses are named. Where the student has a choice, a stand-in holds the place,
  * so one course that counts in several areas is only planned once.
  */
-function workLeft({ programs, find, ctx, overrides, start, end }: PlanInput): Work {
+function workLeft({ programs: all, find, ctx, overrides, start, end }: PlanInput): Work {
+  // Plans for the earliest rules that could be the student's. Checking every later version at each step would be too slow.
+  const programs = all.map(({ maybe: _, ...p }) => p)
   const isPinned = (a: Attempt) => a.term !== null && a.term >= start && a.term <= end
   const base = ctx.attempts.filter((a) => a.state !== 'draft' || isPinned(a))
   const todo: Todo[] = ctx.attempts.filter((a) => a.state === 'draft' && !isPinned(a)).map((a) => ({ ...a, term: null }))
