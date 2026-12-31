@@ -11,7 +11,7 @@ from .shape import Unexpected, details, term_code, undergraduate
 WORKERS = 3
 
 
-def fetch(api: Api, term: str, folder: Path, only: list[str] | None = None, offered_only: bool = False, say=print) -> Path:
+def fetch(api: Api, term: str, folder: Path, only: list[str] | None = None, offered_only: bool = False, past: bool = False, say=print) -> Path:
     term_code(term)
     parts = folder / term.replace("/", "-")
     parts.mkdir(parents=True, exist_ok=True)
@@ -27,15 +27,15 @@ def fetch(api: Api, term: str, folder: Path, only: list[str] | None = None, offe
         saved = parts / f"{department}.json"
         if saved.exists() and _covers(saved, offered_only):
             continue
-        result = _department(api, term, department, offered_only)
+        result = _department(api, term, department, offered_only, past)
         _write(saved, result)
         say(f"{department.upper()}: {len(result['courses'])} courses")
     return parts
 
 
-def _department(api: Api, term: str, department: str, offered_only: bool) -> dict:
+def _department(api: Api, term: str, department: str, offered_only: bool, past: bool) -> dict:
     numbers = [n for n in api.get(*term.split("/"), department) or [] if undergraduate(n["value"])]
-    read = (lambda n: _listed(department, n)) if offered_only else (lambda n: course_in(api, term, department, n))
+    read = (lambda n: _listed(department, n)) if offered_only else (lambda n: course_in(api, term, department, n, past))
     with ThreadPoolExecutor(WORKERS) as pool:
         courses = [c for c in pool.map(read, numbers) if c]
     return {"term": term, "offered_only": offered_only, "courses": courses}
@@ -45,9 +45,18 @@ def _listed(department: str, number: dict) -> dict:
     return {"subject": department.upper(), "number": number["text"].upper(), "title": number.get("title") or "", "sections": None, "details": None}
 
 
-def course_in(api: Api, term: str, department: str, number: dict) -> dict | None:
-    """Keeps course facts only. Instructor names and contact details in the outline are left behind."""
+def course_in(api: Api, term: str, department: str, number: dict, past: bool = False) -> dict | None:
+    """Keeps course facts only. Instructor names and contact details in the outline are left behind.
+
+    `past` skips counting sections, which only matters for terms still to come. Nearly every course
+    has a section D100, so asking for it first saves half the requests.
+    """
     path = (*term.split("/"), department, number["value"])
+    if past:
+        course = _listed(department, number)
+        _read(course, api.get(*path, "d100"))
+        if course["details"] or "problem" in course:
+            return course
     sections = api.get(*path)
     # SFU lists a few courses that have no sections. Those aren't being taught.
     if not sections:
@@ -57,21 +66,25 @@ def course_in(api: Api, term: str, department: str, number: dict) -> dict | None
     course["sections"] = len(main)
     # Some sections have no outline, so try the next one.
     for section in main:
-        outline = api.get(*path, section["value"])
-        if not outline or not outline.get("info"):
-            continue
-        try:
-            course["details"] = details(outline["info"])
-        except Unexpected as problem:
-            course["problem"] = str(problem)
-            break
-        if course["details"]:
+        _read(course, api.get(*path, section["value"]))
+        if course["details"] or "problem" in course:
             break
     return course
 
 
+def _read(course: dict, outline) -> None:
+    if not outline or not outline.get("info"):
+        return
+    try:
+        course["details"] = details(outline["info"])
+    except Unexpected as problem:
+        course["problem"] = str(problem)
+
+
 def _covers(saved: Path, offered_only: bool) -> bool:
-    return offered_only or not json.loads(saved.read_text())["offered_only"]
+    """Departments with wording this code couldn't read are fetched again, in case it can now."""
+    data = json.loads(saved.read_text())
+    return (offered_only or not data["offered_only"]) and not any("problem" in c for c in data["courses"])
 
 
 def _write(path: Path, data: dict) -> None:

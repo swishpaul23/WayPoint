@@ -5,8 +5,8 @@ import html
 import re
 
 SEASONS = {"spring": 1, "summer": 4, "fall": 7}
-LABELS = {"writing": "W", "quantitative": "Q", "humanities": "B-Hum", "social sciences": "B-Soc", "social sci": "B-Soc", "science": "B-Sci",
-          "hum": "B-Hum", "soc": "B-Soc", "sci": "B-Sci"}  # SFU shortens these on some courses
+LABELS = {"writing": "W", "quantitative": "Q", "q": "Q", "humanities": "B-Hum", "social sciences": "B-Soc", "social sci": "B-Soc", "science": "B-Sci",
+          "hum": "B-Hum", "soc": "B-Soc", "soc sci": "B-Soc", "sci": "B-Sci", "sciences": "B-Sci"}  # SFU isn't consistent
 
 
 class Unexpected(ValueError):

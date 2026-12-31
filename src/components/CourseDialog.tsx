@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CATALOG, findCourse, SAME_AS } from '../data/catalog'
+import { CATALOG, findCourse } from '../data/catalog'
 import { attemptsOf, blockedBy, coursesIn, evaluate, termChoices, unlocks } from '../engine/rules'
 import { termName } from '../engine/terms'
 import type { Course, Status } from '../engine/types'
@@ -67,9 +67,9 @@ function Requisites({ course, onBack }: { course: Course; onBack: () => void }) 
   const ctx = derived.rules
   const statusOf = (code: string): Status => evaluate({ type: 'course', course: code, min_grade: 'C-' }, ctx).status
   const before = coursesIn(course.prereq)
-  const after = unlocks(course.code, CATALOG, SAME_AS).map((c) => c.code)
+  const after = unlocks(course.code, CATALOG).map((c) => c.code)
   const result = course.prereq && evaluate(course.prereq, ctx)
-  const message = !result ? 'No prerequisites for this course.'
+  const message = !result ? (course.unchecked ? 'SFU lists prerequisites for this course, but we haven’t added them yet. Check its course outline.' : findCourse(course.code) ? 'No prerequisites for this course.' : 'We don’t have this course’s details yet.')
     : result.status === 'met' ? 'You have completed every requirement.'
       : result.reasons.map((r) => r.text).join('. ') || 'The rest is in your plan.'
 
@@ -110,7 +110,7 @@ function Requisites({ course, onBack }: { course: Course; onBack: () => void }) 
             {before.map((c, i) => <path key={c} d={curve(200, top(i, before.length) + 32, mid)} className={`tone-${STATUS[statusOf(c)].tone}`} />)}
             {after.map((c, i) => <path key={c} d={curve(482, mid, top(i, after.length) + 32)} className="tone-none" />)}
           </svg>
-          {before.length ? before.map((c, i) => box(c, 0, top(i, before.length))) : <span className="req-node none empty" style={{ left: 0, top: mid - 32 }}>None</span>}
+          {before.length ? before.map((c, i) => box(c, 0, top(i, before.length))) : <span className="req-node none empty" style={{ left: 0, top: mid - 32 }}>{course.unchecked ? 'Not checked yet' : 'None'}</span>}
           {box(course.code, 282, mid - 32, true)}
           {after.length ? after.map((c, i) => box(c, 564, top(i, after.length))) : <span className="req-node none empty" style={{ left: 564, top: mid - 32 }}>Nothing listed</span>}
         </div>

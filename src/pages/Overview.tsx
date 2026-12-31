@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { hasAccounts } from '../account/client'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icon'
+import { NOT_LISTED, programTitle } from '../data/catalog'
 import { ADVISOR, CURRENT_TERM, DEGREE_CREDITS, REGISTRATION_OPENS, SCHEDULE } from '../data/sample'
 import { termName } from '../engine/terms'
 import { useStore } from '../state/store'
@@ -32,9 +33,11 @@ export function Overview() {
       <h1>Welcome back{state.profile.preferred && `, ${state.profile.preferred}`}.</h1>
       <p className="sub">See where you stand and make a plan for what’s next.</p>
 
+      {!state.programs.length && <div className="note"><b>Choose your program.</b> We now check your courses against SFU’s real requirements. <Link className="link" to="/app/profile">Choose it in Profile</Link></div>}
+
       <section className="hero-card" aria-label="Degree progress">
         <div>
-          <div className="hero-label">{state.profile.program.replace(', ', ' / ')}</div>
+          <div className="hero-label">{programTitle(state.programs) || (state.programs.length ? NOT_LISTED : 'No program chosen')}</div>
           <div className="hero-count"><b>{derived.credits}</b> / {DEGREE_CREDITS} credits completed</div>
           <div className="hero-bar"><i style={{ width: `${percent}%` }} /></div>
           <div className="hero-note">{percent}% complete{target && ` · Target graduation: ${termName(target)}`}</div>

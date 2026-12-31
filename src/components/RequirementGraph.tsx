@@ -131,7 +131,7 @@ export function RequirementGraph({ programs }: { programs: AuditProgram[] }) {
                 <g
                   key={n.id} ref={(el) => { if (el) balls.current.set(n.id, el); else balls.current.delete(n.id) }} className={`node ${n.kind} ${n.tone ?? ''}`}
                   role={plain ? undefined : 'button'} tabIndex={plain ? undefined : 0} aria-expanded={folds ? !closed.has(n.id) : undefined}
-                  aria-label={`${n.label}${n.count ? `, ${n.count.replace('/', ' of ')} credits` : ''}${n.status ? `, ${STATUS[n.status].label}` : ''}`}
+                  aria-label={`${n.label}${n.count ? `, ${n.count.replace('/', ' of ')}` : ''}${n.code && n.status ? `, ${STATUS[n.status].label}` : ''}`}
                   onPointerDown={(e) => {
                     if (e.button !== 0) return
                     e.currentTarget.setPointerCapture(e.pointerId)

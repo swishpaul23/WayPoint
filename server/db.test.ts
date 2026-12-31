@@ -30,6 +30,7 @@ const record: StudentRecord = {
   overrides: { 'cs-major:BUS 312': 'electives' },
   auto: { on: true, summers: false, coops: 2 },
   programs: [],
+  admittedTo: { beedie: '2025-7' },
 }
 
 describe.skipIf(!url)('database', () => {
@@ -45,7 +46,7 @@ describe.skipIf(!url)('database', () => {
     await admin.unsafe(`CREATE SCHEMA auth;
       CREATE TABLE auth.users (id uuid PRIMARY KEY, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb);
       CREATE TABLE auth.identities (user_id uuid REFERENCES auth.users ON DELETE CASCADE, provider text, identity_data jsonb);`)
-    for (const f of ['001_schema', '002_access', '003_supabase_accounts', '004_transfer_units', '005_auto_plan', '006_program_catalog', '007_course_loading', '008_no_further_credit', '009_degree_units', '010_student_programs'])
+    for (const f of ['001_schema', '002_access', '003_supabase_accounts', '004_transfer_units', '005_auto_plan', '006_program_catalog', '007_course_loading', '008_no_further_credit', '009_degree_units', '010_student_programs', '011_program_admission'])
       await admin.unsafe(readFileSync(`db/migrations/${f}.sql`, 'utf8'))
     await admin.unsafe(`CREATE ROLE waypoint_api LOGIN PASSWORD 'test' IN ROLE api_rw`)
     await admin.unsafe(`CREATE ROLE waypoint_ingest LOGIN PASSWORD 'test' IN ROLE ingest_rw`)
@@ -244,13 +245,17 @@ describe.skipIf(!url)('database', () => {
       await admin`INSERT INTO catalog.course_rule (course_id, effective_term, rule, source_text, status, reviewed_by) VALUES (${c!.id}, 1271, '{"type":"units","min":15}', 'SFU wording', 'published', ${by})`
       await admin`INSERT INTO catalog.course_exclusion (course_id, effective_term, blocked_by, only_if, source_text, status, reviewed_by) VALUES (${c!.id}, 1271, '{"courses":["CMNS 1"]}', NULL, 'SFU wording', 'published', ${by}), (${c!.id}, 1271, '{"courses":["DRAFT 1"]}', NULL, 'SFU wording', 'draft', NULL)`
       await admin`INSERT INTO catalog.course (subject, number, title, units, degree_units) VALUES ('BUS', '425', 'Co-op', 3, false)`
+      const [h] = await admin`INSERT INTO catalog.course (subject, number, title, units) VALUES ('HIST', '300', 'History', 4) RETURNING id`
+      await admin`INSERT INTO catalog.course_term (course_id, term, title, units, designations, prerequisites, corequisites) VALUES (${h!.id}, 1271, 'History', 4, '{}', '45 units', '')`
     })
 
     it('are the same for everyone, with no drafts and none of SFU’s wording', async () => {
       const c = await loadCatalog(api)
       expect(c.programs.map((p) => [p.code, p.calendar_term, p.requirements.map((r) => [r.key, r.parent, r.rule?.type])])).toEqual([
         ['fin', '2025-7', [['core', undefined, undefined], ['all', 'core', 'course']]], ['fin', '2027-1', [['core', undefined, undefined], ['all', 'core', 'course']]]])
-      expect(c.courses.find((x) => x.code === 'BUS 360W')).toEqual({ code: 'BUS 360W', title: 'Business Communication', credits: 4, prereq: { type: 'units', min: 15 } })
+      expect(c.courses.find((x) => x.code === 'BUS 360W')).toEqual({ code: 'BUS 360W', title: 'Business Communication', credits: 4, designations: [], prereq: { type: 'units', min: 15 } })
+      expect(c.courses.find((x) => x.code === 'HIST 300')).toMatchObject({ unchecked: true })
+      expect(c.courses.find((x) => x.code === 'BUS 425')).not.toHaveProperty('unchecked')
       expect(c.noCredit).toEqual({ 'BUS 360W': [{ blocked_by: { courses: ['CMNS 1'] } }] })
       expect(c.noDegreeUnits).toEqual(['BUS 425'])
       expect(JSON.stringify(c)).not.toContain('SFU wording')
@@ -275,6 +280,8 @@ describe.skipIf(!url)('database', () => {
     it('stay put when an older tab saves without them', async () => {
       await saveB({ programs: undefined })
       expect(await mine()).toEqual([['fin', 1257]])
+      await saveB({ admittedTo: undefined })
+      expect((await load(api, B)).record!.admittedTo).toEqual({ beedie: '2025-7' })
     })
     it.each([['a draft', 'secret'], ['a made-up program', 'nope']])('refuse %s, and save nothing', async (_, code) => {
       const before = (await load(api, B)).version

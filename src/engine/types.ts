@@ -71,6 +71,10 @@ export type Course = {
   description?: string
   topics?: string[]
   prereq?: Rule
+  /** WQB labels it carries now. */
+  designations?: string[]
+  /** SFU lists prerequisites that aren't in the app as a rule yet. */
+  unchecked?: boolean
 }
 
 /** One plain-language reason a rule is not simply met. */

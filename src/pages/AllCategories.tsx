@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { AddMenu } from '../components/AddMenu'
 import { CourseHelp } from '../components/CourseHelp'
 import { Icon } from '../components/Icon'
@@ -7,22 +7,20 @@ import { CATALOG } from '../data/catalog'
 import { subjectOf } from '../engine/grades'
 
 const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
-// "CS" and "ENG" exist only in the sample student's record, so they are not listed as subjects.
-const SUBJECTS = [...Map.groupBy(CATALOG.filter((c) => !['CS', 'ENG'].includes(subjectOf(c.code))), (c) => subjectOf(c.code))]
-  .map(([subject, courses]) => ({ subject, courses: courses.toSorted((a, b) => a.code.localeCompare(b.code)) }))
-  .sort((a, b) => a.subject.localeCompare(b.subject))
-
 export function AllCategories() {
   const { open } = useCourse()
   const [letter, setLetter] = useState('')
-  const shown = SUBJECTS.filter((s) => s.subject.startsWith(letter))
+  const subjects = useMemo(() => [...Map.groupBy(CATALOG, (c) => subjectOf(c.code))]
+    .map(([subject, courses]) => ({ subject, courses: courses.toSorted((a, b) => a.code.localeCompare(b.code)) }))
+    .sort((a, b) => a.subject.localeCompare(b.subject)), [])
+  const shown = subjects.filter((s) => s.subject.startsWith(letter))
   return (
     <>
       <h1>All categories</h1>
       <p className="sub">Pick a letter to filter by course code.</p>
       <div className="letters" role="group" aria-label="Filter by first letter">
         {LETTERS.map((l) => (
-          <button type="button" key={l} aria-pressed={letter === l} disabled={!SUBJECTS.some((s) => s.subject.startsWith(l))} onClick={() => setLetter(letter === l ? '' : l)}>{l}</button>
+          <button type="button" key={l} aria-pressed={letter === l} disabled={!subjects.some((s) => s.subject.startsWith(l))} onClick={() => setLetter(letter === l ? '' : l)}>{l}</button>
         ))}
       </div>
       <div className="subjects">

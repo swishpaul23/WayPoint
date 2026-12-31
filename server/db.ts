@@ -39,6 +39,7 @@ type Row = {
   transfer: number
   overrides: Record<string, string>
   auto: StudentRecord['auto']
+  admitted_to: Record<string, string>
   version: number
   onboarded: boolean
   attempts: { code: string; title: string; credits: number; term: number | null; status: keyof typeof STATE; grade: Attempt['grade'] | null; transfer: boolean | null; labels: string[] | null }[]
@@ -52,7 +53,7 @@ export const load = (sql: Sql, sub: string): Promise<Me> =>
       SELECT jsonb_build_object(
         'name', u.name, 'preferred', s.preferred_name, 'sfu_id', s.sfu_id,
         'admitted', s.admission_term, 'graduation', s.graduation_term, 'transfer', s.transfer_units,
-        'overrides', s.area_overrides, 'auto', s.auto_plan, 'version', s.version, 'onboarded', s.onboarded_at IS NOT NULL,
+        'overrides', s.area_overrides, 'auto', s.auto_plan, 'admitted_to', s.program_admission, 'version', s.version, 'onboarded', s.onboarded_at IS NOT NULL,
         'attempts', (SELECT coalesce(jsonb_agg(jsonb_build_object('code', raw_code, 'title', title, 'credits', units,
                        'term', term, 'status', status, 'grade', grade, 'transfer', is_transfer,
                        -- SFU changes these labels, so an SFU course keeps the ones from the term it was taken.
@@ -83,6 +84,7 @@ export const load = (sql: Sql, sub: string): Promise<Me> =>
         overrides: r.overrides,
         auto: r.auto,
         programs: r.programs,
+        admittedTo: r.admitted_to,
       },
     }
   })
@@ -98,7 +100,8 @@ export const save = (sql: Sql, sub: string, version: number, r: StudentRecord): 
         graduation_term = ${r.profile.graduation ? toCode(r.profile.graduation) : null}::int,
         transfer_units = ${r.profile.transferCredits}::numeric,
         area_overrides = ${tx.json(r.overrides)}::jsonb,
-        auto_plan = ${tx.json(r.auto)}::jsonb
+        auto_plan = ${tx.json(r.auto)}::jsonb,
+        program_admission = coalesce(${r.admittedTo ? tx.json(r.admittedTo) : null}::jsonb, program_admission)
       WHERE user_id = ${id}::uuid AND version = ${version}::int
       RETURNING version`
     if (!saved) throw new Stale()

@@ -17,10 +17,10 @@ from courses.api import Api
 from transcript.__main__ import write_private
 from transcript.errors import TranscriptError
 from transcript.parse import parse
+from transcript.progress import elsewhere
 from transcript.redact import redact
 
 from .labels import add_labels
-from .progress import elsewhere
 
 INGESTION = Path(__file__).parents[1]
 RULES = "2027-spring"

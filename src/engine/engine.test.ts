@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CATALOG, SAME_AS, findCourse } from '../data/catalog'
-import { PROGRAMS, SAMPLE_ATTEMPTS } from '../data/sample'
+import { CATALOG, SAME_AS, findCourse, PROGRAMS, SAMPLE_ATTEMPTS } from './fixtures'
 import { audit } from './audit'
 import { earnedCredits, gpa, gradeNeeded } from './grades'
 import { blockedBy, checkPlacement, coopRoom, evaluate, termChoices } from './rules'

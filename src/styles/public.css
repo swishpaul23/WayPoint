@@ -153,3 +153,5 @@
 }
 
 .waiting { display: grid; place-content: center; min-height: 100vh; padding: 24px; text-align: center; }
+.report { margin-top: 10px; }
+.box.roomy .review-row + .note { margin-top: 0; }

@@ -1,7 +1,6 @@
-import { fromTranscript, type Transcript } from '../src/account/transcript'
+import { fromReport, fromTranscript, type Moved, type Transcript } from '../src/account/transcript'
 import { auditAll, type AuditArea } from '../src/engine/audit'
 import type { NoCredit } from '../src/engine/credit'
-import { ALL_GRADES } from '../src/engine/grades'
 import { toPrograms, type StoredProgram } from '../src/engine/requirements'
 import { termName } from '../src/engine/terms'
 import type { Attempt, Status, TermId } from '../src/engine/types'
@@ -10,7 +9,7 @@ import type { Attempt, Status, TermId } from '../src/engine/types'
 export type Input = {
   transcript: Omit<Transcript, 'attempts'> & { attempts: (Transcript['attempts'][number] & { designations: string[] })[] }
   /** Test and transfer courses, from the Progress Report. */
-  transferred: { code: string; title: string; units: number; designations: string[]; term: TermId; grade: string }[]
+  transferred: Moved[]
   unlabelled: string[]
   programs: string[]
   no_credit: Record<string, NoCredit[]>
@@ -26,11 +25,7 @@ export function compare(input: Input, stored: Record<string, StoredProgram>): Re
   const labels = new Map(t.attempts.map((a) => [`${a.code}|${a.term}`, a.designations]))
   // The transcript lists only courses taken at SFU. Transfer credit is a single total.
   const taken = read.attempts.map((a): Attempt => ({ ...a, atSfu: true, designations: labels.get(`${a.code}|${a.term}`) ?? [] }))
-  const moved = input.transferred.map((c): Attempt => ({
-    code: c.code, title: c.title, credits: c.units, term: c.term, state: 'completed', atSfu: false, designations: c.designations,
-    // An unfamiliar mark still means SFU gave credit.
-    grade: ALL_GRADES.find((g) => g === c.grade) ?? 'CR',
-  }))
+  const moved = fromReport(input.transferred)
   const attempts = [...taken, ...moved]
   const named = moved.reduce((n, a) => n + a.credits, 0)
   const unnamed = Math.max(0, read.transferCredits - named)
@@ -43,7 +38,7 @@ export function compare(input: Input, stored: Record<string, StoredProgram>): Re
     programs: audited.map((p) => ({
       name: input.programs.some((c) => `${c}:wqb` === p.id) ? `${stored[p.id.replace(':wqb', '')]!.name}: ${p.name}` : p.name,
       rows: p.areas.flatMap(leaves).map((a) => ({
-        id: `${p.id}/${a.id}`, name: a.name, status: a.status, reasons: a.reasons.map((r) => r.text),
+        id: `${p.id}/${a.id}`, name: a.name, status: a.status, reasons: [...a.reasons.map((r) => r.text), ...a.courses.flatMap((c) => c.note ?? (c.status === 'missing' ? `Needs ${c.code}` : []))],
         courses: a.courses.filter((c) => c.status !== 'missing').map((c) => (c.grade ? `${c.code} (${c.grade})` : `${c.code} (no grade yet)`)),
       })),
     })),

@@ -13,6 +13,9 @@ export type Transcript = {
   issues: { code: string; term?: TermId; course?: string; page?: number }[]
 }
 
+/** A test or transfer course from a Progress Report. See ingestion/transcript/progress.py. */
+export type Moved = { code: string; title: string; units: number; designations: string[]; term: TermId; grade: string }
+
 export type ReadResult = {
   attempts: Attempt[]
   admitted: TermId
@@ -36,7 +39,7 @@ export function fromTranscript(t: Transcript, current: TermId): ReadResult {
       continue
     }
     const grade = ALL_GRADES.find((g) => g === a.grade)
-    if (grade) attempts.push({ ...base, state: 'completed', grade })
+    if (grade) attempts.push({ ...base, state: 'completed', grade, atSfu: true })
     else checks.push(`${a.code} from ${termName(a.term)} is marked ${a.grade}, so we left it out.`)
   }
   for (const i of t.issues) {
@@ -50,9 +53,18 @@ export function fromTranscript(t: Transcript, current: TermId): ReadResult {
   return { attempts, admitted: t.first_term, transferCredits: t.transfer_units + t.test_units, program: t.program ?? '', checks }
 }
 
-/** A newer transcript replaces past and current courses. Planned ones stay unless it now lists them. */
+export const fromReport = (courses: Moved[]): Attempt[] => courses.map((c) => ({
+  code: c.code, title: c.title, credits: c.units, term: c.term, state: 'completed', atSfu: false, designations: c.designations,
+  // An unfamiliar mark still means SFU gave credit.
+  grade: ALL_GRADES.find((g) => g === c.grade) ?? 'CR',
+}))
+
+export const isMoved = (a: Attempt) => a.atSfu === false
+export const unitsMoved = (as: Attempt[]) => as.filter(isMoved).reduce((n, a) => n + a.credits, 0)
+
+/** A newer transcript replaces past and current courses. Planned ones stay unless it now lists them, and it never lists transfer courses. */
 export function mergePlan(read: Attempt[], existing: Attempt[]): Attempt[] {
   const settled = new Set(read.filter((a) => a.state !== 'completed').map((a) => a.code))
   const placed = new Set(read.map((a) => `${a.code}|${a.term}`))
-  return [...read, ...existing.filter((a) => a.state === 'draft' && !settled.has(a.code) && !placed.has(`${a.code}|${a.term}`))]
+  return [...read, ...existing.filter((a) => isMoved(a) || a.state === 'draft' && !settled.has(a.code) && !placed.has(`${a.code}|${a.term}`))]
 }

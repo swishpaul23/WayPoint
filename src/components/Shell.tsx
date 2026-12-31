@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAccount } from '../account/Account'
+import { NOT_LISTED, programTitle } from '../data/catalog'
 import { BRAND } from '../brand'
 import { termName } from '../engine/terms'
 import { useStore } from '../state/store'
@@ -106,7 +107,7 @@ export function Shell() {
           <Icon name="collapse" /><span className="text">Collapse</span>
         </button>
         <div className="aside-foot">
-          <div>{state.profile.program.split(',')[0]}</div>
+          <div>{(state.catalog && programTitle(state.programs)) || (state.programs.length ? NOT_LISTED : 'No program chosen')}</div>
           <div>{state.profile.graduation ? `Graduating ${termName(state.profile.graduation)}` : 'No graduation term set'}</div>
         </div>
       </aside>
@@ -115,7 +116,7 @@ export function Shell() {
           <Breadcrumbs trail={trail} />
           <div className="row gap-16">
             <SaveNote />
-            <span className="unofficial">Unofficial.<span className="long"> Not run by SFU.</span> {status === 'demo' ? 'Sample data.' : 'Sample courses and rules.'}</span>
+            <span className="unofficial">Unofficial.<span className="long"> Not run by SFU.</span> {status === 'demo' ? 'Sample data.' : 'Check with an advisor.'}</span>
             <AccountMenu />
           </div>
         </header>
