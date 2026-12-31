@@ -66,7 +66,9 @@ function press(code: string, source: HTMLElement, down: PointerEvent) {
   const tick = () => {
     const view = scroll === document.scrollingElement ? { top: 0, bottom: window.innerHeight } : scroll.getBoundingClientRect()
     const edge = 72
-    if (at.y < view.top + edge) scroll.scrollTop -= Math.ceil((view.top + edge - at.y) / 6)
+    // The page runs beneath the header, so its visible top is where that padding ends.
+    const top = view.top + (scroll === document.scrollingElement ? 0 : parseFloat(getComputedStyle(scroll).paddingTop) || 0)
+    if (at.y < top + edge) scroll.scrollTop -= Math.ceil((top + edge - at.y) / 6)
     else if (at.y > view.bottom - edge) scroll.scrollTop += Math.ceil((at.y - view.bottom + edge) / 6)
     ghost!.style.translate = `${at.x - start.x}px ${at.y - start.y}px`
     hover(target())

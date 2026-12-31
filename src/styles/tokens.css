@@ -26,6 +26,15 @@
   --shadow: 0 16px 40px rgb(34 24 26 / 0.16);
   --scrim: rgb(34 24 26 / 0.45);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Type scale for the app. Graph and timetable labels are the only text outside it. */
+  --t-small: 14px; --t-body: 16px; --t-item: 18px; --t-section: 22px; --t-title: 28px; --t-page: 36px; --t-figure: 44px; --t-hero: 72px;
+  /* Glass is for things that float: the header, menus, dialogs. Anything with courses or grades stays solid. */
+  --glass: color-mix(in srgb, var(--surface) 84%, transparent);
+  --glass-bar: color-mix(in srgb, var(--bg) 72%, transparent);
+  --glass-edge: color-mix(in srgb, var(--line-strong) 70%, transparent);
+  --blur: blur(20px) saturate(1.5);
+  --rest: 0 1px 2px rgb(60 0 14 / 0.04), 0 14px 32px -22px rgb(60 0 14 / 0.22);
+  --ambient: 9%;
 }
 [data-theme='dark'] {
   color-scheme: dark;
@@ -50,12 +59,22 @@
   --root-node: #a3203c;
   --shadow: 0 16px 40px rgb(0 0 0 / 0.5);
   --scrim: rgb(0 0 0 / 0.6);
+  --glass: color-mix(in srgb, var(--surface) 84%, transparent);
+  --glass-bar: color-mix(in srgb, var(--bg) 72%, transparent);
+  --glass-edge: rgb(255 255 255 / 0.12);
+  --rest: none;
+  --ambient: 16%;
 }
 [data-contrast='more'] { --muted: #473c3f; --line: #a5969a; --line-strong: #75676b; --red-text: #8a0f24; }
 [data-theme='dark'][data-contrast='more'] { --muted: #e2d8db; --line: #75686c; --line-strong: #a5969a; --red-text: #ffb3c0; }
 
-[data-side='red'] { --side: #6e0d20; }
-[data-side='charcoal'] { --side: #26262b; }
-[data-side='navy'] { --side: #17284a; }
-[data-side='forest'] { --side: #173b2c; }
-[data-side='plum'] { --side: #3d1f4e; }
+[data-side='red'] { --side: #6e0d20; --glow: #b50a32; }
+[data-side='charcoal'] { --side: #26262b; --glow: #50505c; }
+[data-side='navy'] { --side: #17284a; --glow: #2a4f94; }
+[data-side='forest'] { --side: #173b2c; --glow: #1f7350; }
+[data-side='plum'] { --side: #3d1f4e; --glow: #7a3a96; }
+
+/* Solid instead of glass for more contrast, less transparency, or a browser that can't blur. */
+[data-contrast='more'] { --glass: var(--surface); --glass-bar: var(--bg); --glass-edge: var(--line-strong); --blur: none; --ambient: 0%; }
+@media (prefers-reduced-transparency: reduce) { :root, [data-theme] { --glass: var(--surface); --glass-bar: var(--bg); --blur: none; } }
+@supports not (backdrop-filter: blur(1px)) { :root, [data-theme] { --glass: var(--surface); --glass-bar: var(--bg); } }
