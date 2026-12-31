@@ -16,7 +16,7 @@ const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`
 export type Progress = { ready: number; total: number }
 
 /** The choices behind auto plan. Changing any of them makes a new plan straight away. */
-export function AutoPlan({ progress }: { progress: Progress | null }) {
+export function AutoPlan({ progress, stuck }: { progress: Progress | null; stuck: string[] }) {
   const { state, dispatch, derived } = useStore()
   const { auto, attempts, coop, overrides, programs, admittedTo, profile } = state
   const { graduation, transferCredits, admitted } = profile
@@ -34,11 +34,11 @@ export function AutoPlan({ progress }: { progress: Progress | null }) {
   const setCoops = (n: number) => dispatch({ type: 'auto', auto: { coops: n } })
 
   return (
-    <section className="card auto" aria-labelledby={`${id}-title`}>
+    <section className="auto" aria-labelledby={`${id}-title`}>
       <div className="auto-bar">
-        <div><h2 id={`${id}-title`}>Auto plan</h2>
-          {!auto.on && <p className="small">Fills every term up to graduation.</p>}
-        </div>
+        <h2 id={`${id}-title`}>Auto plan</h2>
+        <button type="button" role="switch" className="switch" aria-labelledby={`${id}-title`} aria-checked={auto.on} onClick={() => dispatch({ type: 'auto', auto: { on: !auto.on } })}><i /></button>
+        {!auto.on && <p className="small">Fills every term up to graduation.</p>}
         {auto.on && (
           <div className="auto-choices">
             <div><label htmlFor={`${id}-grad`}>Graduate</label>
@@ -59,12 +59,14 @@ export function AutoPlan({ progress }: { progress: Progress | null }) {
             </div>
           </div>
         )}
-        <button type="button" role="switch" className="switch auto-on" aria-labelledby={`${id}-title`} aria-checked={auto.on} onClick={() => dispatch({ type: 'auto', auto: { on: !auto.on } })}><i /></button>
+        {auto.on && derived.plan?.ok && <Info lines={notesOn(derived.plan, coops, transferCredits)} />}
       </div>
+      {progress && <Building {...progress} />}
       {auto.on && (
-        <div className="auto-status">
-          {progress && <Building {...progress} />}
-          <div role="status" data-hidden={!!progress}>{!programs.length ? <p className="auto-verdict">Choose your program in Profile first, so there’s something to plan.</p> : derived.plan ? <Verdict plan={derived.plan} graduation={graduation} choices={choices} coops={coops} graduate={graduate} /> : <p className="auto-verdict">Choose when you want to graduate to see your plan.</p>}</div>
+        <div role="status" className="auto-status" data-hidden={!!progress}>
+          {!programs.length ? <p>Choose your program in Profile first, so there’s something to plan.</p>
+            : derived.plan ? <Verdict plan={derived.plan} graduation={graduation} choices={choices} coops={coops} stuck={stuck} graduate={graduate} />
+            : <p>Choose when you want to graduate to see your plan.</p>}
         </div>
       )}
     </section>
@@ -77,51 +79,54 @@ const loadsOf = (plan: Plan) => plan.study
 
 const Building = ({ ready, total }: Progress) => (
   <div className="building" role="progressbar" aria-label="Planning your terms" aria-valuemin={0} aria-valuemax={total} aria-valuenow={ready}>
-    <span className="small">Planning your terms…</span>
-    <span className="building-bar"><i style={{ transform: `scaleX(${(ready + 1) / (total + 1)})` }} /></span>
+    <i style={{ transform: `scaleX(${(ready + 1) / (total + 1)})` }} />
   </div>
 )
 
-function Verdict({ plan, graduation, choices, coops, graduate }: { plan: Plan; graduation: TermId; choices: Choice[]; coops: number; graduate: (t: TermId) => void }) {
-  const { state } = useStore()
+/** What the plan assumes. Nothing here needs fixing, so it waits behind the (i). */
+function notesOn(plan: Plan, coops: number, transferCredits: number) {
   const loads = loadsOf(plan)
   const [low, high] = [Math.min(...loads), Math.max(...loads)]
+  const passed = new Map(plan.attempts.filter((a) => a.state === 'completed').map((a) => [a.code, a]))
+  const total = earnedCredits(plan.attempts) + (transferCredits ?? 0)
+    + plan.attempts.filter((a) => a.state !== 'completed' && !(passed.has(a.code) && earnedCredits([passed.get(a.code)!]) > 0)).reduce((n, a) => n + a.credits, 0)
+    + Object.values(plan.slots).flat().reduce((n, s) => n + s.credits, 0)
+  return [
+    loads.length > 0 && `${plural(loads.length, 'study term')} of ${low === high ? low : `${low} to ${high}`} credits${coops > 0 ? `, plus ${plural(coops, 'co-op term')}` : ''}.`,
+    total > DEGREE_CREDITS + 3 && `You’d finish with about ${Math.round(total)} credits, because your major and minor together need more than ${DEGREE_CREDITS}.`,
+    loads.length > 0 && low < FULL_TIME && `Some terms are under ${FULL_TIME} credits, which SFU counts as part time.`,
+    coops > 0 && coops < 3 && 'SFU’s co-op designation needs 3 work terms.',
+    transferCredits > 0 && `We don’t know which courses ${transferCredits} of your transfer credits stand for, so some may be planned again.`,
+    'It can’t see which terms a course runs, if it has seats, or your future grades.',
+  ]
+}
+
+/** Says something only when there's something to do. A plan that works just tells screen readers. */
+function Verdict({ plan, graduation, choices, coops, stuck, graduate }: { plan: Plan; graduation: TermId; choices: Choice[]; coops: number; stuck: string[]; graduate: (t: TermId) => void }) {
+  const { state } = useStore()
   const lighter = choices.find((c) => c.fit === 'ok' && c.term > graduation)
   const soonest = choices.find((c) => c.fit !== 'too_soon')
   const when = termName(graduation)
-  const passed = new Map(plan.attempts.filter((a) => a.state === 'completed').map((a) => [a.code, a]))
-  const total = earnedCredits(plan.attempts) + (state.profile.transferCredits ?? 0)
-    + plan.attempts.filter((a) => a.state !== 'completed' && !(passed.has(a.code) && earnedCredits([passed.get(a.code)!]) > 0)).reduce((n, a) => n + a.credits, 0)
-    + Object.values(plan.slots).flat().reduce((n, s) => n + s.credits, 0)
-  const mine = programTitle(state.programs)
 
   if (!plan.ok)
     return (
-      <div className="auto-verdict bad">
+      <div className="auto-note bad">
         <Icon name="warn" size={15} />
         <p><b>{when} is too soon{coops > 0 && ` with ${plural(coops, 'co-op term')}`}.</b> {soonest ? `The earliest that fits is ${termName(soonest.term)}.` : 'No date we can plan for fits. Try fewer co-op terms or add summer classes.'}</p>
         {soonest && <button type="button" className="pill-btn" onClick={() => graduate(soonest.term)}>Use {termName(soonest.term)}</button>}
       </div>
     )
-  const notes = [
-    loads.length > 0 && `${plural(loads.length, 'study term')} of ${low === high ? low : `${low} to ${high}`} credits${coops > 0 ? `, plus ${plural(coops, 'co-op term')}` : ''}.`,
-    plan.heavy && `SFU recommends ${NORMAL_LOAD} and allows ${MAX_LOAD}.`,
-    total > DEGREE_CREDITS + 3 && `You’d finish with about ${Math.round(total)} credits, because your major and minor together need more than ${DEGREE_CREDITS}.`,
-    loads.length > 0 && low < FULL_TIME && `Some terms are under ${FULL_TIME} credits, which SFU counts as part time.`,
-    coops > 0 && coops < 3 && 'SFU’s co-op designation needs 3 work terms.',
-    state.profile.transferCredits > 0 && `We don’t know which courses ${state.profile.transferCredits} of your transfer credits stand for, so some may be planned again.`,
-    'It can’t see which terms a course runs, if it has seats, or your future grades.',
-  ].filter(Boolean)
+  const general = !programTitle(state.programs)
+  if (!stuck.length && !plan.heavy && !plan.gaps.length && !general) return <span className="sr-only">{when} works.</span>
   return (
     <>
-      <div className={`auto-verdict ${plan.heavy || plan.gaps.length ? 'heavy' : 'good'}`}>
-        <Icon name={plan.heavy || plan.gaps.length ? 'warn' : 'check'} size={15} />
-        <p><b>{when} {plan.gaps.length ? 'fits, with something left to do' : plan.heavy ? 'is heavy' : 'works'}</b> · {loads.length ? `up to ${high} credits a term` : 'nothing left to place'}
-          <Info lines={notes} /></p>
-        {plan.heavy && lighter && <button type="button" className="pill-btn" onClick={() => graduate(lighter.term)}>Lighter: {termName(lighter.term)}</button>}
-      </div>
-      {plan.gaps.length > 0 && <p className="small"><b>Not in this plan:</b> {plan.gaps.join(', ')}. Courses alone can’t finish {plan.gaps.length === 1 ? 'it' : 'these'}. See Requirement areas for why.</p>}
-      {!mine && <p className="small">This only plans SFU’s general degree rules, because we don’t have your major yet.</p>}
+      {stuck.length > 0 && <div className="auto-note bad"><Icon name="warn" size={15} /><p><b>{stuck.join(', ')}</b> {stuck.length === 1 ? 'needs a prerequisite first. Move it later, or unpin it if it’s pinned.' : 'need prerequisites first. Move them later, or unpin the pinned ones.'}</p></div>}
+      {plan.heavy && (
+        <div className="auto-note"><Icon name="warn" size={15} /><p><b>{when} is heavy:</b> up to {Math.max(...loadsOf(plan))} credits a term. SFU recommends {NORMAL_LOAD} and allows {MAX_LOAD}.</p>
+          {lighter && <button type="button" className="pill-btn" onClick={() => graduate(lighter.term)}>Lighter: {termName(lighter.term)}</button>}</div>
+      )}
+      {plan.gaps.length > 0 && <div className="auto-note"><Icon name="warn" size={15} /><p><b>Not in this plan:</b> {plan.gaps.join(', ')}. Courses alone can’t finish {plan.gaps.length === 1 ? 'it' : 'these'}. See Requirement areas for why.</p></div>}
+      {general && <p>This only plans SFU’s general degree rules, because we don’t have your major yet.</p>}
     </>
   )
 }

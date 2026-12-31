@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AutoPlan } from '../components/AutoPlan'
 import { dropZone, liftable } from '../components/dragCourse'
@@ -6,10 +6,11 @@ import { Icon } from '../components/Icon'
 import { useToast } from '../components/Toast'
 import { usePlanReveal } from '../components/usePlanReveal'
 import { useCourse } from '../components/useCourse'
-import { creditsOf, findCourse } from '../data/catalog'
+import { creditsOf, findCourse, programList } from '../data/catalog'
 import { COOP_COURSES, CURRENT_TERM, DEGREE_CREDITS } from '../data/sample'
 import { tally } from '../engine/audit'
 import type { Slot } from '../engine/autoplan'
+import { programCredits } from '../engine/programCredits'
 import { checkPlacement, COOP_MAX_CREDITS, coopRoom } from '../engine/rules'
 import { termName } from '../engine/terms'
 import type { Attempt, TermId } from '../engine/types'
@@ -38,6 +39,19 @@ export function DegreePlan() {
   const nextDrafts = drafts.filter((a) => a.term === next)
   const { done, total: all } = tally(derived.programs.flatMap((p) => p.areas))
 
+  // A concentration's courses are already part of its major.
+  const mine = useMemo(() => {
+    const kinds = new Map(programList().map((p) => [p.code, p.kind]))
+    return derived.sources.flatMap((p, i) => (['major', 'minor'].includes(kinds.get(p.id) ?? '') ? [programCredits(p, derived.programs[i]!, derived.rules, creditsOf)] : []))
+      .filter((p) => p.need > 0)
+  }, [derived])
+  /** Courses whose prerequisites won't be done by the term they're in. */
+  const stuck = plan ? drafts.filter((a) => {
+    const known = a.term && findCourse(a.code)
+    return known && checkPlacement(known, a.term!, derived.planRules).light === 'red'
+  }).map((a) => a.code) : []
+  const left = unassigned.length > 0 || (plan?.slotsLeft ?? 0) > 0
+
   const roomFor = (term: TermId, code: string) => {
     if (!coop[term]) return { ok: true as boolean, reason: undefined }
     const others = (plan ? state.attempts.filter(isDraft) : drafts).filter((a) => a.term === term && a.code !== code)
@@ -60,15 +74,21 @@ export function DegreePlan() {
       <p className="sub">Map out next term and track what still counts toward graduation.</p>
 
       <div className="stats">
-        <div><span>Completed credits</span><b>{derived.credits} / {DEGREE_CREDITS}</b><small>{Math.round((derived.credits / DEGREE_CREDITS) * 100)}% of degree completed</small></div>
+        {mine.length ? (
+          <div className="by-program" title="Our count from SFU’s rules: the upper division units each program asks for, plus the lower division courses it names in its own subject.">
+            <span>Credits completed</span>
+            <dl>{mine.map((p) => <div key={p.id}><dt>{p.name}</dt><dd><b>{p.done}</b> / {p.need}</dd></div>)}</dl>
+            <small>{derived.credits} of {DEGREE_CREDITS} total · our count, not SFU’s</small>
+          </div>
+        ) : <div><span>Completed credits</span><b>{derived.credits} / {DEGREE_CREDITS}</b><small>SFU’s minimum to graduate</small></div>}
         <div><span>Upcoming semester: {termName(next)}</span>
           {coop[next] ? <><b>Co-op term</b><small>Up to {COOP_MAX_CREDITS} credits</small></> : <><b>{sum(nextDrafts) + sum(slotsIn(next))} credits</b><small>{count(nextDrafts.length + slotsIn(next).length)} planned</small></>}
         </div>
         <div><span>Target graduation</span><b>{state.profile.graduation ? termName(state.profile.graduation) : 'Not set'}</b><small>{state.profile.graduation ? `${derived.upcoming.length} terms left, summers included` : <Link to="/app/profile">Choose a term</Link>}</small></div>
-        <Link to="/app/requirements"><span>Requirements done</span><b>{all ? `${done} of ${all}` : '–'}</b><small className="row between">{Math.max(0, DEGREE_CREDITS - derived.credits)} credits to go<em>View<Icon name="arrow" size={13} /></em></small></Link>
+        <Link to="/app/requirements"><span>Requirements done</span><b>{all ? `${done} of ${all}` : '–'}</b><small className="row between">{all - done} left<em>View<Icon name="arrow" size={13} /></em></small></Link>
       </div>
 
-      <AutoPlan progress={ready < total ? { ready, total } : null} />
+      <AutoPlan progress={ready < total ? { ready, total } : null} stuck={stuck} />
 
       <div className="split plan">
         <div className="grow">
@@ -77,7 +97,7 @@ export function DegreePlan() {
             {current.map((a) => <Row key={a.code} a={a} tag="Enrolled" />)}
             {!current.length && <p className="empty">No courses in progress.</p>}
           </Term>
-          <h2 className="label">Upcoming</h2>
+          <div className="row between"><h2 className="label">Upcoming</h2>{!left && <Link className="link" to="/app/courses">Explore courses</Link>}</div>
           {derived.upcoming.map((term, i) => <Upcoming key={plan ? `${term} ${drafts.some((a) => a.term === term) || slotsIn(term).length > 0}` : term} term={term} first={i === 0} drafts={drafts.filter((a) => a.term === term)} slots={slotsIn(term)} loading={i >= ready} drag={drag} />)}
           {past.length > 0 && <h2 className="label">Past</h2>}
           {past.map((term) => {
@@ -86,16 +106,14 @@ export function DegreePlan() {
           })}
         </div>
 
-        <section
+        {left && <section
           className="card tray"
           ref={dropZone((code) => place(code, null))}
-          data-short={!!plan}
           onDragOver={(e) => { if (e.dataTransfer.types.includes(DRAG_TYPE)) e.preventDefault() }}
           onDrop={(e) => { const code = e.dataTransfer.getData(DRAG_TYPE); setDragging(false); if (code) place(code, null) }}
         >
-          <h2>{!plan ? 'Unassigned courses' : unassigned.length || plan.slotsLeft ? 'Didn’t fit' : 'All placed'}</h2>
-          <p className="small">{plan ? (unassigned.length || plan.slotsLeft ? 'These have no room before you graduate. Pick a later date, or drag one in yourself.' : 'To pin a course to a term, drag it there, or open it and pick the term. The rest moves around it.')
-            : unassigned.length ? 'Drag a course to a term, or click it and then “Drop here”.' : 'Nothing here yet. Add a course in the explorer.'}</p>
+          <h2>{plan ? 'Didn’t fit' : 'Unassigned courses'}</h2>
+          <p className="small">{plan ? 'These have no room before you graduate. Pick a later date, or drag one in yourself.' : 'Drag a course to a term, or click it and then “Drop here”.'}</p>
           <div className="tray-list">
             {unassigned.map((a) => (
               <div className="tray-row" key={a.code} data-picked={picked === a.code} {...draggable(a.code, setDragging)} {...liftable(a.code)}>
@@ -107,7 +125,7 @@ export function DegreePlan() {
             {plan && plan.slotsLeft > 0 && <p className="small">Plus {plan.slotsLeft} credits you still choose.</p>}
           </div>
           <Link className="btn block" to="/app/courses">Explore courses</Link>
-        </section>
+        </section>}
       </div>
     </>
   )
@@ -223,8 +241,7 @@ function Upcoming({ term, first, drafts, slots, loading, drag }: { term: TermId;
               <span className="small">{a.credits} cr</span>
               <span className="end row gap-8">{!plan ? <><span className="small">Draft</span><Clear label={`Move ${a.code} to Unassigned`} onClick={() => dispatch({ type: 'moveDraft', code: a.code, term: null })} /></>
                 : !own(a) ? null
-                : own(a)!.term === term ? <><span className="small">Pinned</span><Clear label={`Unpin ${a.code} and let auto plan place it`} onClick={() => dispatch({ type: 'moveDraft', code: a.code, term: null })} /></>
-                : <><span className="small">Your pick</span><Clear label={`Remove ${a.code} from your plan`} onClick={() => dispatch({ type: 'removeDraft', code: a.code })} /></>}</span>
+                : <Pin on={own(a)!.term === term} code={a.code} term={term} onClick={() => dispatch({ type: 'moveDraft', code: a.code, term: own(a)!.term === term ? null : term })} />}</span>
             </div>
             {unchecked && light === 'green' && <div className="flag plain">We haven’t checked this course’s prerequisites. See its outline.</div>}
             {light !== 'green' && <div className="flag"><Icon name="warn" size={13} />{reasons.map((r) => r.text).join('. ')}</div>}
@@ -242,6 +259,12 @@ function Upcoming({ term, first, drafts, slots, loading, drag }: { term: TermId;
 const Clear = ({ label, onClick }: { label: string; onClick: () => void }) => (
   <button type="button" className="x" aria-label={label} title={label} onClick={onClick}><Icon name="close" size={13} /></button>
 )
+
+/** Filled holds the course in its term. Outlined leaves it to auto plan. To remove a course, open it. */
+const Pin = ({ on, code, term, onClick }: { on: boolean; code: string; term: TermId; onClick: () => void }) => {
+  const label = on ? `Stays in ${termName(term)}. Click to let auto plan move it.` : `Auto plan can move this. Click to keep it in ${termName(term)}.`
+  return <button type="button" className="x pin" aria-pressed={on} aria-label={`Keep ${code} in ${termName(term)}`} title={label} onClick={onClick}><Icon name="pin" size={15} /></button>
+}
 
 const HOLD_MS = 2000
 
