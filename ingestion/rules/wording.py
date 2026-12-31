@@ -44,6 +44,8 @@ def fingerprint(text: str) -> str:
 def courses(text: str) -> set[str]:
     """'BUS 343, 336, 360W' names three BUS courses."""
     found, subject = set(), None
+    # "BUS (or BUEC) 232" is two names for one number.
+    text = re.sub(r"\b([A-Z]{2,4}) \(or ([A-Z]{2,4})\) (\d{3})", r"\1 \3 or \2 \3", text)
     for match in COURSE.finditer(text):
         subject = match[1] or subject
         if subject:
@@ -57,8 +59,8 @@ def grades(text: str) -> set[str]:
 
 
 def units(text: str) -> set[int]:
-    found = re.findall(r"\b(\d{1,3}|nine) (?:upper division (?:[A-Z]{4} )?)?units", text)
-    return {9 if n == "nine" else int(n) for n in found}
+    found = re.findall(r"\b(\d{1,3}|three|six|nine) (?:upper division )?(?:[A-Z]{4} )?units", text, re.I)
+    return {{"three": 3, "six": 6, "nine": 9}.get(n.lower()) or int(n) for n in found}
 
 
 def gpas(text: str) -> set[float]:

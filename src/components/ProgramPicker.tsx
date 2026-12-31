@@ -1,4 +1,4 @@
-import { asksBeedie, computingMajor, minorFits, type Choice } from '../account/programs'
+import { asksBeedie, minorFits, sameSubject, type Choice } from '../account/programs'
 import { programList } from '../data/catalog'
 import { termName } from '../engine/terms'
 import type { TermId } from '../engine/types'
@@ -20,10 +20,10 @@ export function ProgramPicker({ value, onChange, admitted, terms }: { value: Cho
     const c = 'major' in next ? '' : (next.concentration ?? concentration?.code ?? '')
     const chosen = [m && 'sfu-major', m !== OTHER && m, c, next.minor ?? minor?.code].filter((x): x is string => !!x).filter((x, _, all) => minorFits(x, all))
     // Dates stay with what they belong to. Switching between the BSc and BA keeps the date.
-    const [was, now] = [computingMajor(programs), computingMajor(chosen)]
+    const [was, now] = [programs, chosen].map((all) => majors.find((p) => all.includes(p.code))?.code)
     const kept = Object.entries(admittedTo).filter(([k]) => (k === 'beedie' ? asksBeedie(chosen) : chosen.includes(k)))
     const date = was && admittedTo[was]
-    onChange({ programs: chosen, admittedTo: { ...Object.fromEntries(kept), ...(now && date && { [now]: date }) } })
+    onChange({ programs: chosen, admittedTo: { ...Object.fromEntries(kept), ...(now && date && sameSubject(was, now) && { [now]: date }) } })
   }
   const setDate = (key: string, term: string) => {
     const { [key]: _, ...rest } = admittedTo
@@ -38,7 +38,8 @@ export function ProgramPicker({ value, onChange, admitted, terms }: { value: Cho
       </select>
     </label>
   )
-  const computing = computingMajor(programs)
+  // Beedie has its own date.
+  const dated = !asksBeedie(programs) && !!major?.dated
   return (
     <>
       <div className="fields">
@@ -56,20 +57,20 @@ export function ProgramPicker({ value, onChange, admitted, terms }: { value: Cho
           </select>
         </label>
       </div>
-      {(inside.length > 0 || asksBeedie(programs) || computing) && (
+      {(inside.length > 0 || asksBeedie(programs) || dated) && (
         <div className="fields">
           {inside.length > 0 && <label className="field-label">Concentration
             <select value={concentration?.code ?? ''} onChange={(e) => set({ concentration: e.target.value })}>
-              <option value="">{computing ? 'None' : 'Not decided yet'}</option>
+              <option value="">{asksBeedie(programs) ? 'Not decided yet' : 'None'}</option>
               {inside.map((p) => <option key={p.code} value={p.code}>{p.name.replace(/ concentration$/, '')}</option>)}
             </select>
           </label>}
           {asksBeedie(programs) && when('Admitted to Beedie', 'beedie')}
-          {concentration && asksBeedie(programs) && when('Declared this concentration', concentration.code, admittedTo.beedie)}
-          {computing && when('Declared this major', computing)}
+          {dated && when('Declared this major', major!.code)}
+          {concentration?.dated && when('Declared this concentration', concentration.code, asksBeedie(programs) ? admittedTo.beedie : admittedTo[major!.code])}
         </div>
       )}
-      {computing && <p className="help-text">SFU changed this major in Fall 2026, and holds you to the rules from when you declared it. If you’re not sure, the app says to ask an advisor where the rules differ. A concentration is optional.</p>}
+      {dated && <p className="help-text">SFU changes its programs, and holds you to the rules from when you declared yours. If you’re not sure, the app says to ask an advisor where the rules differ.{inside.length > 0 && ' A concentration is optional.'}</p>}
       {asksBeedie(programs) && <p className="help-text">Some Beedie rules depend on when you got in. If you started in another faculty, pick the term you switched. SFU also changes concentrations, and holds you to the rules from when you declared yours. If you’re not sure, the app says to ask an advisor where the rules differ.</p>}
       {other && <p className="help-text">We’ll check SFU’s general degree rules, but not your major. Your major’s requirements are <b>not checked yet</b>.</p>}
     </>

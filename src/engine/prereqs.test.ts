@@ -61,18 +61,64 @@ describe('real prerequisites', () => {
   })
 })
 
+describe('arts prerequisites', () => {
+  const same = { term: '2027-1', state: 'draft' as const, grade: undefined }
+  it('take PSYC 201 or PSYC 201W', () => {
+    for (const methods of ['PSYC 201', 'PSYC 201W']) expect(can('PSYC 362', [took(methods), took('PSYC 260')])).toBe('met')
+    expect(can('PSYC 362', [took('PSYC 201W')])).toBe('missing')
+  })
+  it('PSYC 210: asks about high school math instead of guessing, but still wants PSYC 201W', () => {
+    expect(can('PSYC 210', [took('PSYC 201W', 'B', same)])).toBe('needs_advisor')
+    expect(can('PSYC 210', [took('PSYC 201W', 'B', same), took('STAT 201', 'C-')])).toBe('planned')
+    expect(can('PSYC 210', [took('STAT 201')])).toBe('missing')
+  })
+  it('CRIM 470: only criminology students', () => {
+    const record = [took('CRIM 320'), took('CRIM 321'), took('CRIM 330')]
+    expect(can('CRIM 470', record)).toBe('missing')
+    expect(can('CRIM 470', record, { programs: ['criminology-major'] })).toBe('needs_advisor') // The written application.
+  })
+  it('ECON 201: ECON 113 needs a B-, ECON 103 a C-', () => {
+    const rest = [took('ECON 105', 'C-'), took('MATH 157', 'C-')]
+    expect(can('ECON 201', [...rest, took('ECON 103', 'C-')])).toBe('met')
+    expect(can('ECON 201', [...rest, took('ECON 113', 'C+')])).toBe('low_grade')
+    expect(can('ECON 201', [...rest, took('ECON 113', 'B-')])).toBe('met')
+  })
+  it('ECON 220W: from 30 to 80 units', () => {
+    const at = (n: number) => can('ECON 220W', [took('ECON 201')], { transferCredits: n - 3 })
+    expect([at(29), at(30), at(80), at(81)]).toEqual(['missing', 'met', 'met', 'missing'])
+  })
+  it('ECON 305: with ECON 201 in the same term, asks even with two A- grades', () => {
+    const together = (g: Grade) => can('ECON 305', [took('ECON 103', g), took('ECON 105', g), took('ECON 201', 'B', same)], units)
+    expect([together('A-'), together('B+')]).toEqual(['needs_advisor', 'low_grade'])
+  })
+  it('ECON 333: 45 units, or an A- in statistics after 30 with permission', () => {
+    const record = (g: Grade) => [took('ECON 103'), took('MATH 157'), took('BUEC 232', g)]
+    expect(can('ECON 333', record('C-'), { transferCredits: 36 })).toBe('met')
+    expect(can('ECON 333', record('A-'), { transferCredits: 21 })).toBe('needs_advisor')
+    expect(can('ECON 333', record('B+'), { transferCredits: 21 })).toMatch(/missing|low_grade/)
+  })
+  it('CMNS upper division: 17 CMNS units at C-, or 45 units with a 2.00', () => {
+    const cmns = (n: number, g: Grade = 'C-') => Array.from({ length: n }, (_, i) => took(`CMNS 1${10 + i}`, g))
+    expect(can('CMNS 311', cmns(6))).toBe('met')
+    expect(can('CMNS 311', cmns(5))).toMatch(/missing|low_grade/)
+    expect(can('CMNS 311', [took('HIST 101', 'C')], units)).toBe('met')
+    expect(can('CMNS 311', [took('HIST 101', 'C-')], units)).toMatch(/missing|low_grade/)
+  })
+})
+
 describe('every draft', () => {
   const named = (rule: Rule): string[] => ('of' in rule ? rule.of.flatMap(named) : rule.type === 'course' ? [rule.course] : [])
   const every = [...new Set(Object.values(rules).flatMap(named))]
   const programs = Object.keys(JSON.parse(readFileSync('ingestion/rules/programs.json', 'utf8')))
 
   it.each(Object.keys(rules))('%s: nobody gets in on an empty record, and a full one is enough', (code) => {
-    const open = code === 'CMPT 120' // Only a recommendation.
+    const open = ['CMPT 120', 'CRIM 103', 'CRIM 104', 'CRIM 220', 'CRIM 438', 'PSYC 102'].includes(code) // Only a recommendation.
     expect(can(code, []) === 'met').toBe(open)
     // Once for each side of the admission dates.
-    const full = ['2015-7', '2025-7'].map((t) => can(code, every.map((c) => took(c, 'A', { term: '2026-4', designations: c.endsWith('W') ? ['W'] : [] })),
+    const full = ['2015-7', '2025-7'].map((t) => can(code, every.map((c) => took(c, 'A', { term: '2026-4', designations: c.endsWith('W') ? ['W'] : ['Q'] })),
       { ...units, programs, admitted: Object.fromEntries([...programs, 'sfu'].map((p) => [p, t])) }))
-    expect(full.some((s) => s === 'met' || s === 'needs_advisor')).toBe(true)
+    // ECON 220W closes at 80 units, and this record has far more.
+    expect(full.some((s) => s === 'met' || s === 'needs_advisor')).toBe(code !== 'ECON 220W')
   })
 })
 

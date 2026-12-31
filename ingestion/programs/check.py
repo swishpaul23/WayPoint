@@ -66,7 +66,9 @@ def check(draft: dict, page: str) -> list[str]:
         # A list split under several headings belongs to the heading above them.
         text = "\n".join(t for name, t in parts.items() if name in places(r) or name.startswith(r["section"] + " > "))
         # A course a person decided stands in for a listed one, though this section doesn't say so.
-        for course in sorted(used(r["rule"]) - set(COURSE.findall(text)) - set(r.get("stands_in", []))):
+        # SFU names some only in a sentence, like "ECON 113 and ECON 115 with a minimum grade of B-".
+        named = set(COURSE.findall(text)) | {f"{s} {n}" for s, n in re.findall(r"\b([A-Z]{2,4}) (\d{3}[A-Z]?)\b", text)}
+        for course in sorted(used(r["rule"]) - named - set(r.get("stands_in", []))):
             if course not in {x for n in nodes(r["rule"] or {"type": "none"}) for x in (n.get("filter") or {}).get("exclude", [])}:
                 problems.append(f"{r['key']}: {course} is in the rule, not in the section")
         for n in sorted(numbers(r["rule"])):
@@ -89,5 +91,5 @@ WORDS = {3: "three", 6: "six", 9: "nine", 12: "twelve", 14: "fourteen"}
 
 
 def _says(text: str, n: float) -> bool:
-    forms = [f"{n:g}", f"{n:.2f}"] + ([WORDS[int(n)]] if n in WORDS else [])
+    forms = [f"{n:g}", f"{n:.1f}", f"{n:.2f}"] + ([WORDS[int(n)]] if n in WORDS else [])
     return any(re.search(rf"(?<![\d.]){re.escape(f)}(?![\d.]\d|\d)", text, re.I) for f in forms)

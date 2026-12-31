@@ -25,10 +25,11 @@ export const creditsOf = (code: string) => byCode.get(code)?.credits ?? 3
 /** What stops a course earning credit, for the rules engine. */
 export const creditRules = () => ({ noCredit: catalog.noCredit, noDegreeUnits: catalog.noDegreeUnits })
 
-export type ProgramInfo = { code: string; name: string; kind: string; parent?: string }
+export type ProgramInfo = { code: string; name: string; kind: string; parent?: string; /** SFU changed it, so when a student declared it matters. */ dated?: true }
 /** One of each program, whichever calendars it has. */
 export const programList = (kind?: string): ProgramInfo[] =>
   [...new Map(catalog.programs.filter((p) => !kind || p.kind === kind).map(({ code, name, kind, parent }) => [code, { code, name, kind, ...(parent && { parent }) }])).values()]
+    .map((p) => ({ ...p, ...(catalog.programs.filter((v) => v.code === p.code).length > 1 && { dated: true as const }) }))
 
 /**
  * The rules a student follows: the calendar from when they declared that program, as the server picks it.

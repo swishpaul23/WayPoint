@@ -1,6 +1,7 @@
 """Says a rule in plain English, straight from the rule, so the reviewer reads what the app will do."""
 from __future__ import annotations  # macOS ships Python 3.9
 
+LEVELS = {(100, 199): ", 100 division", (200, 299): ", 200 division", (100, 299): ", lower division"}
 SEASON = {"1": "Spring", "4": "Summer", "7": "Fall"}
 
 
@@ -20,8 +21,10 @@ def say(rule: dict) -> str | tuple[str, list]:
         return _pool(rule)
     if kind == "units" and "min" in rule and "max" not in rule:
         return f"{rule['min']} units{_where(rule)}"
+    if kind == "units" and "max" in rule and "min" not in rule:
+        return f"No more than {rule['max']} units"
     if kind == "residency":
-        share = {0.5: "Half", 0.6667: "Two thirds"}[round(rule["min_fraction"], 4)]
+        share = {0.5: "Half", 0.6667: "Two thirds", 0.7143: "Five sevenths", 0.75: "Three quarters"}[round(rule["min_fraction"], 4)]
         return f"{share} of at least {rule['program_units']}{_where(rule) or ' units'} taken at SFU"
     if kind == "gpa":
         return f"{rule['min']:.2f} GPA or higher{_where(rule) or ', cumulative'}"
@@ -38,6 +41,11 @@ def _pool(rule: dict) -> str | tuple[str, list]:
     much = [f"{rule['min_courses']} course" + "s" * (rule["min_courses"] > 1)] if "min_courses" in rule else []
     much += [f"{rule['min_units']} units"] if "min_units" in rule else []
     line = " and ".join(much) + _where(rule, "courses") + (f", at {rule['min_grade']} or better" if "min_grade" in rule else "")
+    if rule.get("at_sfu"):
+        line += ", taken at SFU"
+    for limit in rule.get("limits", []):
+        most = f"{limit['max_courses']} course" if "max_courses" in limit else f"{limit['max_units']} units"
+        line += f". No more than {most}{_where(limit)}"
     if "min_groups" in rule:
         return (line + f", with at least one from each of {rule['min_groups']} lists", [", ".join(g["courses"]) for g in rule["groups"]])
     return line
@@ -47,6 +55,10 @@ def _where(rule: dict, *shown: str) -> str:
     """Every key in the filter is said, or this stops. A limit the reviewer can't see can't be approved."""
     f = dict(rule.get("filter") or {})
     said = []
+    span = (f.get("level_min"), f.get("level_max"))
+    if span in LEVELS:
+        said.append(LEVELS[span])
+        del f["level_min"], f["level_max"]
     if "level_min" in f:
         said.append({300: ", upper division", 400: ", 400 division"}[f.pop("level_min")])
     if "subjects" in f:

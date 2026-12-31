@@ -44,9 +44,11 @@ def check(code: str, text: str, draft: dict) -> list[str]:
             problems.append(f"{extra} is in the rule, not in the wording")
 
     # Some wordings mention their own course.
-    compare("course", said.courses(text) - {code}, {n["course"] for n in every if n["type"] == "course"})
+    # SFU still writes PSYC 201 for what is now PSYC 201W. A rule can take either.
+    named_here, ruled = said.courses(text) - {code}, {n["course"] for n in every if n["type"] == "course"}
+    compare("course", named_here, {c for c in ruled if not (c.endswith("W") and c not in named_here and c[:-1] in named_here & ruled)})
     compare("grade", said.grades(text), {n["min_grade"] for n in every if "min_grade" in n})
-    compare("units", said.units(text), {n["min"] for n in every if n["type"] == "units"})
+    compare("units", said.units(text), {n[k] for n in every if n["type"] == "units" for k in ("min", "max") if k in n} | {n["min_units"] for n in every if n["type"] == "courses_from" and "min_units" in n})
     compare("gpa", said.gpas(text), {n["min"] for n in every if n["type"] == "gpa"})
     # "Before Fall 2023" is stored as the last term that counts, Summer 2023.
     named = said.admission_terms(text)
@@ -55,7 +57,9 @@ def check(code: str, text: str, draft: dict) -> list[str]:
     compare("term", named, starts | {t if t in named else _after(t) for t in ends})
 
     lower = text.lower()
-    if ("corequisite" in lower) != any(n.get("concurrent") for n in every):
+    together = any(n.get("concurrent") for n in every)
+    # "May be taken concurrently" can also be advice about a course that isn't required.
+    if together != ("corequisite" in lower) and not (together and "concurrently" in lower):
         problems.append("a co-requisite is in only one of them")
     if "recommend" in lower and not any(n["type"] == "note" for n in every):
         problems.append("a recommendation is missing")

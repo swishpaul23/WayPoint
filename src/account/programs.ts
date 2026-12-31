@@ -8,13 +8,15 @@ const inBeedie = (programs: string[]) => programs.some((p) => p.startsWith('bus-
 /** The computing major a student is in, BSc or BA. */
 export const computingMajor = (programs: string[]) => programs.find((p) => p === 'cmpt-bsc' || p === 'cmpt-ba')
 
+/** What SFU's course rules call a major, where that isn't its code here. They say "computing science major", whichever degree. */
+const SFU_NAME: Record<string, string> = { 'cmpt-bsc': 'computing-science-major', 'cmpt-ba': 'computing-science-major', 'crim-ba': 'criminology-major' }
+
 /** What the rules need to know about where a student is enrolled, and since when. */
 export function standing({ programs, admittedTo }: Choice, admitted: TermId): { programs: string[]; admitted: Record<string, TermId> } {
-  const computing = computingMajor(programs)
+  const named = programs.filter((p) => SFU_NAME[p])
   const mine = {
-    // SFU's course rules just say "computing science major", whichever degree.
-    programs: computing ? [...programs, 'computing-science-major'] : programs,
-    admitted: { sfu: admitted, ...admittedTo, ...(computing && admittedTo[computing] && { 'computing-science-major': admittedTo[computing] }) },
+    programs: [...programs, ...named.map((p) => SFU_NAME[p]!)],
+    admitted: { sfu: admitted, ...admittedTo, ...Object.fromEntries(named.flatMap((p) => (admittedTo[p] ? [[SFU_NAME[p]!, admittedTo[p]]] : []))) },
   }
   if (!inBeedie(programs)) return mine
   const { beedie } = admittedTo
@@ -25,14 +27,18 @@ export const asksBeedie = inBeedie
 
 /**
  * When the student's own rules for a program were set. `exact` is what they told us. `earliest` is the first term it could have been:
- * nobody declares a business concentration before getting into Beedie, or anything before getting into SFU.
+ * nobody declares a concentration before its major, a business one before getting into Beedie, or anything before getting into SFU.
  * server/db.ts picks the same calendar.
  */
 export function declaredIn(code: string, admittedTo: Record<string, TermId>, admitted: TermId): { exact?: TermId; earliest: TermId } {
   const exact = admittedTo[code] ?? (code === 'bus-major' ? admittedTo.beedie : undefined)
-  const earliest = exact ?? (code.startsWith('bus-') && code !== 'bus-minor' ? admittedTo.beedie : undefined) ?? admitted
+  const major = Object.keys(admittedTo).find((k) => code.startsWith(`${k}-`))
+  const earliest = exact ?? (major && admittedTo[major]) ?? (code.startsWith('bus-') && code !== 'bus-minor' ? admittedTo.beedie : undefined) ?? admitted
   return { ...(exact && { exact }), earliest }
 }
+
+/** Economics (BSc) and Economics (BA) are the same subject, so switching keeps the date. */
+export const sameSubject = (a?: string, b?: string) => !!a && !!b && a.replace(/-(bsc|ba)$/, '') === b.replace(/-(bsc|ba)$/, '')
 
 /** SFU's computing minor is for students whose major is outside computing. */
 export const minorFits = (minor: string, programs: string[]) => !(minor === 'cmpt-minor' && computingMajor(programs))

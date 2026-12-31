@@ -142,7 +142,8 @@ export const save = (sql: Sql, sub: string, version: number, r: StudentRecord): 
 function startOf({ programs = [], admittedTo = {} }: StudentRecord): Record<string, number> {
   const inBeedie = (code: string) => code.startsWith('bus-') && code !== 'bus-minor'
   return Object.fromEntries(programs.flatMap((code) => {
-    const term = admittedTo[code] ?? (inBeedie(code) ? admittedTo.beedie : undefined)
+    const major = Object.keys(admittedTo).find((k) => code.startsWith(`${k}-`))
+    const term = admittedTo[code] ?? (major && admittedTo[major]) ?? (inBeedie(code) ? admittedTo.beedie : undefined)
     return term ? [[code, toCode(term)]] : []
   }))
 }
