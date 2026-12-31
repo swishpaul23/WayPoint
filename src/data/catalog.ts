@@ -1,7 +1,8 @@
 import type { Catalog } from '../../server/catalog'
 import type { Program } from '../engine/audit'
 import { toPrograms } from '../engine/requirements'
-import type { Course } from '../engine/types'
+import { termName } from '../engine/terms'
+import type { Course, TermId } from '../engine/types'
 
 /**
  * SFU's courses and rules, the same for every student. Set once, before any screen that needs it is shown:
@@ -27,12 +28,20 @@ export type ProgramInfo = { code: string; name: string; kind: string; parent?: s
 export const programList = (kind?: string): ProgramInfo[] =>
   [...new Map(catalog.programs.filter((p) => !kind || p.kind === kind).map(({ code, name, kind, parent }) => [code, { code, name, kind, ...(parent && { parent }) }])).values()]
 
-/** The rules a student follows: the calendar nearest to when they started, as the server picks it. */
-export function programsFor(codes: string[], admitted: string): Program[] {
+/**
+ * The rules a student follows: the calendar from when they declared that program, or when they started if we don't know,
+ * as the server picks it. Where older calendars are loaded too, a student from before all of them is told to ask.
+ */
+export function programsFor(codes: string[], admitted: TermId, declared: Record<string, TermId> = {}): Program[] {
   return codes.flatMap((code) => {
+    const since = declared[code] ?? admitted
     const versions = catalog.programs.filter((p) => p.code === code).sort((a, b) => (a.calendar_term < b.calendar_term ? -1 : 1))
-    const mine = versions.findLast((v) => v.calendar_term <= admitted) ?? versions[0]
-    return mine ? toPrograms(mine) : []
+    const mine = versions.findLast((v) => v.calendar_term <= since) ?? versions[0]
+    if (!mine) return []
+    const tooOld = versions.length > 1 && since < mine.calendar_term
+      ? `We don’t have SFU’s rules from before ${termName(mine.calendar_term)}, and they were different. Ask an advisor, or set when you declared in Profile` : undefined
+    // Writing, quantitative and breadth rules are SFU's own, and didn't change with the program.
+    return toPrograms(mine).map((p) => (tooOld && p.id === code ? { ...p, tooOld } : p))
   })
 }
 
@@ -48,7 +57,12 @@ export const NOT_LISTED = 'A program we don’t have yet'
 /** Programs a transcript's own words point to. The student confirms them. */
 export function guessPrograms(text: string): string[] {
   const [main = '', ...minors] = text.split(/\bminor in\b/i)
-  const says = (where: string, name: string) => where.toLowerCase().includes(short(name).toLowerCase())
+  /** "Computing Science (BSc)" needs both the subject and the degree. Joint and honours programs have their own rules. */
+  const says = (where: string, name: string) => {
+    const [, subject = short(name), degree] = short(name).match(/^(.*) \((BSc|BA)\)$/) ?? []
+    const text = where.toLowerCase()
+    return text.includes(subject.toLowerCase()) && (!degree || (text.includes(degree === 'BSc' ? 'bachelor of science' : 'bachelor of arts') && !/\b(joint|honours|second degree|dual degree)\b/.test(text)))
+  }
   const major = programList('major').find((p) => /\bmajor\b/i.test(main) && says(main, p.name))
   const inside = major && programList('concentration').find((p) => p.parent === major.code && says(main.split(/concentration in/i)[1] ?? '', p.name))
   return [...(major ? ['sfu-major', major.code] : []), ...(inside ? [inside.code] : []), ...programList('minor').filter((p) => says(minors.join(' '), p.name)).map((p) => p.code)]

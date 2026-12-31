@@ -1,0 +1,18 @@
+{
+ "code": "cmpt-bsc-theory",
+ "name": "Theoretical Computing Science concentration",
+ "kind": "concentration",
+ "parent": "cmpt-bsc",
+ "page": "cmpt-major",
+ "skipped": {
+  "*": "Belongs to the major or another concentration."
+ },
+ "wording": {
+  "Areas of Concentration > Table I – Computing Science Concentrations > Theoretical Computing Science": "00ed483c834587deb6e7c856b3d624c47540b2db8e34d090e31618a7ece06702",
+  "Areas of Concentration": "2bf151bc9ac1c59abcca0bf664ccd722c0d72a5ac5ef130c892b06a6ff609dbe"
+ },
+ "requirements": [
+  {"key": "four", "label": "Four courses in this area", "kind": "courses", "section": "Areas of Concentration > Table I – Computing Science Concentrations > Theoretical Computing Science", "also": ["Areas of Concentration"], "uses_courses": false, "reading": "These can also count toward the major. SFU says so.", "rule": {"type": "courses_from", "min_courses": 4, "filter": {"courses": ["CMPT 307", "CMPT 308", "CMPT 404", "CMPT 405", "CMPT 406", "CMPT 407", "CMPT 409", "CMPT 476", "MACM 300"]}}},
+  {"key": "two-400", "label": "Two of them at the 400 division", "kind": "courses", "section": "Areas of Concentration > Table I – Computing Science Concentrations > Theoretical Computing Science", "also": ["Areas of Concentration"], "uses_courses": false, "rule": {"type": "courses_from", "min_courses": 2, "filter": {"courses": ["CMPT 307", "CMPT 308", "CMPT 404", "CMPT 405", "CMPT 406", "CMPT 407", "CMPT 409", "CMPT 476", "MACM 300"], "level_min": 400}}}
+ ]
+}

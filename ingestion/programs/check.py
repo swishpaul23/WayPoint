@@ -14,8 +14,15 @@ COURSE = re.compile(r"\[([A-Z]{2,4} \d{3}[A-Z]?) ")
 
 
 def drafts(term: str) -> dict[str, dict]:
+    """`same_as` points to another term's draft, for a program SFU didn't change. The check still compares it with this term's page."""
     files = sorted((HERE / "drafts" / term.replace("/", "-")).glob("*.json"))
-    return {d["code"]: d for d in (json.loads(f.read_text(encoding="utf-8")) for f in files)}
+    found = [json.loads(f.read_text(encoding="utf-8")) for f in files]
+    return {d["code"]: drafts(d["same_as"])[d["code"]] if "same_as" in d else d for d in found}
+
+
+def places(r: dict) -> list[str]:
+    """The sections a requirement comes from. `also` is for lists SFU keeps elsewhere on the page."""
+    return [r["section"], *r.get("also", [])]
 
 
 def fingerprint(text: str) -> str:
@@ -42,20 +49,24 @@ def check(draft: dict, page: str) -> list[str]:
     parts = sections(page)
     problems = []
     mentioned: dict[str, set[str]] = {}
+    shared: dict[str, set[str]] = {}  # From `also`, which covers that one section and nothing under it.
     keys = [r["key"] for r in draft["requirements"]]
     problems += [f"{k} is used twice" for k in sorted({k for k in keys if keys.count(k) > 1})]
     for r in draft["requirements"]:
-        if r["section"] not in parts:
-            problems.append(f"{r['key']}: the page has no section “{r['section']}”")
+        gone = [s for s in places(r) if s not in parts]
+        problems += [f"{r['key']}: the page has no section “{s}”" for s in gone]
+        if gone:
             continue
-        if draft.get("wording", {}).get(r["section"]) != fingerprint(parts[r["section"]]):
-            problems.append(f"{r['key']}: SFU changed “{r['section']}” since this was drafted")
+        problems += [f"{r['key']}: SFU changed “{s}” since this was drafted" for s in places(r) if draft.get("wording", {}).get(s) != fingerprint(parts[s])]
         if r.get("parent") and r["parent"] not in keys[: keys.index(r["key"])]:
             problems.append(f"{r['key']}: its section {r['parent']} must come first")
         mentioned.setdefault(r["section"], set()).update(used(r["rule"]))
+        for s in r.get("also", []):
+            shared.setdefault(s, set()).update(used(r["rule"]))
         # A list split under several headings belongs to the heading above them.
-        text = "\n".join(t for name, t in parts.items() if name == r["section"] or name.startswith(r["section"] + " > "))
-        for course in sorted(used(r["rule"]) - set(COURSE.findall(text))):
+        text = "\n".join(t for name, t in parts.items() if name in places(r) or name.startswith(r["section"] + " > "))
+        # A course a person decided stands in for a listed one, though this section doesn't say so.
+        for course in sorted(used(r["rule"]) - set(COURSE.findall(text)) - set(r.get("stands_in", []))):
             if course not in {x for n in nodes(r["rule"] or {"type": "none"}) for x in (n.get("filter") or {}).get("exclude", [])}:
                 problems.append(f"{r['key']}: {course} is in the rule, not in the section")
         for n in sorted(numbers(r["rule"])):
@@ -64,7 +75,7 @@ def check(draft: dict, page: str) -> list[str]:
                 problems.append(f"{r['key']}: {n:g} is in the rule, not in the section")
         problems += [f"{r['key']}: {p} is not in programs.json" for n in nodes(r["rule"] or {"type": "none"}) for p in n.get("programs", []) if p not in PROGRAMS]
     for name, text in parts.items():
-        covered = [m for s, m in mentioned.items() if name == s or name.startswith(s + " > ")]
+        covered = [m for s, m in mentioned.items() if name == s or name.startswith(s + " > ")] + ([shared[name]] if name in shared else [])
         if not covered:
             if name not in draft["skipped"] and "*" not in draft["skipped"]:
                 problems.append(f"nothing covers the section “{name}”")
@@ -74,9 +85,9 @@ def check(draft: dict, page: str) -> list[str]:
     return problems
 
 
-WORDS = {3: "three", 6: "six", 9: "nine", 14: "fourteen"}
+WORDS = {3: "three", 6: "six", 9: "nine", 12: "twelve", 14: "fourteen"}
 
 
 def _says(text: str, n: float) -> bool:
     forms = [f"{n:g}", f"{n:.2f}"] + ([WORDS[int(n)]] if n in WORDS else [])
-    return any(re.search(rf"(?<![\d.]){re.escape(f)}(?![\d.]\d|\d)", text) for f in forms)
+    return any(re.search(rf"(?<![\d.]){re.escape(f)}(?![\d.]\d|\d)", text, re.I) for f in forms)

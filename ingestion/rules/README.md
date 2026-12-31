@@ -5,6 +5,7 @@ Turns SFU's requisite wording into rules the engine can check. Rules start as dr
 Set up `ingestion/courses` first, and fetch and load the term. Then, from `ingestion`:
 
 ```
+python -m pages 2027/spring
 python -m rules check 2027/spring
 python -m rules load 2027/spring
 python -m rules review 2027/spring
@@ -20,6 +21,8 @@ python -m rules review 2027/spring
 
 - `wording` is a fingerprint of the text the rule came from. If SFU changes the text, the rule stops loading until it's redrafted. The text itself stays out of this public repo.
 - `reading` explains a judgment call to the reviewer. Courses with one are listed first.
+- `from: calendar` means the course isn't offered this term, so its wording comes from the calendar's course list (`python -m pages`).
+- BUS and CMPT must have a rule for every course offered. Other subjects only have the courses a program names, and `check` lists the rest.
 - `programs.json` names the programs that rules mention. Some, like `bus-joint-major`, stand for several.
 
 ## What the check can't see

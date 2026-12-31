@@ -33,8 +33,10 @@ export function toPrograms(stored: StoredProgram): Program[] {
 function leaf(r: Requirement): Area {
   const rule = r.rule!
   if (!r.uses_courses) return { id: r.key, name: r.label, shared: true, filter: { courses: named(rule) }, rule }
-  if (rule.type !== 'courses_from' || rule.min_units === undefined) throw new Error(`${r.key} uses courses up, so it needs a number of units`)
-  return { id: r.key, name: r.label, credits: rule.min_units, filter: rule.filter, ...(rule.min_grade ? { minGrade: rule.min_grade } : {}), rule }
+  // SFU states some of these as a number of courses, which are 3 units or more.
+  const units = rule.type === 'courses_from' ? (rule.min_units ?? (rule.min_courses && rule.min_courses * 3)) : undefined
+  if (rule.type !== 'courses_from' || units === undefined) throw new Error(`${r.key} uses courses up, so it needs a number of units or courses`)
+  return { id: r.key, name: r.label, credits: units, filter: rule.filter, ...(rule.min_grade ? { minGrade: rule.min_grade } : {}), rule }
 }
 
 function named(rule: Rule): string[] {

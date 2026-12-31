@@ -14,6 +14,28 @@ def wording(details: dict) -> str:
     return "\n".join([before] * bool(before) + [f"Corequisite: {along}"] * bool(along))
 
 
+HEADING = re.compile(r"^#+ ([A-Z]{2,4} X?\d{3}[A-Z]?) - ")
+# What follows the requisites in a course's calendar entry.
+AFTER = re.compile(r"\s*(?:Students (?:with|who have (?:taken|completed|obtained))\b.*?credit|(?:Writing|Quantitative|Breadth)\b[^.]*\.\s*$|This course (?:may|is)\b)", re.S)
+
+
+def calendar_wording(text: str) -> dict[str, str]:
+    """Requisites from a subject's calendar page, for courses with no outline this term."""
+    found: dict[str, str] = {}
+    code = None
+    for line in text.split("\n"):
+        heading = HEADING.match(line)
+        if heading:
+            code = heading[1]
+        elif code and code not in found:
+            start = re.search(r"\b(?:Prerequisite|Corequisite)s?: ?", line)
+            if start:
+                said = line[start.start() if start[0].startswith("Co") else start.end():]
+                end = AFTER.search(said)
+                found[code] = (said[: end.start()] if end else said).strip()
+    return found
+
+
 def fingerprint(text: str) -> str:
     """Kept beside each draft, so a rule can't outlive the wording it was made from."""
     return hashlib.sha256(text.encode()).hexdigest()
@@ -30,11 +52,13 @@ def courses(text: str) -> set[str]:
 
 
 def grades(text: str) -> set[str]:
-    return set(re.findall(r"\b([A-D][+-])", text))
+    """With a sign anywhere, or a plain letter after "grade of"."""
+    return set(re.findall(r"\b([A-D][+-])", text)) | set(re.findall(r"\bgrade of (?:at least )?([A-D][+-]?)(?![\w+-])", text))
 
 
 def units(text: str) -> set[int]:
-    return {int(n) for n in re.findall(r"\b(\d{1,3}) units", text)}
+    found = re.findall(r"\b(\d{1,3}|nine) (?:upper division (?:[A-Z]{4} )?)?units", text)
+    return {9 if n == "nine" else int(n) for n in found}
 
 
 def gpas(text: str) -> set[float]:

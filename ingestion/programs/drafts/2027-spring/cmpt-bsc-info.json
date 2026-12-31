@@ -1,0 +1,18 @@
+{
+ "code": "cmpt-bsc-info",
+ "name": "Information Systems concentration",
+ "kind": "concentration",
+ "parent": "cmpt-bsc",
+ "page": "cmpt-major",
+ "skipped": {
+  "*": "Belongs to the major or another concentration."
+ },
+ "wording": {
+  "Areas of Concentration > Table I – Computing Science Concentrations > Information Systems": "e2b915ca408c513e72e90c2a126c0c91b28ab8d56bbcb533708e2e06cb29e80b",
+  "Areas of Concentration": "2bf151bc9ac1c59abcca0bf664ccd722c0d72a5ac5ef130c892b06a6ff609dbe"
+ },
+ "requirements": [
+  {"key": "four", "label": "Four courses in this area", "kind": "courses", "section": "Areas of Concentration > Table I – Computing Science Concentrations > Information Systems", "also": ["Areas of Concentration"], "uses_courses": false, "reading": "These can also count toward the major. SFU says so.", "rule": {"type": "courses_from", "min_courses": 4, "filter": {"courses": ["CMPT 353", "CMPT 354", "CMPT 362", "CMPT 372", "CMPT 441", "CMPT 454", "CMPT 456", "CMPT 459", "CMPT 474"]}}},
+  {"key": "two-400", "label": "Two of them at the 400 division", "kind": "courses", "section": "Areas of Concentration > Table I – Computing Science Concentrations > Information Systems", "also": ["Areas of Concentration"], "uses_courses": false, "rule": {"type": "courses_from", "min_courses": 2, "filter": {"courses": ["CMPT 353", "CMPT 354", "CMPT 362", "CMPT 372", "CMPT 441", "CMPT 454", "CMPT 456", "CMPT 459", "CMPT 474"], "level_min": 400}}}
+ ]
+}

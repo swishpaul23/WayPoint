@@ -249,6 +249,16 @@ describe.skipIf(!url)('database', () => {
       await admin`INSERT INTO catalog.course_term (course_id, term, title, units, designations, prerequisites, corequisites) VALUES (${h!.id}, 1271, 'History', 4, '{}', '45 units', '')`
     })
 
+    it('follow when the student declared, when they say so', async () => {
+      await saveB({ programs: ['fin'], admittedTo: {} }, '2025-7')
+      expect(await mine()).toEqual([['fin', 1257]])
+      await saveB({ programs: ['fin'], admittedTo: { fin: '2027-1' } }, '2025-7')
+      expect(await mine()).toEqual([['fin', 1271]])
+      await saveB({ programs: ['fin'], admittedTo: { other: '2027-1' } }, '2025-7')
+      expect(await mine()).toEqual([['fin', 1257]])
+      await saveB({ programs: [], admittedTo: { beedie: '2025-7' } })
+    })
+
     it('are the same for everyone, with no drafts and none of SFU’s wording', async () => {
       const c = await loadCatalog(api)
       expect(c.programs.map((p) => [p.code, p.calendar_term, p.requirements.map((r) => [r.key, r.parent, r.rule?.type])])).toEqual([

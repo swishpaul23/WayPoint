@@ -10,7 +10,7 @@ from rules.check import check, drafts, nodes
 from rules.load import load
 from rules.review import page
 from rules.say import say
-from rules.wording import courses, fingerprint, wording
+from rules.wording import calendar_wording, courses, fingerprint, grades, units, wording
 
 TEXT = "BUS 254 and (BUS 232 or STAT 270), both with a minimum grade of C- and 45 units; OR data science majors admitted Fall 2022 onwards with BUS 254. Recommended: BUS 207."
 
@@ -29,6 +29,25 @@ def draft(text=TEXT):
 def test_reads_courses_that_share_a_subject():
     assert courses("BUS 343, 336, 360W, all with C-; 60 units, admitted 2023") == {"BUS 343", "BUS 336", "BUS 360W"}
     assert courses("BUS 272, 360W, and either 374 or 381; MATH 232 or 240") == {"BUS 272", "BUS 360W", "BUS 374", "BUS 381", "MATH 232", "MATH 240"}
+
+
+def test_reads_plain_grades_and_units_in_words():
+    assert grades("MATH 150, with a minimum grade of C-; or MATH 157 with a grade of at least B.") == {"C-", "B"}
+    assert grades("grade of B+ in MATH 100, or a CMPT course") == {"B+"}
+    assert units("Completion of nine units, 60 units and 15 upper division CMPT units") == {9, 60, 15}
+
+
+CALENDAR = """# Computing Science Courses
+### CMPT 340 - Biomedical Computing (3)
+Imaging. Prerequisite: Completion of 60 units, all with a minimum grade of C-. Students with credit for CMPT 341 may not take this course for further credit. Quantitative.
+### CMPT 419 - Special Topics (3)
+Current topics.
+### STAT 270 - Probability (3)
+Basics. Prerequisite: or Corequisite: MATH 152. Quantitative."""
+
+
+def test_reads_requisites_from_the_calendar():
+    assert calendar_wording(CALENDAR) == {"CMPT 340": "Completion of 60 units, all with a minimum grade of C-.", "STAT 270": "or Corequisite: MATH 152."}
 
 
 def test_accepts_a_draft_that_accounts_for_everything():
@@ -62,7 +81,7 @@ def test_every_draft_can_be_said_in_plain_english(term):
     assert len(found) > 100
     for code, d in found.items():
         assert say(d["rule"])
-        assert set(d) <= {"wording", "reading", "rule"} and all("type" in n for n in nodes(d["rule"])), code
+        assert set(d) <= {"wording", "reading", "rule", "from"} and all("type" in n for n in nodes(d["rule"])), code
 
 
 def test_review_page_escapes_and_lists_unclear_ones_first():
@@ -75,8 +94,8 @@ def test_review_page_escapes_and_lists_unclear_ones_first():
 
 
 # ---------- database ----------
-def put(found):
-    return load(psycopg.conninfo.make_conninfo(ADMIN, user="course_loader", password="test"), "2027/spring", found)
+def put(found, calendar=None):
+    return load(psycopg.conninfo.make_conninfo(ADMIN, user="course_loader", password="test"), "2027/spring", found, calendar)
 
 
 @pytest.fixture
@@ -113,3 +132,14 @@ def test_leaves_an_approved_rule_alone(with_course):
     counts, notes = put({"BUS 312": changed})
     assert not +counts and "left alone" in notes[0]
     assert json.dumps(with_course.execute("SELECT rule FROM catalog.course_rule").fetchone()[0], sort_keys=True) == json.dumps(draft()["rule"], sort_keys=True)
+
+
+def test_loads_a_course_with_no_outline_from_the_calendar(catalog):
+    catalog.execute("INSERT INTO catalog.course (subject, number, title, units) VALUES ('BUS', '312', 'Finance', 3)")
+    found = {"BUS 312": {**draft(), "from": "calendar"}}
+    counts, notes = put(found)
+    assert not +counts and "isn't saved" in notes[0]
+    said = {"BUS 312": {"text": TEXT, "url": "https://calendar"}}
+    assert put(found, said)[0]["new"] == 1 and put(found, said)[0]["same"] == 1
+    assert catalog.execute("SELECT status, effective_term, source_text, source_url FROM catalog.course_rule").fetchall() == [("draft", 1271, TEXT, "https://calendar")]
+    assert "changed the wording" in " ".join(put({"BUS 312": {**found["BUS 312"], "rule": course("BUS 1")}}, {"BUS 312": {"text": TEXT + " New.", "url": "x"}})[1])

@@ -1,4 +1,4 @@
-import { asksBeedie, type Choice } from '../account/programs'
+import { asksBeedie, computingMajor, minorFits, type Choice } from '../account/programs'
 import { programList } from '../data/catalog'
 import { termName } from '../engine/terms'
 import type { TermId } from '../engine/types'
@@ -8,7 +8,7 @@ const OTHER = 'other'
 /** Major, concentration and minor. University rules come with any major, listed or not. */
 export function ProgramPicker({ value, onChange, admitted, terms }: { value: Choice; onChange: (c: Choice) => void; admitted: TermId; terms: TermId[] }) {
   const { programs, admittedTo } = value
-  const [majors, minors] = [programList('major'), programList('minor')]
+  const [majors, minors] = [programList('major'), programList('minor').filter((p) => minorFits(p.code, programs))]
   const major = majors.find((p) => programs.includes(p.code))
   const inside = programList('concentration').filter((p) => p.parent === major?.code)
   const concentration = inside.find((p) => programs.includes(p.code))
@@ -18,9 +18,13 @@ export function ProgramPicker({ value, onChange, admitted, terms }: { value: Cho
   const set = (next: { major?: string; concentration?: string; minor?: string }) => {
     const m = next.major ?? major?.code ?? (other ? OTHER : '')
     const c = 'major' in next ? '' : (next.concentration ?? concentration?.code ?? '')
-    const chosen = [m && 'sfu-major', m !== OTHER && m, c, next.minor ?? minor?.code].filter((x): x is string => !!x)
-    onChange({ programs: chosen, admittedTo: asksBeedie(chosen) ? admittedTo : {} })
+    const chosen = [m && 'sfu-major', m !== OTHER && m, c, next.minor ?? minor?.code].filter((x): x is string => !!x).filter((x, _, all) => minorFits(x, all))
+    // Switching between the BSc and BA keeps the date.
+    const [was, now] = [computingMajor(programs), computingMajor(chosen)]
+    const date = was && admittedTo[was]
+    onChange({ programs: chosen, admittedTo: asksBeedie(chosen) ? (admittedTo.beedie ? { beedie: admittedTo.beedie } : {}) : now && date ? { [now]: date } : {} })
   }
+  const computing = computingMajor(programs)
   return (
     <>
       <div className="fields">
@@ -38,11 +42,11 @@ export function ProgramPicker({ value, onChange, admitted, terms }: { value: Cho
           </select>
         </label>
       </div>
-      {(inside.length > 0 || asksBeedie(programs)) && (
+      {(inside.length > 0 || asksBeedie(programs) || computing) && (
         <div className="fields">
           {inside.length > 0 && <label className="field-label">Concentration
             <select value={concentration?.code ?? ''} onChange={(e) => set({ concentration: e.target.value })}>
-              <option value="">Not decided yet</option>
+              <option value="">{computing ? 'None' : 'Not decided yet'}</option>
               {inside.map((p) => <option key={p.code} value={p.code}>{p.name.replace(/ concentration$/, '')}</option>)}
             </select>
           </label>}
@@ -52,8 +56,15 @@ export function ProgramPicker({ value, onChange, admitted, terms }: { value: Cho
               {terms.filter((t) => t >= admitted).map((t) => <option key={t} value={t}>{termName(t)}</option>)}
             </select>
           </label>}
+          {computing && <label className="field-label">Declared this major
+            <select value={admittedTo[computing] ?? ''} onChange={(e) => onChange({ programs, admittedTo: e.target.value ? { [computing]: e.target.value } : {} })}>
+              <option value="">Not sure</option>
+              {terms.filter((t) => t >= admitted).map((t) => <option key={t} value={t}>{termName(t)}</option>)}
+            </select>
+          </label>}
         </div>
       )}
+      {computing && <p className="help-text">SFU changed this major in Fall 2026, and holds you to the rules from when you declared it. If you’re not sure, we use when you were admitted. A concentration is optional.</p>}
       {asksBeedie(programs) && <p className="help-text">Some Beedie rules depend on when you got in. If you started in another faculty, pick the term you switched.</p>}
       {other && <p className="help-text">We’ll check SFU’s general degree rules, but not your major. Your major’s requirements are <b>not checked yet</b>.</p>}
     </>

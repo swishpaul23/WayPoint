@@ -35,7 +35,7 @@ def check(code: str, text: str, draft: dict) -> list[str]:
     problems = []
 
     # Facts the app can't check still have to be told to the student or the reviewer.
-    told = {"course": said.courses(prose), "units": said.units(prose), "gpa": said.gpas(prose), "term": said.admission_terms(explained)}
+    told = {"course": said.courses(prose), "units": said.units(prose), "gpa": said.gpas(prose), "grade": said.grades(prose), "term": said.admission_terms(explained)}
 
     def compare(what, in_text, in_rule):
         for missing in sorted(in_text - in_rule - told.get(what, set())):

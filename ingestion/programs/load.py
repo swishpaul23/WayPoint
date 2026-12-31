@@ -9,6 +9,8 @@ import psycopg
 from courses.shape import term_code
 from pages.outline import sections
 
+from .check import places
+
 
 def load(url: str, term: str, found: dict[str, dict], pages: dict[str, dict], hand: dict[str, list]) -> tuple[Counter, list[str]]:
     counts: Counter = Counter()
@@ -63,7 +65,7 @@ def _program(cur, term: int, draft: dict, page: dict, counts: Counter, notes: li
         cur.execute(
             """INSERT INTO catalog.requirement (program_version_id, key, label, kind, parent_id, uses_courses, rule, source_text, sort)
                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id""",
-            (id, r["key"], r["label"], r["kind"], ids.get(r.get("parent")), r["uses_courses"], json.dumps(r["rule"]) if r["rule"] else None, text[r["section"]], place))
+            (id, r["key"], r["label"], r["kind"], ids.get(r.get("parent")), r["uses_courses"], json.dumps(r["rule"]) if r["rule"] else None, "\n".join(text[s] for s in places(r)), place))
         ids[r["key"]] = cur.fetchone()[0]
     counts["changed" if version else "new"] += 1
 

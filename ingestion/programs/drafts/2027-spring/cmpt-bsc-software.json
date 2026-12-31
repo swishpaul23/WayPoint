@@ -1,0 +1,18 @@
+{
+ "code": "cmpt-bsc-software",
+ "name": "Programming Languages and Software concentration",
+ "kind": "concentration",
+ "parent": "cmpt-bsc",
+ "page": "cmpt-major",
+ "skipped": {
+  "*": "Belongs to the major or another concentration."
+ },
+ "wording": {
+  "Areas of Concentration > Table I – Computing Science Concentrations > Programming Languages and Software": "a306f428036148696c980d84358df8c3d604fc53729e30533d8fed815f7a2ea2",
+  "Areas of Concentration": "2bf151bc9ac1c59abcca0bf664ccd722c0d72a5ac5ef130c892b06a6ff609dbe"
+ },
+ "requirements": [
+  {"key": "four", "label": "Four courses in this area", "kind": "courses", "section": "Areas of Concentration > Table I – Computing Science Concentrations > Programming Languages and Software", "also": ["Areas of Concentration"], "uses_courses": false, "reading": "These can also count toward the major. SFU says so.", "rule": {"type": "courses_from", "min_courses": 4, "filter": {"courses": ["CMPT 373", "CMPT 383", "CMPT 384", "CMPT 473", "CMPT 475", "CMPT 477", "CMPT 489"]}}},
+  {"key": "two-400", "label": "Two of them at the 400 division", "kind": "courses", "section": "Areas of Concentration > Table I – Computing Science Concentrations > Programming Languages and Software", "also": ["Areas of Concentration"], "uses_courses": false, "rule": {"type": "courses_from", "min_courses": 2, "filter": {"courses": ["CMPT 373", "CMPT 383", "CMPT 384", "CMPT 473", "CMPT 475", "CMPT 477", "CMPT 489"], "level_min": 400}}}
+ ]
+}

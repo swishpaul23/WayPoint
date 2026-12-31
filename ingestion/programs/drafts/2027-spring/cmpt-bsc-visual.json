@@ -1,0 +1,18 @@
+{
+ "code": "cmpt-bsc-visual",
+ "name": "Visual and Interactive Computing concentration",
+ "kind": "concentration",
+ "parent": "cmpt-bsc",
+ "page": "cmpt-major",
+ "skipped": {
+  "*": "Belongs to the major or another concentration."
+ },
+ "wording": {
+  "Areas of Concentration > Table I – Computing Science Concentrations > Visual and Interactive Computing": "0d794da449b6fbccd058a8d7afcabc27ee7cee7ae570a3870f3c86224c31862b",
+  "Areas of Concentration": "2bf151bc9ac1c59abcca0bf664ccd722c0d72a5ac5ef130c892b06a6ff609dbe"
+ },
+ "requirements": [
+  {"key": "four", "label": "Four courses in this area", "kind": "courses", "section": "Areas of Concentration > Table I – Computing Science Concentrations > Visual and Interactive Computing", "also": ["Areas of Concentration"], "uses_courses": false, "reading": "These can also count toward the major. SFU says so.", "rule": {"type": "courses_from", "min_courses": 4, "filter": {"courses": ["CMPT 361", "CMPT 363", "CMPT 365", "CMPT 412", "CMPT 461", "CMPT 464", "CMPT 466", "CMPT 467", "CMPT 469"]}}},
+  {"key": "two-400", "label": "Two of them at the 400 division", "kind": "courses", "section": "Areas of Concentration > Table I – Computing Science Concentrations > Visual and Interactive Computing", "also": ["Areas of Concentration"], "uses_courses": false, "rule": {"type": "courses_from", "min_courses": 2, "filter": {"courses": ["CMPT 361", "CMPT 363", "CMPT 365", "CMPT 412", "CMPT 461", "CMPT 464", "CMPT 466", "CMPT 467", "CMPT 469"], "level_min": 400}}}
+ ]
+}

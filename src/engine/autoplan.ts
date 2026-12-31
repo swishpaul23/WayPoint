@@ -134,7 +134,8 @@ function workLeft({ programs, find, ctx, overrides, start, end }: PlanInput): Wo
       case 'all': return sum(rule.of.map((r) => cost(r, seen)))
       case 'any': return Math.min(...rule.of.map((r) => cost(r, seen)))
       case 'n_of': return sum(rule.of.map((r) => cost(r, seen)).sort((a, b) => a - b).slice(0, rule.n))
-      case 'courses_from': return rule.min_courses ?? Math.ceil((rule.min_units ?? 3) / 3)
+      // For one subject, count what the student already has, so a subject they've started is the cheapest to finish.
+      case 'courses_from': return rule.min_courses ?? Math.ceil(((rule.min_units ?? 3) - (rule.filter.subjects?.length === 1 && rule.min_units ? Math.min(unitsIn(rule.filter), rule.min_units - 1) : 0)) / 3)
       case 'units': return rule.max === undefined ? 0.5 : Infinity
       default: return Infinity
     }
@@ -227,7 +228,10 @@ function workLeft({ programs, find, ctx, overrides, start, end }: PlanInput): Wo
       continue
     }
     if (!next) break
-    if (!work(next.area.rule!, next.area.name)) stuck.add(next.id)
+    const { rule, name, shared } = next.area
+    // The record has enough courses, but other areas are using them, so this one needs more of its own.
+    const spent = !shared && rule!.type === 'courses_from' && !isShort(rule!)
+    if (!(spent ? fill(rule as Extract<Rule, { type: 'courses_from' }>, name) : work(rule!, name))) stuck.add(next.id)
   }
   // A GPA depends on grades, which planning can't change.
   return { base, todo, gaps: left.filter((l) => l.area.rule!.type !== 'gpa').map((l) => l.area.name) }

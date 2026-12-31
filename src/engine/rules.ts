@@ -256,17 +256,33 @@ export function minGradeIn(rule: Rule | undefined, a: Pick<Attempt, 'code' | 'cr
   return rule.type === 'courses_from' && matches(a, rule.filter) ? (rule.min_grade ?? 'D') : 'D'
 }
 
+/**
+ * GPAs SFU asks for before a whole group of courses, stated on a program page and not in each course's prerequisites.
+ * Only a warning: a GPA can still change before the term comes. It says nothing until there are grades.
+ * 2.40: Computing Science major and minor, "Prerequisite Grade Requirement", Fall 2023 to Spring 2027.
+ */
+const TO_ENROL: { filter: Filter; min: number; name: string }[] = [{ filter: { subjects: ['CMPT'], level_min: 200 }, min: 2.4, name: 'computing courses at the 200 level and up' }]
+
+function gpaWarnings(course: Course, ctx: Context): Reason[] {
+  const mine = gpa(ctx.attempts)
+  if (mine === null) return []
+  return TO_ENROL.filter((r) => mine < r.min && matches({ code: course.code, credits: course.credits }, r.filter))
+    .map((r) => ({ status: 'needs_advisor', text: `SFU asks for a ${r.min.toFixed(2)} cumulative GPA to take ${r.name}, and yours is ${(Math.floor(mine * 100) / 100).toFixed(2)}` }))
+}
+
 /** Planner warning: red missing or low grade, yellow in progress or advisor needed, green fine. */
 export function checkPlacement(course: Course, term: TermId, ctx: Context): { light: Light; reasons: Reason[] } {
   if (attemptsOf(course.code, ctx).some((a) => a.state === 'completed' && a.grade && attemptMeets(a, 'C-')))
     return { light: 'yellow', reasons: [{ status: 'met', text: 'You’ve already completed this course' }] }
   const spent = noCreditFor(course, term, ctx)
   if (spent) return spent
-  if (!course.prereq) return { light: 'green', reasons: [] }
+  const warnings = gpaWarnings(course, ctx)
+  if (!course.prereq) return { light: warnings.length ? 'yellow' : 'green', reasons: warnings }
   const { status, reasons } = evaluate(course.prereq, { ...ctx, term })
   const light = status === 'missing' || status === 'low_grade' ? 'red'
     : status === 'in_progress' || status === 'needs_advisor' ? 'yellow' : 'green'
-  return { light, reasons: light === 'green' ? [] : reasons }
+  if (light === 'green') return { light: warnings.length ? 'yellow' : 'green', reasons: warnings }
+  return { light, reasons: [...reasons, ...warnings] }
 }
 
 function noCreditFor(course: Course, term: TermId, ctx: Context): { light: Light; reasons: Reason[] } | null {

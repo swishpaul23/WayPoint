@@ -7,6 +7,8 @@ from pages.outline import sections
 from rules.review import PAGE, _tree
 from rules.say import say
 
+from .check import places
+
 STYLE = PAGE[PAGE.index("<style>") : PAGE.index("</style>") + 8]
 
 
@@ -24,8 +26,9 @@ def page(term: str, found: dict[str, dict], pages: dict[str, dict]) -> str:
             if r["rule"] is None:
                 body.append(f"<h3>{escape(r['label'])}</h3>")
                 continue
-            says = "<p class='muted'>Same section as above.</p>" if shown == r["section"] else f"<details{' open' if len(text[r['section']]) < 500 else ''}><summary>{escape(r['section'].split(' > ')[-1])}</summary><p>{escape(text[r['section']]).replace(chr(10), '<br>')}</p></details>"
-            shown = r["section"]
+            says = "<p class='muted'>Same section as above.</p>" if shown == places(r) else "".join(
+                f"<details{' open' if len(text[s]) < 500 else ''}><summary>{escape(s.split(' > ')[-1])}</summary><p>{escape(text[s]).replace(chr(10), '<br>')}</p></details>" for s in places(r))
+            shown = places(r)
             reading = f'<p class="reading"><b>How I read it:</b> {escape(r["reading"])}</p>' if "reading" in r else ""
             body.append(f'<article id="{d["code"]}-{r["key"]}"><h3>{escape(r["label"])}</h3><div class="pair"><div><h4>SFU says</h4>{says}</div><div><h4>The app will check</h4>{_tree(say(r["rule"]))}</div></div>{reading}</article>')
         left = "".join(f"<li>{escape(k if k != '*' else 'Everything else')}: {escape(v)}</li>" for k, v in d["skipped"].items())
