@@ -20,6 +20,7 @@ const PATHS = {
   minus: <path d="M5 12h14" />,
   check: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   warn: <><path d="M12 4l9 16H3z" /><path d="M12 10v4M12 17v.01" /></>,
+  pin: <path d="M12 16v5M9 4h6l-.8 6.5L18 14v2H6v-2l3.8-3.5z" />,
   star: <path d="M12 4l2.5 5.2 5.5.7-4 3.9 1 5.6-5-2.8-5 2.8 1-5.6-4-3.9 5.5-.7z" />,
   upload: <path d="M12 16V4M7 9l5-5 5 5M4 20h16" />,
   edit: <path d="M4 20l1-4L16 5l3 3L8 19z" />,
