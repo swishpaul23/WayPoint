@@ -7,7 +7,7 @@ import { RequirementGraph } from '../components/RequirementGraph'
 import { AREA_STATUS, STATUS } from '../components/status'
 import { useCourse } from '../components/useCourse'
 import { CATALOG, creditsOf, findCourse, programTitle } from '../data/catalog'
-import { ADVISOR, DEGREE_CREDITS, GRAD_GPA } from '../data/sample'
+import { DEGREE_CREDITS, GRAD_GPA } from '../data/sample'
 import { leavesOf, stillToChoose, tally, unfinished, type AuditArea, type AuditCourse } from '../engine/audit'
 import { gpa, gradeNeeded, levelOf, matches, POINTS } from '../engine/grades'
 import { blockedBy, minGradeIn } from '../engine/rules'
@@ -100,7 +100,7 @@ function Area({ program, area }: { program: string; area: AuditArea }) {
       {area.courses.map((c) => <Course key={c.code} program={program} area={area} c={c} />)}
       {left > 0 && <div className="area-row"><span className="dot none" /><span className="grow">{left} credits still to choose</span><Link className="link" to="/app/courses">Find a course</Link></div>}
       {area.reasons.map((r) => (
-        <div className="area-row" key={r.text}><span className={`dot ${STATUS[r.status].tone}`} /><span className="grow">{r.text}</span>{r.status === 'needs_advisor' && <button type="button" className="link" onClick={() => askAdvisor(`Hi ${ADVISOR.short}, I have a question about ${area.name.toLowerCase()}. The app can’t check this rule: ${r.text}.`)}>Ask an advisor</button>}</div>
+        <div className="area-row" key={r.text}><span className={`dot ${STATUS[r.status].tone}`} /><span className="grow">{r.text}</span>{r.status === 'needs_advisor' && <button type="button" className="link" onClick={() => askAdvisor(`Hi, I have a question about ${area.name.toLowerCase()}. My planning tool can’t check this rule: ${r.text.replace(/\bAsk (an advisor )?what can take its place( here)?/, 'What can take its place$2?')}`)}>Ask an advisor</button>}</div>
       ))}
     </details>
   )
@@ -128,7 +128,7 @@ function Course({ program, area, c }: { program: string; area: AuditArea; c: Aud
         {c.status === 'low_grade' && (
           <div className="flag low">
             {c.note ?? `Needs ${area.minGrade ?? 'D'}, you got ${c.grade}`}.{blocks.length > 0 && ` Blocks ${blocks.join(', ')}.`}{' '}
-            <button type="button" className="link" onClick={() => askAdvisor(`Hi ${ADVISOR.short}, about ${area.name}: ${c.note ?? `I got ${c.grade} in ${c.code} and it needs ${area.minGrade}`}. What are my options?`)}>Ask an advisor</button>
+            <button type="button" className="link" onClick={() => askAdvisor(`Hi, about ${area.name}: ${c.note ?? `I got ${c.grade} in ${c.code} and it needs ${area.minGrade}`}. What are my options?`)}>Ask an advisor</button>
           </div>
         )}
         {c.status === 'needs_advisor' && c.note && <div className="small">{c.note}</div>}

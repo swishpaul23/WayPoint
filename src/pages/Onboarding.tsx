@@ -10,7 +10,7 @@ import { Icon } from '../components/Icon'
 import { ProgramPicker } from '../components/ProgramPicker'
 import { FINISH_MS, ReadProgress } from '../components/ReadProgress'
 import { findCourse, guessPrograms } from '../data/catalog'
-import { CURRENT_TERM, SAMPLE_ADMITTED, SAMPLE_ATTEMPTS, SAMPLE_MESSAGES, SAMPLE_PROFILE, SAMPLE_PROGRAMS, type Profile } from '../data/sample'
+import { CURRENT_TERM, SAMPLE_ADMITTED, SAMPLE_ATTEMPTS, SAMPLE_PROFILE, SAMPLE_PROGRAMS, type Profile } from '../data/sample'
 import { earnedCredits, GRADES } from '../engine/grades'
 import { termName, termRange } from '../engine/terms'
 import type { Attempt } from '../engine/types'
@@ -216,7 +216,6 @@ function Confirm({ file, read, updating, onBack }: { file: string; read: ReadRes
     dispatch({
       type: 'record', keepPlan: updating, ...choice,
       attempts: updating ? mergePlan(courses, state.attempts.filter((a) => !isMoved(a))) : courses,
-      messages: sample ? SAMPLE_MESSAGES : updating ? state.messages : [],
       profile: { ...profile, name, preferred: updating ? profile.preferred : name.split(' ')[0] ?? '' },
     })
     navigate('/app')

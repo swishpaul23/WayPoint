@@ -43,9 +43,8 @@ export const SAMPLE_ATTEMPTS: Attempt[] = [
 export const DEGREE_CREDITS = 120
 export const GRAD_GPA = 2
 
-export const ADVISOR = { name: 'Dr. Elena Rivera', short: 'Dr. Rivera', initials: 'ER', reply: 'Usually replies within 1 business day' }
-
-export const REGISTRATION_OPENS = 'January 11, 2027'
+/** Real dates, from sfu.ca/students/deadlines. A term with no date here shows nothing. */
+export const ADD_DEADLINES: Record<TermId, string> = { '2027-1': 'January 11, 2027' }
 
 /** Fall 2026 meetings. Days: 0 Monday to 4 Friday. Times in minutes after midnight. */
 export type Meeting = { code: string; section: string; room: string; days: number[]; start: number; end: number }
@@ -57,10 +56,3 @@ export const SCHEDULE: Meeting[] = [
 ]
 
 export const COOP_COURSES = ['CO-OP 1 · Practicum I', 'CO-OP 2 · Practicum II', 'CO-OP 3 · Practicum III']
-
-export type Message = { id: number; from: 'me' | 'them'; day: string; text: string; meta: string }
-export const SAMPLE_MESSAGES: Message[] = [
-  { id: 1, from: 'me', day: 'Monday, December 14', text: 'Hi Dr. Rivera, can I take BUS 254 and BUS 360W in the same term?', meta: '2:05 PM · Read' },
-  { id: 2, from: 'them', day: 'Monday, December 14', text: 'Yes, plenty of students do. Just check your weekly workload before you register.', meta: 'Dr. Rivera · 3:40 PM' },
-  { id: 3, from: 'them', day: 'Wednesday, December 16', text: 'Hi Maya! Spring registration is coming up. If you’re deciding between courses or want a second look at your plan, send me a message here.', meta: 'Dr. Rivera · 9:10 AM' },
-]
