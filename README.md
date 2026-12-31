@@ -82,6 +82,7 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5432/empty_db npm test
 | `ingestion/programs` | Majors, minors and university rules: drafts, the check, the review page and the loader. See `ingestion/programs/README.md` |
 | `src/engine/requirements.ts` | Turns stored program rules into what the audit reads |
 | `api/catalog.ts`, `server/catalog.ts` | Sends the approved programs, courses and rules. The same for everyone, so it needs no sign-in |
+| `api/feedback.ts`, `server/feedback.ts` | Saves landing page feedback, no sign-in needed. Read it in Supabase's Table Editor: schema `student`, table `feedback` |
 | `api/upload.py`, `ingestion` | Reads a transcript PDF: removes private details, then lists the courses |
 | `requirements.txt` | What the Python part needs on Vercel |
 | `db/migrations` | Tables and access rules. Only `003` is specific to Supabase |
@@ -101,6 +102,7 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5432/empty_db npm test
 ## Privacy
 
 - With an account, student details and grades are saved in our Supabase database and nowhere else. The browser keeps only the sign-in and display settings.
+- Feedback saves the message, the time and an email if one is given. It isn't linked to an account, so deleting an account doesn't remove it.
 - An uploaded transcript or Progress Report stays in memory for one request. Only test and transfer courses are read from a Progress Report. The PDF is never stored, and nothing is saved until the student confirms.
 - In the demo, they stay in `sessionStorage`, which clears with the tab.
 - The API logs the kind of error only, never what was sent. The API runs in Montréal (`regions` in `vercel.json`).

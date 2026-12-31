@@ -1,13 +1,14 @@
 /* Landing page and onboarding */
-.landing { font-size: 18px; line-height: 1.55; overflow-x: clip; }
-.landing > header { position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; padding: 16px 96px; background: var(--bg); border-bottom: 1px solid var(--line); }
+/* Content stops at 1248px and stays centred, while section colours still run edge to edge. */
+.landing { --gutter: 96px; --side-space: max(var(--gutter), (100% - 1248px) / 2); font-size: 18px; line-height: 1.55; overflow-x: clip; }
+.landing > header { position: sticky; top: 0; z-index: 10; display: flex; justify-content: space-between; align-items: center; padding: 16px var(--side-space); background: var(--bg); border-bottom: 1px solid var(--line); }
 .landing .mark { background: #cc0633; color: #fff; }
 .unofficial-tag { padding: 3px 10px; border-radius: 20px; background: var(--tint); color: var(--red-text); font-size: 14px; font-weight: 500; letter-spacing: 0; }
 .landing nav { display: flex; align-items: center; gap: 36px; font-size: 17px; font-weight: 500; }
 .landing nav a:hover { color: var(--red-text); }
-.landing nav .login { padding: 8px 18px; border: 1px solid var(--line-strong); border-radius: 9px; }
+.landing nav .login { white-space: nowrap; padding: 8px 18px; border: 1px solid var(--line-strong); border-radius: 9px; }
 .landing nav .login:hover { border-color: var(--red); }
-.landing section { padding: 104px 96px; scroll-margin-top: 66px; }
+.landing section { padding: 104px var(--side-space); scroll-margin-top: 66px; }
 .landing h2 { font-size: 44px; line-height: 1.15; letter-spacing: -0.03em; font-weight: 700; text-wrap: balance; }
 .btn.big { min-height: 52px; padding: 0 30px; border-radius: 11px; font-size: 18px; }
 .btn.big.soft { color: var(--text); border-color: var(--line-strong); }
@@ -77,14 +78,14 @@
 .landing .mission { display: flex; flex-direction: column; align-items: center; gap: 28px; padding-block: 120px; background: #6e0d20; color: #fff; text-align: center; }
 .mission h2 { max-width: 860px; font-size: 54px; }
 .mission p { max-width: 620px; font-size: 20px; color: #f3d9de; }
-.landing footer { padding: 64px 96px 28px; background: #22181a; color: #d9cbce; font-size: 16px; }
+.landing footer { padding: 64px var(--side-space) 28px; background: #22181a; color: #d9cbce; font-size: 16px; }
 .foot-cols { display: grid; grid-template-columns: 2fr 1fr 1.3fr 1fr 1fr; gap: 32px; }
 .foot-cols p { max-width: 280px; margin-top: 18px; }
 .foot-cols :is(.logo, h3) { color: #fff; }
 .foot-cols h3 { margin-bottom: 14px; font-size: 16px; }
-.foot-cols :is(a, div > span:not(.mark)) { display: block; padding: 5px 0; }
+.foot-cols :is(a, button, div > span:not(.mark)) { display: block; padding: 5px 0; }
 .foot-cols .logo { display: flex; }
-.foot-cols a:hover { color: #fff; text-decoration: underline; }
+.foot-cols :is(a, button):hover { color: #fff; text-decoration: underline; }
 .base { margin-top: 48px; padding-top: 22px; border-top: 1px solid #443639; font-size: 14px; color: #a89a9d; }
 
 .onboarding { display: flex; min-height: 100dvh; }
@@ -129,7 +130,7 @@
 .add-course .btn { min-height: 42px; }
 
 @media (max-width: 1023px) {
-  .landing > header, .landing section, .landing footer { padding-inline: 24px; }
+  .landing { --gutter: 24px; }
   .landing nav { gap: 16px; } .landing nav a:not(.login) { display: none; }
   .landing .land-hero, .landing .problem, .feature { grid-template-columns: 1fr; }
   .landing section { padding-block: 72px; }
@@ -151,7 +152,17 @@
   .float-chip { padding: 10px 14px; font-size: 17px; }
   .add-course { flex-wrap: wrap; }
 }
+@media (max-width: 480px) {
+  .landing > header { gap: 8px; padding: 12px 16px; }
+  .landing > header .logo { gap: 8px; font-size: 20px; }
+  .landing > header .unofficial-tag { padding: 2px 8px; font-size: 12px; }
+  .landing nav { font-size: 16px; }
+  .landing nav .login { padding: 8px 12px; }
+}
 
 .waiting { display: grid; place-content: center; min-height: 100vh; padding: 24px; text-align: center; }
 .report { margin-top: 10px; }
 .box.roomy .review-row + .note { margin-top: 0; }
+.feedback .field-label { margin-top: 16px; }
+.feedback textarea { display: block; min-height: 120px; margin-top: 6px; color: var(--text); resize: vertical; }
+.feedback .error { margin: 8px 0 0; }

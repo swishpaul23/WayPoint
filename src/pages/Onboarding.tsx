@@ -19,7 +19,7 @@ import { GRADUATION_TERMS } from './Profile'
 
 type Step = 'sign-in' | 'upload' | 'reading' | 'confirm'
 const SIDE: Record<Step, [string, string]> = {
-  'sign-in': ['Know exactly what to take next.', 'Your degree plan, courses and advisor in one place.'],
+  'sign-in': ['Know exactly what to take next.', 'Your degree plan and courses in one place.'],
   upload: ['Drop your transcript. Skip the typing.', 'We read your courses, grades and credits from it.'],
   reading: ['Drop your transcript. Skip the typing.', 'We read your courses, grades and credits from it.'],
   confirm: ['Check your details.', 'Your plan is built from these.'],

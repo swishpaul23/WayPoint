@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BRAND, CONTACT_EMAIL, UNOFFICIAL } from '../brand'
+import { BRAND, UNOFFICIAL } from '../brand'
+import { Feedback } from '../components/Feedback'
 import { Glide } from '../components/Glide'
 import { Icon } from '../components/Icon'
 
@@ -18,13 +19,14 @@ const TABS = [
 const FEATURES = [
   { tab: 'Degree plan', title: 'See every term, from past to graduation', text: 'Open any semester, mark one as co-op, and the plan applies that term’s credit limit.' },
   { tab: 'Course explorer', title: 'Check requisites before you commit', text: 'Search courses, see what each one needs and what it unlocks, then send it straight to your draft.' },
-  { tab: 'Advisor messages', title: 'Ask without waiting in line', text: 'Chat with your advisor, check walk-in hours, or get quick answers to common questions.' },
+  { tab: 'Advisor messages', title: 'Coming soon: ask without waiting in line', text: 'You’ll be able to message an advisor, check walk-in hours and get quick answers to common questions.' },
 ] as const
 
 export function Landing() {
   const problem = useRef<HTMLElement>(null)
   const [seen, setSeen] = useState(false)
   const [tab, setTab] = useState(0)
+  const [writing, setWriting] = useState(false)
 
   useEffect(() => {
     document.title = `${BRAND} · Know exactly what to take next`
@@ -34,6 +36,7 @@ export function Landing() {
   }, [])
 
   return (
+    <>
     <div className="landing">
       <header>
         <div className="logo"><span className="mark"><Icon name="compass" size={21} /></span>{BRAND}<span className="unofficial-tag">Unofficial</span></div>
@@ -44,7 +47,7 @@ export function Landing() {
         <section className="land-hero">
           <div className="copy">
             <h1>Know exactly what to take next.</h1>
-            <p>Your degree plan, courses and advisor in one place, built around how SFU students actually plan.</p>
+            <p>Your degree plan and courses in one place, built around how SFU students actually plan. Advisor chat is coming soon.</p>
             <div className="row gap-12 wrap"><Link className="btn big" to="/start">Sign up</Link><Link className="btn big soft" to="/app">Sign in</Link></div>
             <small>Use any Google account.<br /><b>{UNOFFICIAL}</b></small>
           </div>
@@ -90,7 +93,7 @@ export function Landing() {
         <div className="foot-cols">
           <div><div className="logo"><span className="mark"><Icon name="compass" size={21} /></span>{BRAND}</div><p><b>About us</b><br />A degree planning tool made by SFU students, for SFU students.</p></div>
           <div><h3>Explore</h3><a href="#why">Why us</a><a href="#features">Features</a><a href="#mission">Mission</a></div>
-          <div><h3>Contact</h3><a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a><a href={`mailto:${CONTACT_EMAIL}?subject=Problem%20report`}>Report a problem</a><span>Burnaby, BC</span></div>
+          <div><h3>Contact</h3><button type="button" onClick={() => setWriting(true)}>Send feedback</button><span>Burnaby, BC</span></div>
           {/* Plain text until these pages and accounts exist. */}
           <div><h3>Socials</h3><span>Instagram</span><span>LinkedIn</span><span>GitHub</span></div>
           <div><h3>Legal</h3><span>Terms of use</span><span>Privacy policy</span><span>Accessibility</span></div>
@@ -98,6 +101,9 @@ export function Landing() {
         <div className="base">© 2026 {BRAND}. A student-built tool, not an official SFU service.</div>
       </footer>
     </div>
+    {/* Outside .landing, so its large headings don't apply here. */}
+    {writing && <Feedback onClose={() => setWriting(false)} />}
+    </>
   )
 }
 

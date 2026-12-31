@@ -1,12 +1,12 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 
-/** Runs api/me.ts and api/catalog.ts inside `npm run dev`, the way Vercel runs it once published. */
+/** Runs the TypeScript files in api/ inside `npm run dev`, the way Vercel runs it once published. */
 const devApi = (): Plugin => ({
   name: 'dev-api',
   apply: 'serve',
   configureServer(server) {
-    for (const path of ['/api/me', '/api/catalog']) server.middlewares.use(path, async (req, res) => {
+    for (const path of ['/api/me', '/api/catalog', '/api/feedback']) server.middlewares.use(path, async (req, res) => {
       const body: Buffer[] = []
       for await (const chunk of req) body.push(chunk as Buffer)
       try {
