@@ -71,6 +71,7 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5432/empty_db npm test
 | `src/engine/autoplan.ts` | Auto plan: places what's left by graduation term, summers and co-op. Worked out fresh each time, so only the choices are saved. |
 | `src/data/catalog.ts` | SFU's courses and rules in memory, set once from `/api/catalog` |
 | `src/data/sample.ts`, `src/demo` | The made-up student for the demo, and a copy of the real rules for running without an account |
+| `src/data/filters.ts` | Course explorer filters: when a course runs, WQB, level, and what the student still needs |
 | `src/account/programs.ts` | Works out what the rules need to know about a student's program and when they got in |
 | `src/state/store.tsx` | All app state and every action |
 | `src/components/guide.ts` | Turns what a student says into pages to open |

@@ -6,7 +6,7 @@ const FAQ = [
   ['How do I add a course?', 'Select Add on a course and pick a term. It shows up in that term on your Degree plan, or under Unassigned courses if you place it later.'],
   ['Does adding it register me?', 'No. It only saves a draft. You still need to register through goSFU.'],
   ['How do I remove a draft?', 'Open Degree plan and select ✕ to move it to Unassigned courses, then ✕ again to remove it.'],
-  ['What does “most searched” mean?', 'It ranks what students in your major look up most. The numbers here are sample data.'],
+  ['How do I know when a course runs?', 'Use Filter in Course explorer. For the next term we use SFU’s own list. For other terms we go by past years, so check with SFU before you count on one.'],
 ] as const
 
 /** Fixed answers for now. The search-backed chatbot is a separate feature. */
