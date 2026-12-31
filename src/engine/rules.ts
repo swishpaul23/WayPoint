@@ -86,14 +86,14 @@ export function evaluate(rule: Rule, ctx: Context): Result {
     }
     case 'courses_from': {
       const pool = ctx.attempts.filter(
-        (a) => inTime(a, ctx.term) && matches(a, rule.filter) && statusOf(a, rule.min_grade) !== 'low_grade',
+        (a) => inTime(a, ctx.term) && matches(a, rule.filter) && statusOf(a, rule.min_grade) !== 'low_grade' && !(rule.at_sfu && a.atSfu === false),
       )
       const counted = (as: Attempt[]) => (rule.limits ?? []).reduce(withinLimit, as)
       const goals: Measure[] = []
       if (rule.min_units !== undefined) goals.push({ min: rule.min_units, measure: (as) => sumCredits(counted(as)), noun: 'credits' })
       if (rule.min_courses !== undefined || !goals.length) goals.push({ min: rule.min_courses ?? 1, measure: (as) => counted(as).length, noun: 'courses' })
       if (rule.min_groups) goals.push({ min: rule.min_groups, measure: (as) => groupsCovered(counted(as), rule.groups ?? []), noun: 'areas' })
-      return total(pool, goals, rule.min_grade, rule.name)
+      return total(pool, goals, rule.min_grade, rule.name, rule.at_sfu)
     }
     case 'residency': {
       const { done, inProgress, planned } = stages(ctx.attempts.filter((a) => inTime(a, ctx.term) && matches(a, rule.filter)))
@@ -177,16 +177,18 @@ function stages(pool: Attempt[]) {
 
 type Measure = { min: number; measure: (as: Attempt[]) => number; noun: string }
 
-function total(pool: Attempt[], goals: Measure[], minGrade?: Grade, name?: string): Result {
+function total(pool: Attempt[], goals: Measure[], minGrade?: Grade, name?: string, atSfu?: boolean): Result {
   // A P gives credit, but doesn't say whether it reaches the grade this rule needs.
-  const sure = stages(pool.filter((a) => statusOf(a, minGrade) !== 'needs_advisor'))
+  const graded = pool.filter((a) => statusOf(a, minGrade) !== 'needs_advisor')
+  const sure = stages(graded.filter((a) => !atSfu || a.atSfu === true))
   const short = (as: Attempt[]) => goals.find((g) => g.measure(as) < g.min)
   const first = short(sure.done)
   if (!first) return { status: 'met', reasons: [] }
   if (!short(sure.inProgress)) return one('in_progress', `Reaches ${first.min} ${first.noun} once this term is done`)
   if (!short(sure.planned)) return { status: 'planned', reasons: [] }
+  if (atSfu && !short(stages(graded).planned)) return one('needs_advisor', `Needs ${first.min} ${first.noun} taken at SFU, and we can’t tell where all of yours were taken`)
   if (!short(stages(pool).planned)) return one('needs_advisor', `Needs ${first.min} ${first.noun} at ${minGrade} or better, and a pass mark doesn’t say if you reached it`)
-  return one('missing', name ? `Needs ${name}` : `Needs ${first.min} ${first.noun}, you have ${first.measure(sure.done)}`)
+  return one('missing', name ? `Needs ${name}` : `Needs ${first.min} ${first.noun}${atSfu ? ' taken at SFU' : ''}, you have ${first.measure(sure.done)}`)
 }
 
 /** Drops courses past a limit, keeping the largest. */
@@ -260,8 +262,12 @@ export function minGradeIn(rule: Rule | undefined, a: Pick<Attempt, 'code' | 'cr
  * GPAs SFU asks for before a whole group of courses, stated on a program page and not in each course's prerequisites.
  * Only a warning: a GPA can still change before the term comes. It says nothing until there are grades.
  * 2.40: Computing Science major and minor, "Prerequisite Grade Requirement", Fall 2023 to Spring 2027.
+ * 2.25: Criminology major, "Upper Division Course Access and Requirements", Fall 2023 to Spring 2027.
  */
-const TO_ENROL: { filter: Filter; min: number; name: string }[] = [{ filter: { subjects: ['CMPT'], level_min: 200 }, min: 2.4, name: 'computing courses at the 200 level and up' }]
+const TO_ENROL: { filter: Filter; min: number; name: string }[] = [
+  { filter: { subjects: ['CMPT'], level_min: 200 }, min: 2.4, name: 'computing courses at the 200 level and up' },
+  { filter: { subjects: ['CRIM'], level_min: 300 }, min: 2.25, name: 'upper division criminology courses' },
+]
 
 function gpaWarnings(course: Course, ctx: Context): Reason[] {
   const mine = gpa(ctx.attempts)

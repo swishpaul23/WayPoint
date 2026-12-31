@@ -62,14 +62,24 @@ def test_a_stand_in_must_be_named():
     assert check(d, TEXT) == []
 
 
+def test_a_course_or_gpa_in_a_sentence_counts_as_said():
+    text = "# T\n## Lower\nA minimum GPA of 2.0 in\n[ECON 103 4]\n* ECON 113 with a minimum grade of B-"
+    d = {"code": "t", "name": "T", "kind": "major", "page": "t", "skipped": {}, "wording": {"Lower": fingerprint(text.split("Lower\n")[1])}, "requirements": [
+        {"key": "a", "label": "A", "kind": "courses", "section": "Lower", "uses_courses": False, "rule": {"type": "any", "of": [{"type": "course", "course": "ECON 103"}, {"type": "course", "course": "ECON 113"}]}},
+        {"key": "b", "label": "B", "kind": "gpa", "section": "Lower", "uses_courses": False, "rule": {"type": "gpa", "min": 2.0}}]}
+    assert check(d, text) == []
+    d["requirements"][0]["rule"]["of"][1]["course"] = "ECON 115"
+    assert "ECON 115 is in the rule" in " ".join(check(d, text))
+
+
 def test_same_as_reads_the_other_terms_draft():
     assert drafts("2026/fall")["cmpt-bsc"] == drafts("2027/spring")["cmpt-bsc"]
     assert drafts("2024/fall")["cmpt-bsc"] != drafts("2027/spring")["cmpt-bsc"]
 
 
-@pytest.mark.parametrize("term, codes", [("2027/spring", {"bus-major", "bus-finance", "cmpt-minor", "sfu-major", "cmpt-bsc", "cmpt-ba", "cmpt-bsc-ai", "cmpt-ba-theory"}),
-                                         ("2026/fall", {"cmpt-bsc", "cmpt-ba", "bus-major", "bus-marketing"}), ("2026/summer", {"bus-major", "bus-strategy"}), ("2026/spring", {"bus-major"}),
-                                         ("2025/fall", {"bus-major", "bus-finance"}), ("2024/fall", {"cmpt-bsc", "cmpt-ba", "bus-major"}), ("2024/spring", {"bus-finance"}), ("2023/fall", {"bus-major", "bus-hr"})])
+@pytest.mark.parametrize("term, codes", [("2027/spring", {"bus-major", "bus-finance", "cmpt-minor", "sfu-major", "cmpt-bsc", "cmpt-ba", "cmpt-bsc-ai", "cmpt-ba-theory", "psyc-ba", "crim-ba", "econ-ba", "econ-bsc", "econ-ba-data", "econ-ba-policy", "cmns-ba"}),
+                                         ("2026/fall", {"cmpt-bsc", "cmpt-ba", "bus-major", "bus-marketing"}), ("2026/summer", {"bus-major", "bus-strategy", "crim-ba", "econ-ba", "econ-ba-policy"}), ("2026/spring", {"bus-major"}),
+                                         ("2025/fall", {"bus-major", "bus-finance", "cmns-ba"}), ("2024/fall", {"cmpt-bsc", "cmpt-ba", "bus-major"}), ("2024/spring", {"bus-finance"}), ("2023/fall", {"bus-major", "bus-hr", "psyc-ba", "crim-ba", "econ-ba", "cmns-ba"})])
 def test_every_real_draft_can_be_said_and_stays_free_of_page_text(term, codes):
     found = drafts(term)
     assert codes <= set(found)

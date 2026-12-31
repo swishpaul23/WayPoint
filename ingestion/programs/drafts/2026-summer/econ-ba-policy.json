@@ -1,0 +1,19 @@
+{
+ "code": "econ-ba-policy",
+ "name": "Economic Analysis for Public Policy concentration",
+ "kind": "concentration",
+ "parent": "econ-ba",
+ "page": "econ-ba",
+ "skipped": {
+  "*": "The rest of the page is in the major’s own draft."
+ },
+ "wording": {
+  "Program Requirements > Concentration in Economic Analysis for Public Policy": "99253eb549dbb34bea91d457cfe9ecadf9c2783c70e416c0748806fc64df3867",
+  "Course Information": "14a0505ac1c9bf680bd22c024a18fbc07d7724912c1e62a16098915e5e30edb3"
+ },
+ "requirements": [
+  {"key": "core", "label": "Public policy (ECON 290)", "kind": "courses", "section": "Program Requirements > Concentration in Economic Analysis for Public Policy", "also": ["Course Information"], "uses_courses": false, "rule": {"type": "all", "of": [{"type": "course", "course": "ECON 290", "min_grade": "C-"}]}},
+  {"key": "methods", "label": "ECON 335, 453 or 480", "kind": "courses", "section": "Program Requirements > Concentration in Economic Analysis for Public Policy", "uses_courses": false, "rule": {"type": "any", "of": [{"type": "course", "course": "ECON 335", "min_grade": "C-"}, {"type": "course", "course": "ECON 453", "min_grade": "C-"}, {"type": "course", "course": "ECON 480", "min_grade": "C-"}]}},
+  {"key": "choice", "label": "Five courses, counting that one", "kind": "courses", "section": "Program Requirements > Concentration in Economic Analysis for Public Policy", "uses_courses": false, "stands_in": ["ECON 426", "ECON 455"], "reading": "SFU asks for one of three courses, then four more with at least three in economics. That’s the same as five in all, with at most one outside economics. Courses an advisor approves are a note, not counted.", "rule": {"type": "all", "of": [{"type": "any", "of": [{"type": "courses_from", "min_courses": 5, "min_grade": "C-", "filter": {"courses": ["ECON 104", "ECON 260", "ECON 291", "ECON 325", "ECON 355W", "ECON 362", "ECON 370", "ECON 381", "ECON 390", "ECON 392", "ECON 393", "ECON 425", "ECON 426W", "ECON 434", "ECON 453", "ECON 455W", "ECON 470", "ECON 480", "ECON 335", "INDG 250", "IS 421", "PLCY 200", "PLCY 300", "POL 100", "POL 150", "POL 221", "POL 253", "POL 350"]}, "limits": [{"filter": {"courses": ["INDG 250", "IS 421", "PLCY 200", "PLCY 300", "POL 100", "POL 150", "POL 221", "POL 253", "POL 350"]}, "max_courses": 1}]}, {"type": "all", "of": [{"type": "courses_from", "min_courses": 5, "min_grade": "C-", "filter": {"courses": ["ECON 104", "ECON 260", "ECON 291", "ECON 325", "ECON 355W", "ECON 362", "ECON 370", "ECON 381", "ECON 390", "ECON 392", "ECON 393", "ECON 425", "ECON 426W", "ECON 434", "ECON 453", "ECON 455W", "ECON 470", "ECON 480", "ECON 335", "INDG 250", "IS 421", "PLCY 200", "PLCY 300", "POL 100", "POL 150", "POL 221", "POL 253", "POL 350", "ECON 426", "ECON 455"]}, "limits": [{"filter": {"courses": ["INDG 250", "IS 421", "PLCY 200", "PLCY 300", "POL 100", "POL 150", "POL 221", "POL 253", "POL 350"]}, "max_courses": 1}]}, {"type": "manual", "reason": "ECON 426 and 455 were 426W and 455W in this calendar. Ask if yours count"}]}]}, {"type": "note", "text": "An advisor can approve other courses"}]}}
+ ]
+}

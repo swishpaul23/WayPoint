@@ -21,7 +21,11 @@ describe('the catalog', () => {
     const bba = 'Major in Business Administration, Bachelor of Business Administration- Co-operative Education Business Administration- Concentration in Finance'
     expect(guessPrograms(bba)).toEqual(['sfu-major', 'bus-major', 'bus-finance'])
     expect(guessPrograms(`${bba} Minor in Computing Science`)).toContain('cmpt-minor')
-    expect(guessPrograms('Bachelor of Arts Major in Psychology')).toEqual([])
+    expect(guessPrograms('Bachelor of Arts Major in Psychology')).toEqual(['sfu-major', 'psyc-ba'])
+    expect(guessPrograms('Bachelor of Science Major in Economics')).toEqual(['sfu-major', 'econ-bsc'])
+    expect(guessPrograms('Bachelor of Arts Major in Economics Concentration in Economic Data Analysis')).toEqual(['sfu-major', 'econ-ba', 'econ-ba-data'])
+    expect(guessPrograms('Bachelor of Arts Joint Major in Criminology and Psychology')).toEqual([])
+    expect(guessPrograms('Bachelor of Arts Major in History')).toEqual([])
     expect(guessPrograms('Major in Psychology Minor in Computing Science')).toEqual(['cmpt-minor'])
   })
 })

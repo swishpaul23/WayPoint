@@ -21,6 +21,8 @@ export type Rule =
       name?: string
       /** Courses from at least this many of the groups. One course stands for one group. */
       min_groups?: number; groups?: Filter[]
+      /** "At least six must be taken at SFU." */
+      at_sfu?: boolean
       /** "No more than one of these counts." */
       limits?: { filter: Filter; max_courses?: number; max_units?: number }[] }
   /** `max` closes a course to students with more units than that. */

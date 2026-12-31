@@ -94,9 +94,9 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5432/empty_db npm test
 - Advisor chat. Messages aren't sent or saved.
 - Real terms and seats in auto plan. It places courses by prerequisites and credits only.
 - The search-backed chatbot. Course help uses fixed answers.
-- Any program besides the Business major, its concentrations and the Computing Science minor. Students in others see "not checked yet".
-- Prerequisites outside BUS and CMPT. Those courses say they haven't been checked.
-- Older calendars. Everyone is checked against Spring 2027, and the app says so when that isn't when they started.
+- Honours and joint majors, most minors, and any major besides Business, Computing Science, Psychology, Criminology, Economics and Communication. Students in others see "not checked yet".
+- Prerequisites outside BUS, CMPT, PSYC, CRIM, ECON and CMNS, apart from courses a major names. The rest say they haven't been checked.
+- Calendars before Fall 2023, and older versions of SFU's general degree rules. The app says to ask an advisor.
 
 ## Privacy
 

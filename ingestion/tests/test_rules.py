@@ -37,6 +37,25 @@ def test_reads_plain_grades_and_units_in_words():
     assert units("Completion of nine units, 60 units and 15 upper division CMPT units") == {9, 60, 15}
 
 
+def test_reads_two_subjects_for_one_number_and_other_ways_to_write_units():
+    assert courses("ECON (or BUEC) 333 and BUS (or BUEC) 232") == {"ECON 333", "BUEC 333", "BUS 232", "BUEC 232"}
+    assert units("Six CMNS units, or 26 CMNS units; three units of ECON; minimum 30 units and no more than 80 units") == {6, 26, 3, 30, 80}
+
+
+def test_the_older_code_and_its_writing_version_are_one_course():
+    text = "PSYC 201 and 260."
+    either = {"type": "any", "of": [{"type": "course", "course": "PSYC 201W"}, {"type": "course", "course": "PSYC 201"}]}
+    both = lambda *of: {"wording": fingerprint(text), "rule": {"type": "all", "of": [*of, {"type": "course", "course": "PSYC 260"}]}}
+    assert check("PSYC 362", text, both(either)) == []
+    assert "PSYC 201 is in the wording" in " ".join(check("PSYC 362", text, both({"type": "course", "course": "PSYC 201W"})))
+
+
+def test_says_who_can_see_a_limit_and_where_courses_were_taken():
+    rule = {"type": "courses_from", "min_units": 15, "filter": {"subjects": ["PSYC"], "level_min": 300}, "at_sfu": True, "limits": [{"filter": {"courses": ["PSYC 493"]}, "max_units": 6}]}
+    assert "taken at SFU. No more than 6 units from PSYC 493" in say(rule)
+    assert "200 division CMNS" in say({"type": "courses_from", "min_courses": 7, "filter": {"subjects": ["CMNS"], "level_min": 200, "level_max": 299}})
+
+
 CALENDAR = """# Computing Science Courses
 ### CMPT 340 - Biomedical Computing (3)
 Imaging. Prerequisite: Completion of 60 units, all with a minimum grade of C-. Students with credit for CMPT 341 may not take this course for further credit. Quantitative.

@@ -4,7 +4,12 @@
     "wqb": "fees-and-regulations/enrolment/WQB.html",
     "bus-major": "programs/business/major/bachelor-of-business-administration.html",
     "cmpt-major": "programs/computing-science/major/bachelor-of-science-or-bachelor-of-arts.html",
+    "psyc-ba": "programs/psychology/major/bachelor-of-arts.html",
+    "crim-ba": "programs/criminology/major/bachelor-of-arts.html",
+    "econ-ba": "programs/economics/major/bachelor-of-arts.html",
+    "econ-bsc": "programs/economics/major/bachelor-of-science.html",
+    "cmns-ba": "programs/communication/major/bachelor-of-arts.html",
     "cmpt-minor": "programs/computing-science/minor.html"
   },
-  "subjects": ["bus", "cmpt", "macm", "math", "stat", "econ"]
+  "subjects": ["bus", "cmpt", "macm", "math", "stat", "econ", "psyc", "crim", "cmns"]
 }

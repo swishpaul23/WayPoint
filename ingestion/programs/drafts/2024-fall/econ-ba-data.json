@@ -1,0 +1,20 @@
+{
+ "code": "econ-ba-data",
+ "name": "Economic Data Analysis concentration",
+ "kind": "concentration",
+ "parent": "econ-ba",
+ "page": "econ-ba",
+ "skipped": {
+  "*": "The rest of the page is in the major’s own draft."
+ },
+ "wording": {
+  "Program Requirements > Concentration in Economic Data Analysis": "ac74634826e457a9f08bbd19356c7a8d41d4c6087c30a64052a56d43614d7644",
+  "Course Information": "14a0505ac1c9bf680bd22c024a18fbc07d7724912c1e62a16098915e5e30edb3"
+ },
+ "requirements": [
+  {"key": "core", "label": "Econometrics (ECON 333)", "kind": "courses", "section": "Program Requirements > Concentration in Economic Data Analysis", "also": ["Course Information"], "uses_courses": false, "rule": {"type": "all", "of": [{"type": "course", "course": "ECON 333", "min_grade": "C-"}]}},
+  {"key": "stats", "label": "A statistics course", "kind": "courses", "section": "Program Requirements > Concentration in Economic Data Analysis", "uses_courses": false, "rule": {"type": "any", "of": [{"type": "course", "course": "BUS 232", "min_grade": "C-"}, {"type": "course", "course": "ECON 233", "min_grade": "C-"}, {"type": "course", "course": "STAT 270", "min_grade": "C-"}]}},
+  {"key": "choice", "label": "Four more concentration courses", "kind": "courses", "section": "Program Requirements > Concentration in Economic Data Analysis", "uses_courses": false, "stands_in": ["DATA 260"], "reading": "Courses an advisor approves are a note, not counted.", "rule": {"type": "all", "of": [{"type": "any", "of": [{"type": "courses_from", "min_courses": 4, "min_grade": "C-", "filter": {"courses": ["CMPT 129", "ECON 334", "ECON 335", "ECON 428", "ECON 433", "ECON 434", "ECON 435", "ECON 436", "ECON 480", "STAT 260", "STAT 310", "STAT 342", "STAT 445", "STAT 452", "STAT 475", "STAT 485"]}}, {"type": "all", "of": [{"type": "courses_from", "min_courses": 4, "min_grade": "C-", "filter": {"courses": ["CMPT 129", "ECON 334", "ECON 335", "ECON 428", "ECON 433", "ECON 434", "ECON 435", "ECON 436", "ECON 480", "STAT 260", "STAT 310", "STAT 342", "STAT 445", "STAT 452", "STAT 475", "STAT 485", "DATA 260"]}}, {"type": "manual", "reason": "DATA 260 replaced STAT 260 in Fall 2026. This calendar lists STAT 260, so ask if yours counts"}]}]}, {"type": "note", "text": "An advisor can approve other courses"}]}},
+  {"key": "econ", "label": "Four of the six must be economics", "kind": "courses", "section": "Program Requirements > Concentration in Economic Data Analysis", "uses_courses": false, "rule": {"type": "courses_from", "min_courses": 4, "min_grade": "C-", "filter": {"courses": ["ECON 333", "ECON 233", "ECON 334", "ECON 335", "ECON 428", "ECON 433", "ECON 434", "ECON 435", "ECON 436", "ECON 480"]}}}
+ ]
+}
