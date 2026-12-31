@@ -61,10 +61,17 @@ export function termsOffered(c: Course, { newest, runsIn }: ReturnType<typeof ti
     : { text: `No regular term. Last ran ${termName([...c.terms].sort().at(-1)!)}`, note: `It isn’t on SFU’s ${termName(newest)} list, and hasn’t run in the same season in two of the last three years.` }
 }
 
-const COMPONENTS: Record<string, string> = { LEC: 'Lecture', SEC: 'Section', SEM: 'Seminar', TUT: 'Tutorial', LAB: 'Lab', OPL: 'Open lab' }
-/** Names in a fixed order. A code we don't have a name for is shown as SFU writes it. */
+/**
+ * SFU's meeting types: https://www.sfu.ca/students/enrolment-services/enrolment/before-you-enrol/terminology.html
+ * COP, IND, INT and CAP aren't in that list. Their names come from the courses that use them.
+ */
+const COMPONENTS: Record<string, string> = {
+  LEC: 'Lecture', OLC: 'Online', SEM: 'Seminar', TUT: 'Tutorial', LAB: 'Lab', RQL: 'Lab', OPL: 'Open lab', STD: 'Studio', STL: 'Studio lab', WKS: 'Workshop', INS: 'Instruction',
+  FLD: 'Field school', PRA: 'Practicum', COP: 'Co-op', INT: 'Internship', IND: 'Independent study', CAP: 'Capstone', SEC: 'No set meeting time',
+}
+/** Names in a fixed order, each once. A code we don't have a name for is shown as SFU writes it. */
 export const componentNames = (codes: string[]) =>
-  [...Object.keys(COMPONENTS).filter((k) => codes.includes(k)).map((k) => COMPONENTS[k]!), ...codes.filter((k) => !(k in COMPONENTS))]
+  [...new Set([...Object.keys(COMPONENTS).filter((k) => codes.includes(k)).map((k) => COMPONENTS[k]!), ...codes.filter((k) => !(k in COMPONENTS))])]
 
 const flat = (areas: AuditArea[]): AuditArea[] => areas.flatMap((a) => (a.children.length ? flat(a.children) : [a]))
 const labelled = (rule?: Rule): Filter[] => !rule ? [] : 'of' in rule ? rule.of.flatMap(labelled) : rule.type === 'courses_from' && rule.filter.designations ? [rule.filter] : []

@@ -38,8 +38,9 @@ describe('the course card', () => {
   it('says when a course without a pattern last ran', () => { expect(line(1)?.text).toBe('No regular term. Last ran Fall 2025') })
   it('leaves the line out when we don’t know', () => { expect([line(2), termsOffered(list[0]!, timetable([]))]).toEqual([undefined, undefined]) })
   it('names components in a fixed order and never drops one it doesn’t know', () => {
-    expect(componentNames(['FLD', 'LAB', 'LEC', 'TUT'])).toEqual(['Lecture', 'Tutorial', 'Lab', 'FLD'])
+    expect(componentNames(['LAB', 'LEC', 'NEW', 'TUT'])).toEqual(['Lecture', 'Tutorial', 'Lab', 'NEW'])
   })
+  it('says lab once when SFU lists both kinds', () => { expect(componentNames(['LAB', 'LEC', 'RQL'])).toEqual(['Lecture', 'Lab']) })
 })
 
 describe('filters', () => {
