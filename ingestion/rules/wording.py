@@ -4,7 +4,7 @@ from __future__ import annotations  # macOS ships Python 3.9
 import hashlib
 import re
 
-COURSE = re.compile(r"\b(?:([A-Z]{2,4}) )?(X?\d{3}W?)\b(?!\.\d)")
+COURSE = re.compile(r"\b(?:([A-Z]{2,4}) )?(X?\d{3}W?)\b(?!\.\d|-(?:level|division))")
 SEASON = {"spring": "1", "summer": "4", "fall": "7"}
 
 
@@ -16,7 +16,7 @@ def wording(details: dict) -> str:
 
 HEADING = re.compile(r"^#+ ([A-Z]{2,4} X?\d{3}[A-Z]?) - ")
 # What follows the requisites in a course's calendar entry.
-AFTER = re.compile(r"\s*(?:Students (?:with|who have (?:taken|completed|obtained))\b.*?credit|(?:Writing|Quantitative|Breadth)\b[^.]*\.\s*$|This course (?:may|is)\b)", re.S)
+AFTER = re.compile(r"\s*(?:Students (?:with|who have (?:taken|completed|obtained))\b.*?credit|Students cannot obtain credit|(?:Writing|Quantitative|Breadth)\b[^.]*\.\s*$|This course (?:may|is)\b)", re.S)
 
 
 def calendar_wording(text: str) -> dict[str, str]:
@@ -59,7 +59,7 @@ def grades(text: str) -> set[str]:
 
 
 def units(text: str) -> set[int]:
-    found = re.findall(r"\b(\d{1,3}|three|six|nine) (?:upper division )?(?:[A-Z]{4} )?units", text, re.I)
+    found = re.findall(r"\b(\d{1,3}|three|six|nine) (?:upper division )?(?:[A-Z]{4} )?(?:units|credits)", text, re.I)
     return {{"three": 3, "six": 6, "nine": 9}.get(n.lower()) or int(n) for n in found}
 
 

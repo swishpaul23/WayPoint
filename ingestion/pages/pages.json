@@ -9,7 +9,12 @@
     "econ-ba": "programs/economics/major/bachelor-of-arts.html",
     "econ-bsc": "programs/economics/major/bachelor-of-science.html",
     "cmns-ba": "programs/communication/major/bachelor-of-arts.html",
+    "bphy-bsc": "programs/biomedical-physiology/major/bachelor-of-science.html",
+    "kin-bsc": "programs/kinesiology/major/bachelor-of-science.html",
+    "bisc-bsc": "programs/biological-sciences/major/bachelor-of-science.html",
+    "hsci-ba": "programs/health-sciences/major/bachelor-of-arts.html",
+    "hsci-bsc": "programs/health-sciences/major/bachelor-of-science.html",
     "cmpt-minor": "programs/computing-science/minor.html"
   },
-  "subjects": ["bus", "cmpt", "macm", "math", "stat", "econ", "psyc", "crim", "cmns"]
+  "subjects": ["bus", "cmpt", "macm", "math", "stat", "econ", "psyc", "crim", "cmns", "bpk", "bisc", "hsci", "mbb", "chem", "phys"]
 }

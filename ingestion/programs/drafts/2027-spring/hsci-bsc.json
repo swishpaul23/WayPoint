@@ -1,0 +1,38 @@
+{
+ "code": "hsci-bsc",
+ "name": "Health Sciences (BSc) major",
+ "kind": "major",
+ "page": "hsci-bsc",
+ "skipped": {
+  "Health Sciences Major": "An introduction.",
+  "Admission Requirements > Internal Transfer": "About getting in.",
+  "Minimum Grades": "Says every required course needs a C-, which the stream rules use.",
+  "Program Requirements > Life Sciences Stream Lower Division Requirements": "Each stream has its own draft.",
+  "Program Requirements > Life Sciences Stream Upper Division Requirements": "Each stream has its own draft.",
+  "Program Requirements > Virology Concentration": "It has its own draft.",
+  "Program Requirements > Immunology Concentration": "It has its own draft.",
+  "Program Requirements > Cellular Pathology and Physiology Concentration": "It has its own draft.",
+  "Program Requirements > Public Health and Data Stream Lower Division Requirements": "Each stream has its own draft.",
+  "Program Requirements > Public Health and Data Stream Upper Division Requirements": "Each stream has its own draft.",
+  "Writing, Quantitative, and Breadth Requirements": "Points to the table below it.",
+  "Residency Requirements and Transfer Credit": "Points to SFU’s general rules, which are checked with the degree rules.",
+  "Elective Courses": "Says to see an advisor. The unit totals cover it."
+ },
+ "wording": {
+  "Program Requirements": "face4b012f932196abcb06b2712ce0379d846865067b2c04d63912d49f189107",
+  "Writing, Quantitative, and Breadth Requirements > WQB Graduation Requirements > A grade of C- or better is required to earn W, Q or B credit": "3febe4a0acf7c09b01efda6b4c9f0c4db2a11dbc4a54af433699f759bfe9355d"
+ },
+ "requirements": [
+  {"key": "upper", "label": "Upper division courses", "kind": "section", "section": "Program Requirements", "uses_courses": true, "rule": null},
+  {"key": "ud-hsci", "label": "28 upper division health sciences units", "kind": "units", "section": "Program Requirements", "parent": "upper", "uses_courses": false, "rule": {"type": "courses_from", "min_units": 28, "filter": {"subjects": ["HSCI"], "level_min": 300, "exclude": ["HSCI 350", "HSCI 351", "HSCI 390", "HSCI 450", "HSCI 451", "HSCI 452"]}}},
+  {"key": "stream", "label": "A stream", "kind": "courses", "section": "Program Requirements", "parent": "upper", "uses_courses": false, "reading": "Settled 2026-12-31 with Stuart: without a stream the major never shows as done. Each stream is checked as its own program.", "rule": {"type": "program", "programs": ["hsci-bsc-life", "hsci-bsc-virology", "hsci-bsc-immunology", "hsci-bsc-pathology", "hsci-bsc-public"], "name": "students who have declared a stream"}},
+  {"key": "wqb", "label": "Writing, quantitative and breadth", "kind": "section", "section": "Writing, Quantitative, and Breadth Requirements > WQB Graduation Requirements > A grade of C- or better is required to earn W, Q or B credit", "uses_courses": true, "rule": null},
+  {"key": "w", "label": "Two writing courses", "kind": "wqb", "section": "Writing, Quantitative, and Breadth Requirements > WQB Graduation Requirements > A grade of C- or better is required to earn W, Q or B credit", "parent": "wqb", "uses_courses": false, "rule": {"type": "courses_from", "min_courses": 2, "min_units": 6, "min_grade": "C-", "filter": {"designations": ["W"], "units_min": 3}}},
+  {"key": "w-ud", "label": "An upper division writing course in health sciences", "kind": "wqb", "section": "Writing, Quantitative, and Breadth Requirements > WQB Graduation Requirements > A grade of C- or better is required to earn W, Q or B credit", "parent": "wqb", "uses_courses": false, "rule": {"type": "all", "of": [{"type": "courses_from", "min_courses": 1, "min_grade": "C-", "filter": {"designations": ["W"], "level_min": 300, "subjects": ["HSCI"], "units_min": 3}}, {"type": "note", "text": "Must be taken at SFU"}]}},
+  {"key": "q", "label": "Two quantitative courses", "kind": "wqb", "section": "Writing, Quantitative, and Breadth Requirements > WQB Graduation Requirements > A grade of C- or better is required to earn W, Q or B credit", "parent": "wqb", "uses_courses": false, "rule": {"type": "courses_from", "min_courses": 2, "min_units": 6, "min_grade": "C-", "filter": {"designations": ["Q"]}}},
+  {"key": "b-soc", "label": "Two social sciences breadth courses", "kind": "wqb", "section": "Writing, Quantitative, and Breadth Requirements > WQB Graduation Requirements > A grade of C- or better is required to earn W, Q or B credit", "parent": "wqb", "uses_courses": true, "rule": {"type": "courses_from", "min_courses": 2, "min_units": 6, "min_grade": "C-", "filter": {"designations": ["B-Soc"], "exclude_subjects": ["HSCI"]}}},
+  {"key": "b-hum", "label": "Two humanities breadth courses", "kind": "wqb", "section": "Writing, Quantitative, and Breadth Requirements > WQB Graduation Requirements > A grade of C- or better is required to earn W, Q or B credit", "parent": "wqb", "uses_courses": true, "rule": {"type": "courses_from", "min_courses": 2, "min_units": 6, "min_grade": "C-", "filter": {"designations": ["B-Hum"], "exclude_subjects": ["HSCI"]}}},
+  {"key": "b-sci", "label": "Two science breadth courses", "kind": "wqb", "section": "Writing, Quantitative, and Breadth Requirements > WQB Graduation Requirements > A grade of C- or better is required to earn W, Q or B credit", "parent": "wqb", "uses_courses": true, "rule": {"type": "courses_from", "min_courses": 2, "min_units": 6, "min_grade": "C-", "filter": {"designations": ["B-Sci"], "exclude_subjects": ["HSCI"]}}},
+  {"key": "b-more", "label": "Two more courses outside health sciences", "kind": "wqb", "section": "Writing, Quantitative, and Breadth Requirements > WQB Graduation Requirements > A grade of C- or better is required to earn W, Q or B credit", "parent": "wqb", "uses_courses": true, "rule": {"type": "courses_from", "min_courses": 2, "min_units": 6, "min_grade": "C-", "filter": {"exclude_subjects": ["HSCI"]}}, "reading": "SFU doesn’t say if these two need a C- when they have no B label. I asked for a C-, the stricter reading."}
+ ]
+}

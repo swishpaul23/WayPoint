@@ -165,8 +165,9 @@ const gpasFor = (programs: string[]): Gpa[] => [
   ...GPAS,
   ...(programs.some((p) => p.startsWith('bus-')) ? [{ name: 'Business', filter: { subjects: ['BUS', 'BUEC'] }, empty: 'No business grades yet' }] : []),
   ...(programs.some((p) => p.startsWith('cmpt-')) ? [{ name: 'Computing Science', filter: { subjects: ['CMPT', 'MACM'] }, empty: 'No computing grades yet' }] : []),
-  ...[['psyc', 'Psychology'], ['crim', 'Criminology'], ['econ', 'Economics'], ['cmns', 'Communication']].filter(([code]) => programs.some((p) => p.startsWith(`${code}-`)))
-    .map(([code, name]) => ({ name: name!, filter: { subjects: [code!.toUpperCase()] }, empty: `No ${name!.toLowerCase()} grades yet` })),
+  ...[['psyc', 'Psychology'], ['crim', 'Criminology'], ['econ', 'Economics'], ['cmns', 'Communication'], ['bphy', 'Kinesiology', 'BPK'], ['kin', 'Kinesiology', 'BPK'], ['bisc', 'Biology'], ['hsci', 'Health Sciences']]
+    .filter(([code]) => programs.some((p) => p.startsWith(`${code}-`)))
+    .map(([code, name, subject]) => ({ name: name!, filter: { subjects: [subject ?? code!.toUpperCase()] }, empty: `No ${name!.toLowerCase()} grades yet` })),
 ]
 
 function Grades() {

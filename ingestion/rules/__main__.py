@@ -14,7 +14,7 @@ from .check import check, drafts
 from .wording import calendar_wording, wording
 
 # Every course of these with wording must have a draft. Other subjects only have the ones a program names.
-COMPLETE = {"BUS", "CMPT", "PSYC", "CRIM", "ECON", "CMNS"}
+COMPLETE = {"BUS", "CMPT", "PSYC", "CRIM", "ECON", "CMNS", "BPK", "BISC", "HSCI"}
 
 
 def main() -> int:

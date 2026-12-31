@@ -27,6 +27,7 @@ One file per program in `drafts/<term>/`. Each requirement names the page sectio
 - `kind: wqb` is checked apart from the major, since those courses overlap everything.
 - `also` lists other sections a rule needs, such as a table further down the page.
 - `stands_in` names a course a person decided can replace a listed one. Say who and when in `reading`.
+- `sums` lists totals a person added up from SFU's numbers, like 21 units plus 3. Explain them in `reading`.
 - `at_sfu` on a `courses_from` rule counts only courses taken at SFU, for "at least six must be taken at SFU". A `residency` rule is for a share of a total.
 - `same_as` reuses another term's draft when SFU changed nothing. The check still compares it with its own term's page.
-- `../pages/hand.json` holds no-credit rules whose sentences the reader can't follow.
+- `../pages/hand.json` holds no-credit rules whose sentences the reader can't follow. `only_if` is a topic or period the app can't see. `any_order` is for "credit will only be given for" one of two courses. `said_by` is the course whose entry says it, when that isn't this one.

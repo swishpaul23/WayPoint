@@ -112,7 +112,7 @@ describe('every draft', () => {
   const programs = Object.keys(JSON.parse(readFileSync('ingestion/rules/programs.json', 'utf8')))
 
   it.each(Object.keys(rules))('%s: nobody gets in on an empty record, and a full one is enough', (code) => {
-    const open = ['CMPT 120', 'CRIM 103', 'CRIM 104', 'CRIM 220', 'CRIM 438', 'PSYC 102'].includes(code) // Only a recommendation.
+    const open = ['CMPT 120', 'CRIM 103', 'CRIM 104', 'CRIM 220', 'CRIM 438', 'PSYC 102', 'BPK 105', 'BPK 143', 'STAT 201', 'STAT 203', 'STAT 205'].includes(code) // Only a recommendation.
     expect(can(code, []) === 'met').toBe(open)
     // Once for each side of the admission dates.
     const full = ['2015-7', '2025-7'].map((t) => can(code, every.map((c) => took(c, 'A', { term: '2026-4', designations: c.endsWith('W') ? ['W'] : ['Q'] })),

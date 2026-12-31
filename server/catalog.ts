@@ -7,7 +7,7 @@ export type Catalog = {
   programs: (StoredProgram & { parent?: string })[]
   /** `unchecked` means SFU lists prerequisites that haven't been turned into a rule yet. */
   courses: { code: string; title: string; credits: number; designations: string[]; prereq?: Rule; unchecked?: true }[]
-  noCredit: Record<string, { blocked_by: Filter; only_if?: string }[]>
+  noCredit: Record<string, { blocked_by: Filter & { any_order?: true }; only_if?: string }[]>
   noDegreeUnits: string[]
 }
 

@@ -1,0 +1,25 @@
+{
+ "code": "hsci-bsc-public",
+ "name": "Public Health and Data stream",
+ "kind": "concentration",
+ "parent": "hsci-bsc",
+ "page": "hsci-bsc",
+ "skipped": {
+  "*": "The rest of the page is in the major’s own draft."
+ },
+ "wording": {
+  "Program Requirements > Public Health and Data Stream Lower Division Requirements": "604183437fd3c1972585b5d5ccc211e7163d410083e6cb2710880b7699a43ea8",
+  "Minimum Grades": "f4600951586ec7dba8b6d7528faf3c1b035dc0fc507d447f7791f63dc5523ca2",
+  "Program Requirements > Public Health and Data Stream Upper Division Requirements": "d07964ed24ee6ee281414300665ec5b705fcb7e10c4fcd1a10dc2e9b8640aae3"
+ },
+ "requirements": [
+  {"key": "ld-all", "label": "Required lower division courses", "kind": "courses", "section": "Program Requirements > Public Health and Data Stream Lower Division Requirements", "also": ["Minimum Grades"], "uses_courses": false, "reading": "The grades section asks for a C- in every required course.", "rule": {"type": "all", "of": [{"type": "course", "course": "BISC 101", "min_grade": "C-"}, {"type": "course", "course": "BISC 102", "min_grade": "C-"}, {"type": "course", "course": "CMPT 120", "min_grade": "C-"}, {"type": "course", "course": "HSCI 130", "min_grade": "C-"}, {"type": "course", "course": "HSCI 206", "min_grade": "C-"}, {"type": "course", "course": "HSCI 207", "min_grade": "C-"}, {"type": "course", "course": "HSCI 230", "min_grade": "C-"}]}},
+  {"key": "ld-calc", "label": "Calculus", "kind": "courses", "section": "Program Requirements > Public Health and Data Stream Lower Division Requirements", "uses_courses": false, "rule": {"type": "any", "of": [{"type": "course", "course": "MATH 151", "min_grade": "C-"}, {"type": "course", "course": "MATH 154", "min_grade": "C-"}, {"type": "course", "course": "MATH 157", "min_grade": "C-"}]}},
+  {"key": "ld-english", "label": "An English or world literature course", "kind": "courses", "section": "Program Requirements > Public Health and Data Stream Lower Division Requirements", "uses_courses": false, "rule": {"type": "any", "of": [{"type": "course", "course": "ENGL 111W", "min_grade": "C-"}, {"type": "course", "course": "ENGL 112W", "min_grade": "C-"}, {"type": "course", "course": "ENGL 113W", "min_grade": "C-"}, {"type": "course", "course": "ENGL 114W", "min_grade": "C-"}, {"type": "course", "course": "ENGL 115W", "min_grade": "C-"}, {"type": "course", "course": "ENGL 199W", "min_grade": "C-"}, {"type": "course", "course": "WL 101W", "min_grade": "C-"}, {"type": "course", "course": "WL 103W", "min_grade": "C-"}, {"type": "course", "course": "WL 104W", "min_grade": "C-"}, {"type": "course", "course": "WL 105W", "min_grade": "C-"}]}},
+  {"key": "ld-stat", "label": "Statistics", "kind": "courses", "section": "Program Requirements > Public Health and Data Stream Lower Division Requirements", "uses_courses": false, "rule": {"type": "any", "of": [{"type": "course", "course": "STAT 201", "min_grade": "C-"}, {"type": "course", "course": "STAT 203", "min_grade": "C-"}, {"type": "course", "course": "STAT 205", "min_grade": "C-"}]}},
+  {"key": "ld-hsci", "label": "Two 200 division health sciences courses", "kind": "courses", "section": "Program Requirements > Public Health and Data Stream Lower Division Requirements", "uses_courses": false, "rule": {"type": "courses_from", "min_courses": 2, "min_grade": "C-", "filter": {"courses": ["HSCI 204", "HSCI 210", "HSCI 211", "HSCI 212", "HSCI 214", "HSCI 216"]}}},
+  {"key": "ud-all", "label": "Required upper division courses", "kind": "courses", "section": "Program Requirements > Public Health and Data Stream Upper Division Requirements", "uses_courses": false, "rule": {"type": "all", "of": [{"type": "course", "course": "HSCI 305", "min_grade": "C-"}, {"type": "course", "course": "HSCI 319W", "min_grade": "C-"}, {"type": "course", "course": "HSCI 341", "min_grade": "C-"}, {"type": "course", "course": "HSCI 410", "min_grade": "C-"}]}},
+  {"key": "ud-stat", "label": "STAT 302 or 305", "kind": "courses", "section": "Program Requirements > Public Health and Data Stream Upper Division Requirements", "uses_courses": false, "rule": {"type": "any", "of": [{"type": "course", "course": "STAT 302", "min_grade": "C-"}, {"type": "course", "course": "STAT 305", "min_grade": "C-"}]}},
+  {"key": "ud-more", "label": "24 more upper division health sciences units", "kind": "units", "section": "Program Requirements > Public Health and Data Stream Upper Division Requirements", "uses_courses": false, "rule": {"type": "courses_from", "min_units": 24, "min_grade": "C-", "filter": {"subjects": ["HSCI"], "level_min": 300, "exclude": ["HSCI 305", "HSCI 319W", "HSCI 341", "HSCI 410", "HSCI 350", "HSCI 351", "HSCI 390", "HSCI 450", "HSCI 451", "HSCI 452"]}}}
+ ]
+}

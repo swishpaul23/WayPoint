@@ -2,6 +2,7 @@
 from __future__ import annotations  # macOS ships Python 3.9
 
 import json
+import re
 from collections import Counter
 
 import psycopg
@@ -70,14 +71,30 @@ def _program(cur, term: int, draft: dict, page: dict, counts: Counter, notes: li
     counts["changed" if version else "new"] += 1
 
 
+def _split(blocker: dict) -> tuple[dict, str | None]:
+    return {k: v for k, v in blocker.items() if k not in ("only_if", "said_by")}, blocker.get("only_if")
+
+
+def _said(text: str, course: str) -> str:
+    """What a course's entry says about credit, for sentences the reader doesn't look for."""
+    entry = re.search(rf"^#+ {re.escape(course)} - .*\n((?:(?!#).*\n?)*)", text, re.M)
+    return " ".join(s.strip() for s in re.findall(r"[^.]*(?:for credit|credit will only)[^.]*\.", entry[1])) if entry else ""
+
+
 def _no_credit(cur, term: int, page: dict, hand: dict[str, list], counts: Counter) -> None:
     rows = [(course, r["blocked_by"], r.get("only_if"), r["source_text"]) for course, rules in page["no_credit"].items() for r in rules]
     for line in page["unread"]:
         course, sentence = line.split(": ", 1)
         if course in hand:
-            rows += [(course, blocker, None, sentence) for blocker in hand[course]]
+            rows += [(course, *_split(blocker), sentence) for blocker in hand[course] if "said_by" not in blocker]
         else:
             counts["unread"] += 1
+    # Written under another course, like "credit will only be given for BPK 205" on BPK 205's own entry.
+    for course, blockers in hand.items():
+        for blocker in blockers:
+            sentence = _said(page["text"], blocker["said_by"]) if "said_by" in blocker else ""
+            if sentence:
+                rows.append((course, *_split(blocker), sentence))
     for course, blocker, only_if, sentence in rows:
         cur.execute(
             """INSERT INTO catalog.course_exclusion (course_id, effective_term, blocked_by, only_if, source_text)

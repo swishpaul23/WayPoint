@@ -9,7 +9,8 @@ const inBeedie = (programs: string[]) => programs.some((p) => p.startsWith('bus-
 export const computingMajor = (programs: string[]) => programs.find((p) => p === 'cmpt-bsc' || p === 'cmpt-ba')
 
 /** What SFU's course rules call a major, where that isn't its code here. They say "computing science major", whichever degree. */
-const SFU_NAME: Record<string, string> = { 'cmpt-bsc': 'computing-science-major', 'cmpt-ba': 'computing-science-major', 'crim-ba': 'criminology-major' }
+const SFU_NAME: Record<string, string> = { 'cmpt-bsc': 'computing-science-major', 'cmpt-ba': 'computing-science-major', 'crim-ba': 'criminology-major',
+  'bphy-bsc': 'bpk-major', 'kin-bsc': 'bpk-major', 'bisc-bsc': 'biology-major' }
 
 /** What the rules need to know about where a student is enrolled, and since when. */
 export function standing({ programs, admittedTo }: Choice, admitted: TermId): { programs: string[]; admitted: Record<string, TermId> } {

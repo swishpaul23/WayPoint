@@ -236,8 +236,11 @@ function workLeft({ programs: all, find, ctx, overrides, start, end }: PlanInput
     if (!(spent ? fill(rule as Extract<Rule, { type: 'courses_from' }>, name) : work(rule!, name))) stuck.add(next.id)
   }
   // A GPA depends on grades, which planning can't change.
-  return { base, todo, gaps: left.filter((l) => l.area.rule!.type !== 'gpa').map((l) => l.area.name) }
+  return { base, todo, gaps: left.filter((l) => !onlyGrades(l.area.rule!)).map((l) => l.area.name) }
 }
+
+/** A GPA, on its own or with a lower one that needs an advisor. */
+const onlyGrades = (rule: Rule): boolean => rule.type === 'gpa' || ('of' in rule && rule.of.some(onlyGrades) && rule.of.every((r) => r.type === 'manual' || r.type === 'note' || onlyGrades(r)))
 
 /** Narrow rules go first, so the courses they need can also count toward the wide ones. */
 function breadth(rule: Rule): number {

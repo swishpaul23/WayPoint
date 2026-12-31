@@ -59,18 +59,18 @@ export function ProgramPicker({ value, onChange, admitted, terms }: { value: Cho
       </div>
       {(inside.length > 0 || asksBeedie(programs) || dated) && (
         <div className="fields">
-          {inside.length > 0 && <label className="field-label">Concentration
+          {inside.length > 0 && <label className="field-label">{inside.some((p) => p.name.endsWith(' stream')) ? 'Stream or concentration' : 'Concentration'}
             <select value={concentration?.code ?? ''} onChange={(e) => set({ concentration: e.target.value })}>
-              <option value="">{asksBeedie(programs) ? 'Not decided yet' : 'None'}</option>
-              {inside.map((p) => <option key={p.code} value={p.code}>{p.name.replace(/ concentration$/, '')}</option>)}
+              <option value="">{major?.needsInside ? 'Not decided yet' : 'None'}</option>
+              {inside.map((p) => <option key={p.code} value={p.code}>{p.name.replace(/ (concentration|stream)$/, '')}</option>)}
             </select>
           </label>}
           {asksBeedie(programs) && when('Admitted to Beedie', 'beedie')}
           {dated && when('Declared this major', major!.code)}
-          {concentration?.dated && when('Declared this concentration', concentration.code, asksBeedie(programs) ? admittedTo.beedie : admittedTo[major!.code])}
+          {concentration?.dated && when(concentration.name.endsWith(' stream') ? 'Declared this stream' : 'Declared this concentration', concentration.code, asksBeedie(programs) ? admittedTo.beedie : admittedTo[major!.code])}
         </div>
       )}
-      {dated && <p className="help-text">SFU changes its programs, and holds you to the rules from when you declared yours. If you’re not sure, the app says to ask an advisor where the rules differ.{inside.length > 0 && ' A concentration is optional.'}</p>}
+      {dated && <p className="help-text">SFU changes its programs, and holds you to the rules from when you declared yours. If you’re not sure, the app says to ask an advisor where the rules differ.{inside.length > 0 && (major!.needsInside ? ' You need to choose one of these to finish this major.' : ' A concentration is optional.')}</p>}
       {asksBeedie(programs) && <p className="help-text">Some Beedie rules depend on when you got in. If you started in another faculty, pick the term you switched. SFU also changes concentrations, and holds you to the rules from when you declared yours. If you’re not sure, the app says to ask an advisor where the rules differ.</p>}
       {other && <p className="help-text">We’ll check SFU’s general degree rules, but not your major. Your major’s requirements are <b>not checked yet</b>.</p>}
     </>

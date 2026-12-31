@@ -25,11 +25,13 @@ export const creditsOf = (code: string) => byCode.get(code)?.credits ?? 3
 /** What stops a course earning credit, for the rules engine. */
 export const creditRules = () => ({ noCredit: catalog.noCredit, noDegreeUnits: catalog.noDegreeUnits })
 
-export type ProgramInfo = { code: string; name: string; kind: string; parent?: string; /** SFU changed it, so when a student declared it matters. */ dated?: true }
+export type ProgramInfo = { code: string; name: string; kind: string; parent?: string; /** SFU changed it, so when a student declared it matters. */ dated?: true
+  /** It can't be finished without choosing a concentration or stream. */ needsInside?: true }
 /** One of each program, whichever calendars it has. */
 export const programList = (kind?: string): ProgramInfo[] =>
   [...new Map(catalog.programs.filter((p) => !kind || p.kind === kind).map(({ code, name, kind, parent }) => [code, { code, name, kind, ...(parent && { parent }) }])).values()]
-    .map((p) => ({ ...p, ...(catalog.programs.filter((v) => v.code === p.code).length > 1 && { dated: true as const }) }))
+    .map((p) => ({ ...p, ...(catalog.programs.filter((v) => v.code === p.code).length > 1 && { dated: true as const }),
+      ...(catalog.programs.some((v) => v.code === p.code && v.requirements.some((r) => r.rule?.type === 'program')) && { needsInside: true as const }) }))
 
 /**
  * The rules a student follows: the calendar from when they declared that program, as the server picks it.
@@ -51,7 +53,7 @@ export function programsFor(codes: string[], admitted: TermId, admittedTo: Recor
   })
 }
 
-const short = (name: string) => name.replace(/ (concentration|major|minor)$/, '')
+const short = (name: string) => name.replace(/ (concentration|stream|major|minor)$/, '')
 /** "Business major, Finance · Computing Science minor" */
 export function programTitle(codes: string[]): string {
   const mine = programList().filter((p) => codes.includes(p.code) && p.kind !== 'university')
