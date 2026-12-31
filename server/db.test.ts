@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import postgres from 'postgres'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createCatalogHandler, loadCatalog } from './catalog'
+import { createCourseHandler, loadCourse } from './course'
 import { connect, load, remove, save, Stale, type Sql } from './db'
 import { createFeedbackHandler } from './feedback'
 import { BadRecord, type StudentRecord } from './record'
@@ -47,7 +48,7 @@ describe.skipIf(!url)('database', () => {
     await admin.unsafe(`CREATE SCHEMA auth;
       CREATE TABLE auth.users (id uuid PRIMARY KEY, email text, email_confirmed_at timestamptz, raw_user_meta_data jsonb);
       CREATE TABLE auth.identities (user_id uuid REFERENCES auth.users ON DELETE CASCADE, provider text, identity_data jsonb);`)
-    for (const f of ['001_schema', '002_access', '003_supabase_accounts', '004_transfer_units', '005_auto_plan', '006_program_catalog', '007_course_loading', '008_no_further_credit', '009_degree_units', '010_student_programs', '011_program_admission', '012_feedback'])
+    for (const f of ['001_schema', '002_access', '003_supabase_accounts', '004_transfer_units', '005_auto_plan', '006_program_catalog', '007_course_loading', '008_no_further_credit', '009_degree_units', '010_student_programs', '011_program_admission', '012_feedback', '013_course_card'])
       await admin.unsafe(readFileSync(`db/migrations/${f}.sql`, 'utf8'))
     await admin.unsafe(`CREATE ROLE waypoint_api LOGIN PASSWORD 'test' IN ROLE api_rw`)
     await admin.unsafe(`CREATE ROLE waypoint_ingest LOGIN PASSWORD 'test' IN ROLE ingest_rw`)
@@ -285,6 +286,16 @@ describe.skipIf(!url)('database', () => {
       expect(c.noDegreeUnits).toEqual(['BUS 425'])
       expect(JSON.stringify(c)).not.toContain('SFU wording')
       expect(JSON.stringify(c)).not.toMatch(/secret|DRAFT/)
+    })
+    it('give a course card the newest description and components SFU has published', async () => {
+      const of = (code: string) => createCourseHandler(api)(new Request(`http://x/api/course?${new URLSearchParams({ code })}`))
+      await admin`UPDATE catalog.course_term t SET description = CASE term WHEN 1267 THEN 'Fall words' ELSE '' END, components = CASE term WHEN 1267 THEN '{LAB,LEC}'::text[] END
+        FROM catalog.course c WHERE c.id = t.course_id AND c.number = '360W'`
+      expect(await (await of('BUS 360W')).json()).toEqual({ description: 'Fall words', components: ['LAB', 'LEC'] })
+      await admin`UPDATE catalog.course_term SET description = 'Spring words' WHERE term = 1271`
+      expect((await loadCourse(api, 'BUS', '360W')).description).toBe('Spring words')
+      expect(await (await of('BUS 999')).json()).toEqual({ description: null, components: [] })
+      expect((await of("BUS 1' OR 1=1")).status).toBe(400)
     })
     it('can be cached, but an error never is', async () => {
       expect((await createCatalogHandler(api)()).headers.get('cache-control')).toContain('s-maxage')

@@ -83,6 +83,7 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5432/empty_db npm test
 | `ingestion/programs` | Majors, minors and university rules: drafts, the check, the review page and the loader. See `ingestion/programs/README.md` |
 | `src/engine/requirements.ts` | Turns stored program rules into what the audit reads |
 | `api/catalog.ts`, `server/catalog.ts` | Sends the approved programs, courses and rules. The same for everyone, so it needs no sign-in |
+| `api/course.ts`, `server/course.ts` | One course's description and components, asked for when its card opens |
 | `api/feedback.ts`, `server/feedback.ts` | Saves landing page feedback, no sign-in needed. Read it in Supabase's Table Editor: schema `student`, table `feedback` |
 | `api/upload.py`, `ingestion` | Reads a transcript PDF: removes private details, then lists the courses |
 | `requirements.txt` | What the Python part needs on Vercel |

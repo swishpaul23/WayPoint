@@ -34,9 +34,19 @@ SFU changes which courses carry a writing, quantitative or breadth label, so the
 python -m courses fetch --past 2020/fall 2021/spring 2021/summer
 ```
 
+## Descriptions and components
+
+A normal fetch also keeps SFU's calendar description and how the course is taught (lecture, tutorial, lab). The course card shows both. Files saved before this are fetched again by the same command, so there's nothing to delete. `--past` keeps the description but not the components.
+
+The newest three terms cover about three quarters of the catalog and take about 25 minutes:
+
+```
+python -m courses fetch 2027/spring 2026/fall 2026/summer
+```
+
 ## Load
 
-1. Run `db/migrations/007_course_loading.sql` if you haven't.
+1. Run `db/migrations/007_course_loading.sql` and `013_course_card.sql` if you haven't.
 2. Make a password with `openssl rand -hex 24`, then run this once in Supabase's **SQL Editor**. This login can only change the catalog's facts and drafts, never approved rules.
    ```sql
    create role myadvisor_ingest login password 'PASTE_IT_HERE' in role ingest_rw;

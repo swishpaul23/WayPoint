@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CATALOG, findCourse } from '../data/catalog'
+import { POINTS, pointsOf } from '../engine/grades'
 import { attemptsOf, blockedBy, coursesIn, evaluate, termChoices, unlocks } from '../engine/rules'
 import { termName } from '../engine/terms'
 import type { Course, Status } from '../engine/types'
 import { isDraft, useStore } from '../state/store'
 import { AddMenu } from './AddMenu'
+import { CourseFacts } from './CourseFacts'
 import { Dialog } from './Dialog'
 import { Icon } from './Icon'
 import { STATUS } from './status'
@@ -27,19 +29,16 @@ function Card({ course, onClose, onCheck }: { course: Course; onClose: () => voi
   const { derived } = useStore()
   const record = attemptsOf(course.code, derived.rules).filter((a) => a.state !== 'draft')[0]
   const blocks = record?.grade ? blockedBy(record.code, CATALOG, derived.rules) : []
+  const points = record?.grade ? pointsOf(record.grade) : null
+  const retake = blocks.length > 0 || (points !== null && points < POINTS['C-'])
   return (
     <>
       <div className="row between">
-        <span className="code">{course.code} · {course.credits} credits</span>
+        <span className="code">{course.code} · {course.credits} {course.credits === 1 ? 'credit' : 'credits'}</span>
         <button type="button" className="round" aria-label="Close" onClick={onClose}><Icon name="close" size={14} /></button>
       </div>
       <h2 className="dialog-title">{course.title}</h2>
-      {course.description && <p className="muted">{course.description}</p>}
-      {course.topics && (
-        <><h3 className="label">Course content</h3><div className="chips">{course.topics.map((t) => <span key={t}>{t}</span>)}</div></>
-      )}
-      <h3 className="label">Instructor</h3>
-      <div className="row gap-12"><span className="avatar">?</span><div>To be announced<div className="small">From the course outline for the term</div></div></div>
+      <CourseFacts key={course.code} course={course} />
       <div className="dialog-actions">
         {record ? (
           <div className="taken">
@@ -47,7 +46,7 @@ function Card({ course, onClose, onCheck }: { course: Course; onClose: () => voi
             {blocks.length > 0 && <> · this grade blocks {blocks.join(', ')}</>}
           </div>
         ) : null}
-        {(!record || blocks.length > 0) && findCourse(course.code) && <AddMenu course={course} solid />}
+        {(!record || retake) && findCourse(course.code) && <AddMenu course={course} solid />}
         <button type="button" className="pill-btn" onClick={onCheck}>Check requisites</button>
       </div>
     </>

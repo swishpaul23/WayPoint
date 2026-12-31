@@ -41,6 +41,11 @@ def labels(designation: str) -> list[str]:
     return sorted(found)
 
 
+def components(sections: list[dict]) -> list[str]:
+    """SFU's codes for how a course is taught, like ['LAB', 'LEC']."""
+    return sorted({code for s in sections if (code := (s.get("sectionCode") or "").strip().upper())})
+
+
 def plain(text: str | None) -> str:
     return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", text or ""))).strip()
 
@@ -57,4 +62,5 @@ def details(info: dict) -> dict | None:
         "designations": labels(info.get("designation") or ""),
         "prerequisites": plain(info.get("prerequisites")),
         "corequisites": plain(info.get("corequisites")),
+        "description": plain(info.get("description")),
     }

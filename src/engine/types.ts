@@ -70,8 +70,6 @@ export type Course = {
   code: string
   title: string
   credits: number
-  description?: string
-  topics?: string[]
   prereq?: Rule
   /** WQB labels it carries now. */
   designations?: string[]
