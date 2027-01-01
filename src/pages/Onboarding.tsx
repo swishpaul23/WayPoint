@@ -10,12 +10,11 @@ import { Icon } from '../components/Icon'
 import { ProgramPicker } from '../components/ProgramPicker'
 import { FINISH_MS, ReadProgress } from '../components/ReadProgress'
 import { findCourse, guessPrograms } from '../data/catalog'
-import { CURRENT_TERM, SAMPLE_ADMITTED, SAMPLE_ATTEMPTS, SAMPLE_PROFILE, SAMPLE_PROGRAMS, type Profile } from '../data/sample'
+import { GRADUATION_TERMS, CURRENT_TERM, SAMPLE_ADMITTED, SAMPLE_ATTEMPTS, SAMPLE_PROFILE, SAMPLE_PROGRAMS, type Profile } from '../data/sample'
 import { earnedCredits, GRADES } from '../engine/grades'
 import { termName, termRange } from '../engine/terms'
 import type { Attempt } from '../engine/types'
 import { BLANK_PROFILE, useStore } from '../state/store'
-import { GRADUATION_TERMS } from './Profile'
 
 type Step = 'sign-in' | 'upload' | 'reading' | 'confirm'
 const SIDE: Record<Step, [string, string]> = {

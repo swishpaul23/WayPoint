@@ -4,11 +4,10 @@ import { Icon } from '../components/Icon'
 import { ProgramPicker } from '../components/ProgramPicker'
 import { SaveButton } from '../components/SaveButton'
 import { NOT_LISTED, programTitle } from '../data/catalog'
-import { CURRENT_TERM, DEGREE_CREDITS } from '../data/sample'
-import { nextTerm, termName, termRange } from '../engine/terms'
+import { CURRENT_TERM, DEGREE_CREDITS, GRADUATION_TERMS } from '../data/sample'
+import { termName, termRange } from '../engine/terms'
 import { useStore } from '../state/store'
 
-export const GRADUATION_TERMS = termRange(nextTerm(CURRENT_TERM), '2032-7')
 
 export function Profile() {
   const { state, dispatch, derived } = useStore()

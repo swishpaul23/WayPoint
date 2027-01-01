@@ -1,6 +1,8 @@
+import { nextTerm, termRange } from '../engine/terms'
 import type { Attempt, Grade, Mark, TermId } from '../engine/types'
 
 export const CURRENT_TERM: TermId = '2026-7'
+export const GRADUATION_TERMS = termRange(nextTerm(CURRENT_TERM), '2032-7')
 
 export type Profile = {
   name: string

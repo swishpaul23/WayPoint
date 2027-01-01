@@ -1,18 +1,18 @@
 import { createContext, useContext, useEffect, useMemo, useReducer, type Dispatch, type ReactNode } from 'react'
 import type { StudentRecord } from '../../server/record'
 import { hasAccounts } from '../account/client'
-import { standing } from '../account/programs'
-import { CATALOG, creditRules, creditsOf, findCourse, programsFor } from '../data/catalog'
-import { timetable, type Season } from '../data/filters'
+import { creditsOf, findCourse, programsFor } from '../data/catalog'
 import { slotFor } from '../data/suggest'
 import { CURRENT_TERM, SAMPLE_ADMITTED, SAMPLE_ATTEMPTS, SAMPLE_PROFILE, SAMPLE_PROGRAMS, type Profile } from '../data/sample'
 import { auditAll, type AuditProgram, type Program } from '../engine/audit'
-import { AUTO_OFF, type AutoSettings, type PlanInput } from '../engine/autoplan'
+import { AUTO_OFF, type AutoSettings } from '../engine/autoplan'
 import { credited } from '../engine/credit'
 import { earnedCredits } from '../engine/grades'
 import type { Context as RuleContext } from '../engine/rules'
-import { nextTerm, termRange } from '../engine/terms'
 import type { Attempt, TermId } from '../engine/types'
+import { isDraft, NEXT, rulesOf, standInsOf, upcomingTerms, type Coop } from './planning'
+
+export * from './planning'
 
 export type SideColor = 'red' | 'charcoal' | 'navy' | 'forest' | 'plum'
 export type Appearance = {
@@ -22,7 +22,6 @@ export type Appearance = {
   contrast: boolean
 }
 
-type Coop = { course: string | null }
 
 export type State = {
   profile: Profile
@@ -91,8 +90,6 @@ export const slotId = (code: string) => `#${code}`
 /** What the student touches is theirs, and stays when they make another plan. */
 const own = (auto: AutoSettings, code: string): AutoSettings => (auto.added.includes(code) ? { ...auto, added: auto.added.filter((c) => c !== code) } : auto)
 const ownCoop = (auto: AutoSettings, term: TermId): AutoSettings => (auto.coopTerms.includes(term) ? { ...auto, coopTerms: auto.coopTerms.filter((t) => t !== term) } : auto)
-
-export const isDraft = (a: Attempt) => a.state === 'draft'
 
 export function reducer(s: State, a: Action): State {
   switch (a.type) {
@@ -206,41 +203,9 @@ export type Derived = {
 type Store = { state: State; dispatch: Dispatch<Action>; derived: Derived }
 const StoreContext = createContext<Store | null>(null)
 
-const NEXT = nextTerm(CURRENT_TERM)
 
-export type Planned = Pick<State, 'attempts' | 'coop' | 'overrides' | 'auto' | 'programs' | 'admittedTo'> & { profile: Pick<Profile, 'graduation' | 'transferCredits' | 'admitted'> }
 
-/** Courses under way or planned are SFU ones, and carry today's labels until SFU publishes that term's. */
-const known = (a: Attempt): Attempt => a.state === 'completed' ? a
-  : { ...a, atSfu: true, designations: a.designations ?? findCourse(a.code)?.designations ?? [] }
 
-export const rulesOf = ({ attempts, programs, admittedTo, profile }: Pick<Planned, 'attempts' | 'programs' | 'admittedTo' | 'profile'>): RuleContext => ({
-  // Saved demo data can be from before this existed.
-  attempts: attempts.map(known), transferCredits: profile.transferCredits ?? 0, ...standing({ programs, admittedTo }, profile.admitted), ...creditRules(),
-})
-
-/** Whether SFU normally offers a course in a term like this one. A course with no pattern might run any time. */
-export function seasonal(): (code: string, term: TermId) => boolean {
-  const { newest, runsIn } = timetable(CATALOG)
-  return (code, term) => {
-    const course = findCourse(code)
-    if (!newest || !course?.terms?.length) return true
-    return runsIn(course, term.at(-1) as Season) || !(['1', '4', '7'] as const).some((s) => runsIn(course, s))
-  }
-}
-
-export const planInput = (s: Planned): PlanInput => ({
-  programs: programsFor(s.programs, s.profile.admitted, s.admittedTo), find: findCourse, overrides: s.overrides, ctx: rulesOf(s),
-  pinnedCoop: Object.keys(s.coop), start: NEXT, end: s.profile.graduation || NEXT, summers: s.auto.summers, coops: s.auto.coops, load: s.auto.load, runs: seasonal(),
-})
-
-/** The terms ahead, up to graduation. */
-export function upcomingTerms(graduation: TermId | ''): TermId[] {
-  return termRange(NEXT, graduation !== '' && graduation >= NEXT ? graduation : nextTerm(nextTerm(nextTerm(NEXT))))
-}
-
-/** Open choices as courses, so a rule like "60 credits first" can count them. */
-export const standInsOf = (slots: AutoSettings['slots']): Attempt[] => slots.map(({ code, area, credits, term }) => ({ code, title: area, credits, term, state: 'draft', atSfu: true }))
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, undefined, load)

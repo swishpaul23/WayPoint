@@ -184,7 +184,26 @@ button.course-row:hover .grow { text-decoration: underline; text-underline-offse
 .planner-ok .icon { flex: none; margin-top: 3px; color: var(--done-text); }
 .planner-busy { display: flex; align-items: center; gap: 16px; height: 46px; padding: 0 22px; white-space: nowrap; font-weight: 500; }
 .planner-bar { width: min(220px, 30vw); height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
-.planner-bar i { display: block; height: 100%; border-radius: 3px; background: var(--red); transform-origin: left; transition: transform 0.2s ease-out; }
+.planner-bar i { display: block; height: 100%; border-radius: 3px; background: var(--red); transform-origin: left; transform: scaleX(0.04); will-change: transform; }
+.magnet { transform: translate(var(--mx, 0), var(--my, 0)); transition: transform 0.45s var(--ease), background 0.15s, box-shadow 0.3s; }
+.magnet > span { display: inline-block; transform: translate(calc(var(--mx, 0px) * 0.45), calc(var(--my, 0px) * 0.45)); transition: transform 0.45s var(--ease); }
+.magnet[data-near], .magnet[data-near] > span { transition-duration: 0.14s, 0.15s, 0.3s; }
+.magnet[data-near] { box-shadow: 0 10px 24px -10px var(--red); }
+.breakdown { position: relative; }
+.breakdown button { color: inherit; text-decoration: underline dotted; text-underline-offset: 4px; }
+.breakdown:hover button, .breakdown[data-open='true'] button { color: var(--text); }
+.breakdown-tip { position: absolute; z-index: 20; top: 100%; left: -16px; display: grid; gap: 14px; width: min(400px, calc(100vw - 32px)); max-height: min(70vh, 560px); overflow-y: auto; padding: 18px 20px; border: 1px solid var(--line-strong); border-radius: 16px; background: var(--raised); box-shadow: var(--shadow); color: var(--text); font-size: var(--t-small); opacity: 0; visibility: hidden; translate: 0 -4px; transition: opacity 0.16s, translate 0.2s var(--ease), visibility 0.16s; }
+.breakdown:hover .breakdown-tip, .breakdown[data-open='true'] .breakdown-tip { opacity: 1; visibility: visible; translate: 0 0; }
+.breakdown-tip h3 { margin-bottom: 4px; font-size: var(--t-small); font-weight: 500; color: var(--muted); }
+.breakdown-tip ul { margin: 0; padding: 0; list-style: none; }
+.breakdown-tip li { display: flex; justify-content: space-between; gap: 20px; padding: 4px 0; font-variant-numeric: tabular-nums; }
+.stats .breakdown-tip span { color: var(--text); }
+.stats .breakdown-tip li > span:last-child { white-space: nowrap; }
+.stats .breakdown-tip li[data-done='true'] > span:last-child { color: var(--done-text); }
+.breakdown-tip small { display: block; color: var(--muted); }
+.breakdown-tip p { padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); }
+.stats .breakdown-tip b { margin: 0; font-size: inherit; line-height: inherit; font-weight: 500; letter-spacing: 0; white-space: normal; color: var(--text); }
+.stats .counting i { display: block; width: 240px; max-width: 100%; height: 16px; margin: 4px 0; border-radius: 6px; background: var(--track); animation: skeleton 0.9s ease-in-out infinite alternate; }
 .stuck { margin-top: 16px; }
 @media (prefers-reduced-motion: reduce) { .planner, .planner > [data-layer] { transition: none !important; } }
 .stepper { display: inline-flex; align-items: center; border: 1px solid var(--line-strong); border-radius: 99px; }
@@ -600,6 +619,7 @@ dt { color: var(--muted); } dd { text-align: right; }
   .stats > * { padding: 4px 12px; }
   .course-row { grid-template-columns: 72px 1fr 36px auto; }
   .flag, .ideas { padding-left: 0; }
+  .breakdown-tip { left: 0; }
   .auto-note { flex-wrap: wrap; }
   .auto-note p { flex-basis: 70%; }
   .term-head { flex-wrap: wrap; gap: 4px 10px; padding: 8px 0; }
