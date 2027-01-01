@@ -41,6 +41,8 @@ html:has(.shell) { overscroll-behavior: none; }
 .unofficial { font-size: var(--t-small); color: var(--muted); }
 .frame > main { position: relative; flex: 1; min-height: 0; margin-top: calc(-1 * var(--bar)); padding-top: var(--bar); scroll-padding-top: calc(var(--bar) + 16px); overflow-y: auto; overscroll-behavior: none; }
 .page { max-width: 1208px; padding: 40px 32px 128px; animation: fade 0.28s ease-out; }
+/* The degree plan gets a little more room, all of it for the terms. */
+.page:has(.split.plan) { max-width: 1304px; }
 p.sub { margin: 8px 0 24px; color: var(--muted); }
 .account { position: relative; z-index: 40; }
 .account-btn { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--sunken); color: var(--muted); }
