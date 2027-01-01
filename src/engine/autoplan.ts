@@ -53,7 +53,7 @@ export type PlanInput = {
   end: TermId
   summers: boolean
   coops: number
-  /** Most credits a term the student wants. Goes up to SFU's maximum when nothing else fits. */
+  /** Most credits in a term. The plan never goes over it: a date that would need more is too soon. */
   load?: number
   /** Whether SFU normally offers a course that term. Left out, every course is assumed to run. */
   runs?: (code: string, term: TermId) => boolean
@@ -62,8 +62,6 @@ export type PlanInput = {
 export type Plan = {
   /** Everything fits by the end term. */
   ok: boolean
-  /** Some term needs more than the load asked for. */
-  heavy: boolean
   /** The record with every draft placed. A draft without a term did not fit. */
   attempts: Attempt[]
   slots: Record<TermId, Slot[]>
@@ -79,7 +77,7 @@ export type Plan = {
   study: TermId[]
 }
 
-export type Choice = { term: TermId; fit: 'ok' | 'heavy' | 'too_soon' }
+export type Choice = { term: TermId; fit: 'ok' | 'too_soon' }
 
 const isSummer = (t: TermId) => t.endsWith('-4')
 const sum = (ns: number[]) => ns.reduce((a, b) => a + b, 0)
@@ -95,7 +93,7 @@ export function autoPlan(input: PlanInput): Plan {
 }
 
 /** What the degree still needs beyond finished and current courses, whatever the student has drafted. Choices are stand-ins. */
-export function stillNeeded(input: PlanInput): Attempt[] {
+export function stillNeeded(input: PlanInput): Todo[] {
   return workLeft({ ...input, ctx: { ...input.ctx, attempts: input.ctx.attempts.filter((a) => a.state !== 'draft') } }).todo
 }
 
@@ -107,12 +105,12 @@ export function graduationChoices(input: PlanInput, terms: TermId[]): Choice[] {
     const key = input.ctx.attempts.filter((a) => a.state === 'draft' && a.term && a.term >= input.start && a.term <= term).map((a) => a.code).join()
     if (!known.has(key)) known.set(key, workLeft({ ...input, end: term }))
     const plan = arrange({ ...input, end: term }, known.get(key)!)
-    return { term, fit: !plan.ok ? 'too_soon' : plan.heavy ? 'heavy' : 'ok' }
+    return { term, fit: plan.ok ? 'ok' : 'too_soon' }
   })
 }
 
 /** Something to place. `slot` is set on a stand-in: a course the student still has to choose, and what it's for. */
-type Todo = Attempt & { slot?: string; from?: string }
+export type Todo = Attempt & { slot?: string; /** "programId/areaId" it was added for. Empty for a prerequisite. */ from?: string }
 type Work = { base: Attempt[]; todo: Todo[]; gaps: string[] }
 
 /** Far more than any degree needs. Stops a rule nothing can satisfy from looping. */
@@ -141,7 +139,7 @@ function workLeft({ programs: all, find, ctx, overrides, start, end }: PlanInput
   const waiting: string[] = []
   const put = (code: string, slot?: string, extra: Partial<Attempt> = {}) => {
     const course = find(code)
-    todo.push({ code, title: course?.title ?? code, credits: course?.credits ?? 3, term: null, state: 'draft', atSfu: true, ...(course?.designations && { designations: course.designations }), ...extra, ...(slot && { slot, from }) })
+    todo.push({ code, title: course?.title ?? code, credits: course?.credits ?? 3, term: null, state: 'draft', atSfu: true, ...(course?.designations && { designations: course.designations }), ...extra, from, ...(slot && { slot }) })
     waiting.push(code)
   }
   const add = (code: string, min: Grade = 'C-', slot?: string) => {
@@ -334,8 +332,8 @@ function arrange(input: PlanInput, work: Work): Plan {
   const total = credits(work.todo) + credits(drafts)
   let fallback: Plan | undefined
   const load = input.load ?? NORMAL_LOAD
-  // A course in a term it doesn't normally run in beats a heavier load, and the screen says so beside it.
-  const ways: [cap: number, besideCoop: boolean, inSeason: boolean][] = [[load, false, true], [load, true, true], ...(input.runs ? [[load, false, false], [load, true, false]] as [number, boolean, boolean][] : []), [MAX_LOAD, true, false]]
+  // When nothing else fits, a course can go in a term it doesn't normally run in, and the screen says so beside it.
+  const ways: [cap: number, besideCoop: boolean, inSeason: boolean][] = [[load, false, true], [load, true, true], ...(input.runs ? [[load, false, false], [load, true, false]] as [number, boolean, boolean][] : [])]
   for (const [w, [cap, besideCoop, inSeason]] of ways.entries()) {
     for (const [i, autoCoop] of options.slice(0, TRIES).entries()) {
       // Too soon to fit: the best arrangement at the highest load shows as much as possible.
@@ -374,7 +372,7 @@ function coopOptions(range: TermId[], free: TermId[], pinned: TermId[], count: n
 }
 
 function schedule(
-  { find, ctx, load: wanted = NORMAL_LOAD, runs }: PlanInput, { base, todo, gaps }: Work,
+  { find, ctx, runs }: PlanInput, { base, todo, gaps }: Work,
   range: TermId[], study: TermId[], coop: TermId[], cap: number, besideCoop: boolean, inSeason: boolean,
 ): Omit<Plan, 'autoCoop' | 'study'> {
   const same = (a: string, b: string) => a === b || ctx.sameAs?.[a] === b || ctx.sameAs?.[b] === a
@@ -392,7 +390,6 @@ function schedule(
   let left = [...todo].sort((a, b) => length.get(b.code)! - length.get(a.code)! || Number(!!a.slot) - Number(!!b.slot)
     || (a.slot ? late(a) - late(b) || spread.get(a.code)! - spread.get(b.code)! : levelOf(a.code) - levelOf(b.code)))
   const placed: Todo[] = [...base]
-  let heaviest = 0
 
   for (const term of range) {
     const isCoop = coop.includes(term)
@@ -419,7 +416,6 @@ function schedule(
       left = left.filter((a) => a !== pick)
       load += pick.credits
     }
-    if (!isCoop) heaviest = Math.max(heaviest, load)
   }
 
   const standIns = placed.filter((a) => a.slot)
@@ -427,7 +423,7 @@ function schedule(
   const slot = (a: Todo): Slot => ({ area: a.slot!, credits: a.credits, code: a.code, from: a.from ?? '' })
   for (const a of standIns) (out[a.term!] ??= []).push(slot(a))
   return {
-    ok: !left.length, heavy: heaviest > wanted, slots: out, standIns, gaps,
+    ok: !left.length, slots: out, standIns, gaps,
     attempts: [...placed, ...left].filter((a) => !a.slot), slotsLeft: credits(left.filter((a) => a.slot)), unplaced: left.filter((a) => a.slot).map(slot),
   }
 }

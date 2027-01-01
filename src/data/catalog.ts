@@ -20,6 +20,7 @@ export function setCatalog(next: Catalog) {
   byCode = new Map(CATALOG.map((c) => [c.code, c]))
 }
 
+export const currentCatalog = () => catalog
 export const findCourse = (code: string): Course | undefined => byCode.get(code)
 export const creditsOf = (code: string) => byCode.get(code)?.credits ?? 3
 /** What stops a course earning credit, for the rules engine. */

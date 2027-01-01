@@ -1,22 +1,23 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AutoPlan } from '../components/AutoPlan'
+import { Breakdown } from '../components/Breakdown'
 import { dropZone, liftable } from '../components/dragCourse'
 import { Icon } from '../components/Icon'
 import { useToast } from '../components/Toast'
-import { usePlanReveal } from '../components/usePlanReveal'
+import { useCreate } from '../components/useCreate'
 import { useCourse } from '../components/useCourse'
-import { creditsOf, findCourse, programList } from '../data/catalog'
+import { creditsOf, findCourse } from '../data/catalog'
 import { suggest, type Suggestion } from '../data/suggest'
 import { COOP_COURSES, CURRENT_TERM, DEGREE_CREDITS } from '../data/sample'
 import { tally } from '../engine/audit'
 import type { PlanSlot } from '../engine/autoplan'
-import { stillNeeded } from '../engine/autoplan'
-import { otherCredits, programCredits } from '../engine/programCredits'
 import { checkPlacement, COOP_MAX_CREDITS, coopRoom } from '../engine/rules'
 import { termName } from '../engine/terms'
 import type { Attempt, TermId } from '../engine/types'
-import { isDraft, planInput, rulesOf, seasonal, slotId, useStore } from '../state/store'
+import type { Checked } from '../state/createPlan'
+import { useNeeds } from '../state/planner'
+import { isDraft, seasonal, slotId, useStore } from '../state/store'
 
 const sum = (as: { credits: number }[]) => as.reduce((n, a) => n + a.credits, 0)
 const count = (n: number) => `${n} ${n === 1 ? 'course' : 'courses'}`
@@ -25,24 +26,25 @@ export function DegreePlan() {
   const { state, dispatch, derived } = useStore()
   const toast = useToast()
   const [picked, setPicked] = useState<string | null>(null)
-  // Goes up with each plan, so every term hands over from its skeleton again.
-  const [run, setRun] = useState(0)
   const total = derived.upcoming.length
-  const ready = usePlanReveal(run, total)
+  const { phase, ready, run, create } = useCreate(total)
+  const needs = useNeeds(state)
   const { coop } = state
   const drafts = state.attempts.filter(isDraft)
   const runs = useMemo(() => seasonal(), [state.catalog])
   const ideas = useMemo(() => suggest(state.auto.slots, derived.sources, derived.planRules, runs), [state.auto.slots, derived.sources, derived.planRules, runs])
-  const spot = new Map(state.auto.order.map((id, i) => [id, i]))
   // A term past graduation isn't on the page, so what's in it waits with the unassigned ones.
-  const shown = new Set(derived.upcoming)
-  const itemsIn = (term: TermId | null): Item[] => {
-    const here = (t: TermId | null) => (term ? t === term : !t || !shown.has(t))
-    return [
-      ...drafts.filter((a) => here(a.term)).map((a) => ({ id: a.code, credits: a.credits, course: a })),
-      ...state.auto.slots.filter((x) => here(x.term)).map((x) => ({ id: slotId(x.code), credits: x.credits, slot: x })),
-    ].sort((a, b) => (spot.get(a.id) ?? Infinity) - (spot.get(b.id) ?? Infinity) || 0)
-  }
+  const shown = useMemo(() => new Set(derived.upcoming), [derived.upcoming])
+  const lists = useMemo(() => {
+    const spot = new Map(state.auto.order.map((id, i) => [id, i]))
+    const out = new Map<TermId | null, Item[]>([[null, []], ...[...shown].map((t) => [t, []] as [TermId, Item[]])])
+    const add = (term: TermId | null, item: Item) => out.get(term && shown.has(term) ? term : null)!.push(item)
+    for (const a of state.attempts) if (isDraft(a)) add(a.term, { id: a.code, credits: a.credits, course: a })
+    for (const x of state.auto.slots) add(x.term, { id: slotId(x.code), credits: x.credits, slot: x })
+    for (const all of out.values()) all.sort((a, b) => (spot.get(a.id) ?? Infinity) - (spot.get(b.id) ?? Infinity) || 0)
+    return out
+  }, [state.attempts, state.auto.slots, state.auto.order, shown])
+  const itemsIn = (term: TermId | null): Item[] => lists.get(term) ?? NONE
   const unassigned = itemsIn(null)
   const current = state.attempts.filter((a) => a.state === 'enrolled')
   const past = [...new Set(state.attempts.filter((a) => a.state === 'completed').map((a) => a.term!))].sort().reverse()
@@ -50,36 +52,37 @@ export function DegreePlan() {
   const nextItems = itemsIn(next)
   const { done, total: areas } = tally(derived.programs.flatMap((p) => p.areas))
 
-  // A concentration's courses are already part of its major.
-  const all = useMemo(() => {
-    const kinds = new Map(programList().map((p) => [p.code, p.kind]))
-    return derived.sources.flatMap((p, i) => (['major', 'minor'].includes(kinds.get(p.id) ?? '') ? [programCredits(p, derived.programs[i]!, derived.rules, creditsOf)] : []))
-  }, [derived])
-  const mine = all.filter((p) => p.need > 0)
-  // Drafts don't change what the degree needs, so moving one around doesn't count it all again.
-  const taken = JSON.stringify(state.attempts.filter((a) => !isDraft(a)))
-  const others = useMemo(() => (all.length && mine.length === all.length ? otherCredits(all, rulesOf(state), stillNeeded(planInput(state))) : null),
-    [taken, state.programs, state.admittedTo, state.overrides, state.profile.admitted, state.profile.transferCredits, state.catalog])
   /** Courses whose prerequisites won't be done by the term they're in. */
   const stuck = drafts.filter((a) => {
     const known = a.term && shown.has(a.term) && findCourse(a.code)
     return known && checkPlacement(known, a.term!, derived.planRules).light === 'red'
   }).map((a) => a.code)
 
-  const roomFor = (term: TermId, id: string) => {
+  // Kept between renders, so handing over one term doesn't draw all the others again.
+  const roomFor = useCallback((term: TermId, id: string) => {
     if (!coop[term]) return { ok: true as boolean, reason: undefined }
     const all = [...drafts.map((a) => ({ id: a.code, a })), ...state.auto.slots.map((x) => ({ id: slotId(x.code), a: { code: x.code, title: x.area, credits: x.credits, term: x.term, state: 'draft' as const } }))]
     const moving = all.find((x) => x.id === id)?.a
     return coopRoom(all.filter((x) => x.a.term === term && x.id !== id).map((x) => x.a), { code: id, title: '', credits: moving?.credits ?? creditsOf(id) })
-  }
-  const place = (id: string, term: TermId | null, order?: string[]) => {
+  }, [state.attempts, state.auto.slots, coop])
+  const place = useCallback((id: string, term: TermId | null, order?: string[]) => {
     const room = term ? roomFor(term, id) : { ok: true, reason: undefined }
     if (!room.ok) { toast(room.reason ?? 'That course doesn’t fit there'); return false }
-    dispatch({ type: 'moveItem', id, term, order: order ?? [...itemsIn(term).map((x) => x.id).filter((x) => x !== id), id] })
+    dispatch({ type: 'moveItem', id, term, order: order ?? [...(lists.get(term) ?? NONE).map((x) => x.id).filter((x) => x !== id), id] })
     setPicked(null)
     return true
+  }, [roomFor, lists, toast, dispatch])
+  const drag = useMemo<Drag>(() => ({ picked, place, roomFor, ideas, runs }), [picked, place, roomFor, ideas, runs])
+
+  const make = (plan: Promise<Checked>) => {
+    setPicked(null)
+    const before = { attempts: state.attempts, coop: state.coop, auto: state.auto, graduation: state.profile.graduation }
+    void create(plan, ({ next: { attempts, coop, auto, plan: made, shifted }, graduation }) => {
+      dispatch({ type: 'plan', attempts, coop, auto, graduation })
+      const moved = shifted.length ? ` ${count(shifted.length)} you placed changed terms.` : ''
+      window.setTimeout(() => toast(made.ok ? `Plan created, with no term over ${auto.load} credits.${moved}` : 'Plan created, but not everything fit. The rest is under Unassigned.', () => dispatch({ type: 'plan', ...before })), 900)
+    }, () => toast('We couldn’t create a plan. Nothing was changed. Try again.'))
   }
-  const drag = { picked, place, roomFor, ideas, runs }
 
   return (
     <>
@@ -87,14 +90,17 @@ export function DegreePlan() {
       <p className="sub">Map out next term and track what still counts toward graduation.</p>
 
       <div className="stats">
-        {mine.length ? (
-          <div className="by-program" title="Our count from SFU’s rules: the upper division units each program asks for, plus the lower division courses it names in its own subject. Electives and others is everything else the degree needs, including breadth and required courses in other subjects.">
+        {needs.value ? (
+          <div className="by-program">
             <span>Credits completed</span>
-            <dl>{mine.map((p) => <div key={p.id}><dt>{p.name}</dt><dd><b>{p.done}</b> / {p.need}</dd></div>)}
-              {others && <div><dt>Electives and others</dt><dd><b>{others.done}</b> / {others.need}</dd></div>}</dl>
-            <small>{others ? `${others.counted} of about ${Math.round(others.total)} total${others.retake ? `, plus ${others.retake} to retake` : ''}` : `${derived.credits} of ${DEGREE_CREDITS} total`} · our count</small>
+            <dl>
+              {needs.value.programs.map((p) => <div key={p.id}><dt>{p.name}</dt><dd><b>{p.done}</b> / {p.need}</dd></div>)}
+              <Breakdown needs={needs.value} />
+            </dl>
+            <small>{needs.value.done} of about {needs.value.need} needed{needs.value.extra > 0 && ` · ${needs.value.extra} extra`}</small>
           </div>
-        ) : <div><span>Completed credits</span><b>{derived.credits} / {DEGREE_CREDITS}</b><small>SFU’s minimum to graduate</small></div>}
+        ) : state.programs.length && !needs.fresh ? <div className="by-program" aria-busy="true"><span>Credits completed</span><dl className="counting"><i /><i /><i /></dl><small>Counting…</small></div>
+          : <div><span>Completed credits</span><b>{derived.credits} / {DEGREE_CREDITS}</b><small>SFU’s minimum to graduate</small></div>}
         <div><span>Upcoming semester: {termName(next)}</span>
           {coop[next] ? <><b>Co-op term</b><small>Up to {COOP_MAX_CREDITS} credits</small></> : <><b>{sum(nextItems)} credits</b><small>{count(nextItems.length)} planned</small></>}
         </div>
@@ -102,8 +108,8 @@ export function DegreePlan() {
         <Link to="/app/requirements"><span>Requirements done</span><b>{areas ? `${done} of ${areas}` : '–'}</b><small className="row between">{areas - done} left<em>View<Icon name="arrow" size={13} /></em></small></Link>
       </div>
 
-      <AutoPlan progress={ready < total ? { ready, total } : null} onCreate={() => { setRun(run + 1); setPicked(null) }} />
-      {stuck.length > 0 && ready >= total && <div className="auto-note bad stuck" role="status"><Icon name="warn" size={15} /><p><b>{stuck.join(', ')}</b> {stuck.length === 1 ? 'needs a prerequisite first. Move it later, or create a new plan to fix it.' : 'need prerequisites first. Move them later, or create a new plan to fix them.'}</p></div>}
+      <AutoPlan phase={phase} onCreate={make} />
+      {stuck.length > 0 && phase === 'idle' && <div className="auto-note bad stuck" role="status"><Icon name="warn" size={15} /><p><b>{stuck.join(', ')}</b> {stuck.length === 1 ? 'needs a prerequisite first. Move it later, or create a new plan to fix it.' : 'need prerequisites first. Move them later, or create a new plan to fix them.'}</p></div>}
 
       <div className="split plan">
         <div className="grow">
@@ -142,6 +148,8 @@ export function DegreePlan() {
   )
 }
 
+const NONE: Item[] = []
+
 /** A course in a term, or a choice the plan left open. */
 type Item = { id: string; credits: number; course?: Attempt; slot?: PlanSlot }
 
@@ -176,7 +184,7 @@ type Drag = {
   runs: (code: string, term: TermId) => boolean
 }
 
-function Upcoming({ term, first, items, loading, drag }: { term: TermId; first: boolean; items: Item[]; loading: boolean; drag: Drag }) {
+const Upcoming = memo(function Upcoming({ term, first, items, loading, drag }: { term: TermId; first: boolean; items: Item[]; loading: boolean; drag: Drag }) {
   const { state, dispatch, derived } = useStore()
   const toast = useToast()
   const [open, setOpen] = useState(first || items.length > 0)
@@ -238,11 +246,11 @@ function Upcoming({ term, first, items, loading, drag }: { term: TermId; first: 
       </Fold>
     </section>
   )
-}
+})
 
-type Checked = { light: string; reasons: { text: string }[]; unchecked: boolean; offSeason: boolean }
+type Flags = { light: string; reasons: { text: string }[]; unchecked: boolean; offSeason: boolean }
 
-function CourseBar({ a, term, check: { light, reasons, unchecked, offSeason } }: { a: Attempt; term: TermId; check: Checked }) {
+function CourseBar({ a, term, check: { light, reasons, unchecked, offSeason } }: { a: Attempt; term: TermId; check: Flags }) {
   const { dispatch } = useStore()
   const course = useCourse()
   return (

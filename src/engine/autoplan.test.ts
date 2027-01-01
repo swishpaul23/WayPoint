@@ -37,7 +37,7 @@ const short = (i: PlanInput, p: Plan) => auditAll(i.programs, { ...i.ctx, attemp
 
 describe('auto plan with the real rules', () => {
   it('plans a whole Business degree from nothing, with nothing left missing', () => {
-    const i = input()
+    const i = input([], { load: 18 })
     const p = autoPlan(i)
     expect(p).toMatchObject({ ok: true, gaps: [], slotsLeft: 0 })
     expect(short(i, p)).toEqual([])
@@ -109,10 +109,10 @@ describe('terms and load', () => {
     const loads = terms.map((t) => load(far, t))
     expect(Math.max(...loads) - Math.min(...loads)).toBeLessThanOrEqual(6)
   })
-  it('stays at 15 credits when it can and never passes 18', () => {
+  it('never passes the course load', () => {
     for (const { term } of graduationChoices(input(HALF), ['2027-7', '2028-1', '2028-7', '2029-1'])) {
       const p = autoPlan(input(HALF, { end: term }))
-      expect(Math.max(...['2027-1', '2027-7', '2028-1', '2028-7', '2029-1'].map((t) => load(p, t)))).toBeLessThanOrEqual(p.heavy ? 18 : 15)
+      expect(Math.max(...['2027-1', '2027-7', '2028-1', '2028-7', '2029-1'].map((t) => load(p, t)))).toBeLessThanOrEqual(15)
     }
   })
   it('marks dates that are too soon and leaves later ones open', () => {

@@ -6,7 +6,7 @@ import { DEMO_CATALOG } from '../demo/catalog'
 import { suggest } from '../data/suggest'
 import { AUTO_OFF } from '../engine/autoplan'
 import { checkPlacement } from '../engine/rules'
-import { createPlan } from './createPlan'
+import { checkPlan, createPlan } from './createPlan'
 import { initial, reducer, rulesOf, seasonal, standInsOf, type State } from './store'
 
 beforeAll(() => setCatalog(DEMO_CATALOG))
@@ -54,8 +54,25 @@ describe('creating a plan', () => {
   it('follows the course load asked for', () => {
     const s = createPlan(sample, { ...want, graduation: '2030-7', load: 12 })
     const loads = s.plan.study.map((t) => [...s.attempts, ...s.auto.slots].filter((x) => x.term === t).reduce((n, x) => n + x.credits, 0))
-    expect(s.plan).toMatchObject({ ok: true, heavy: false })
+    expect(s.plan).toMatchObject({ ok: true })
     expect(Math.max(...loads)).toBeLessThanOrEqual(12)
+  })
+  it('never goes over the course load, even when the student already put too much in a term', () => {
+    const full: State = { ...sample, attempts: [...sample.attempts.filter((a) => a.state !== 'draft'), ...['BUS 254', 'BUS 303', 'BUS 312', 'BUS 393', 'BUS 373'].map((code) => ({ code, title: code, credits: 3, term: '2027-1', state: 'draft' as const }))] }
+    for (const graduation of ['2028-1', '2028-7', '2030-7']) {
+      const s = createPlan(full, { ...want, graduation, load: 12 })
+      for (const t of new Set(s.attempts.map((a) => a.term)))
+        if (t && t > '2026-7') expect([...s.attempts, ...s.auto.slots].filter((x) => x.term === t).reduce((n, x) => n + x.credits, 0), `${graduation} ${t}`).toBeLessThanOrEqual(12)
+      for (const code of ['BUS 303', 'BUS 393']) expect(s.attempts.some((a) => a.code === code && a.state === 'draft')).toBe(true)
+    }
+  })
+  it('moves a date that doesn’t fit to the soonest that does, and says what would keep it', () => {
+    const c = checkPlan(sample, { ...want, graduation: '2028-7', load: 9 })
+    expect(c.moved).toBe(true)
+    expect(c.graduation > '2028-7').toBe(true)
+    expect(c.next.plan.ok).toBe(true)
+    expect(c.keepWith).toBe(15)
+    expect(checkPlan(sample, want)).toMatchObject({ moved: false, graduation: '2028-7' })
   })
   it('adds co-op terms, and the next plan can drop them', () => {
     const s = planned(sample, { coops: 1 })
