@@ -1,21 +1,45 @@
 import { auditAll, leavesOf, type AuditArea, type Program } from './audit'
 import { credited } from './credit'
-import { failed, levelOf, matches } from './grades'
+import { failed, levelOf, matches, subjectOf } from './grades'
 import { attemptsOf, COOP_MAX_CREDITS, coursesIn, evaluate, statusOf, type Context } from './rules'
 import { termRange } from './terms'
 import type { Attempt, Course, Filter, Grade, Rule, TermId } from './types'
 
-export type AutoSettings = { on: boolean; summers: boolean; coops: number }
-export const AUTO_OFF: AutoSettings = { on: false, summers: false, coops: 0 }
+/** The plan's settings, and what it put in the student's record. The courses themselves are ordinary drafts. */
+export type AutoSettings = {
+  /** True once a plan has been created. */
+  on: boolean
+  summers: boolean
+  coops: number
+  /** Most credits in one term. */
+  load: number
+  /** Choices the plan left open. */
+  slots: PlanSlot[]
+  /** Courses and co-op terms the plan added, so the next plan can replace them. Touching one makes it the student's own. */
+  added: string[]
+  coopTerms: TermId[]
+  /** How the student ordered things inside their terms, by course code or slot id. */
+  order: string[]
+}
 export const MAX_COOPS = 5
 
 // SFU Calendar, Spring 2027: 15 units a term is recommended, 18 is the most, 9 is full time.
 export const NORMAL_LOAD = 15
 export const MAX_LOAD = 18
 export const FULL_TIME = 9
+export const LOADS = [FULL_TIME, 12, NORMAL_LOAD, MAX_LOAD]
+export const AUTO_OFF: AutoSettings = { on: false, summers: false, coops: 0, load: NORMAL_LOAD, slots: [], added: [], coopTerms: [], order: [] }
 
 /** Credits the student still has to choose a course for. */
-export type Slot = { area: string; credits: number }
+export type Slot = {
+  area: string; credits: number
+  /** A made-up or stand-in code, unique in the plan. */
+  code: string
+  /** "programId/areaId" of the requirement it's for. Empty when it's a choice between prerequisites, which `area` names. */
+  from: string
+}
+/** null means it didn't fit in any term. */
+export type PlanSlot = Slot & { term: TermId | null }
 
 export type PlanInput = {
   programs: Program[]
@@ -29,12 +53,16 @@ export type PlanInput = {
   end: TermId
   summers: boolean
   coops: number
+  /** Most credits a term the student wants. Goes up to SFU's maximum when nothing else fits. */
+  load?: number
+  /** Whether SFU normally offers a course that term. Left out, every course is assumed to run. */
+  runs?: (code: string, term: TermId) => boolean
 }
 
 export type Plan = {
   /** Everything fits by the end term. */
   ok: boolean
-  /** Some term needs more than the recommended load. */
+  /** Some term needs more than the load asked for. */
   heavy: boolean
   /** The record with every draft placed. A draft without a term did not fit. */
   attempts: Attempt[]
@@ -44,8 +72,9 @@ export type Plan = {
   /** Requirements that planning courses can't finish, such as declaring a concentration. */
   gaps: string[]
   autoCoop: TermId[]
-  /** Open credits that did not fit. */
+  /** Open credits that did not fit, and the choices they belong to. */
   slotsLeft: number
+  unplaced: Slot[]
   /** Terms with classes that aren't co-op. */
   study: TermId[]
 }
@@ -65,16 +94,25 @@ export function autoPlan(input: PlanInput): Plan {
   return arrange(input, workLeft(input))
 }
 
+/** What the degree still needs beyond finished and current courses, whatever the student has drafted. Choices are stand-ins. */
+export function stillNeeded(input: PlanInput): Attempt[] {
+  return workLeft({ ...input, ctx: { ...input.ctx, attempts: input.ctx.attempts.filter((a) => a.state !== 'draft') } }).todo
+}
+
 /** Which terms the student could graduate in, given everything else they chose. */
 export function graduationChoices(input: PlanInput, terms: TermId[]): Choice[] {
+  // What's left to take only depends on the date through which placed courses fall before it.
+  const known = new Map<string, Work>()
   return terms.filter((t) => input.summers || !isSummer(t)).map((term) => {
-    const plan = autoPlan({ ...input, end: term })
+    const key = input.ctx.attempts.filter((a) => a.state === 'draft' && a.term && a.term >= input.start && a.term <= term).map((a) => a.code).join()
+    if (!known.has(key)) known.set(key, workLeft({ ...input, end: term }))
+    const plan = arrange({ ...input, end: term }, known.get(key)!)
     return { term, fit: !plan.ok ? 'too_soon' : plan.heavy ? 'heavy' : 'ok' }
   })
 }
 
 /** Something to place. `slot` is set on a stand-in: a course the student still has to choose, and what it's for. */
-type Todo = Attempt & { slot?: string }
+type Todo = Attempt & { slot?: string; from?: string }
 type Work = { base: Attempt[]; todo: Todo[]; gaps: string[] }
 
 /** Far more than any degree needs. Stops a rule nothing can satisfy from looping. */
@@ -94,12 +132,16 @@ function workLeft({ programs: all, find, ctx, overrides, start, end }: PlanInput
   const now = (): Context => ({ ...ctx, attempts: [...base, ...todo] })
   const isShort = (rule: Rule) => short(evaluate(rule, now()))
   const has = (code: string) => attemptsOf(code, now()).length > 0
+  /** Subjects the student's programs mention. Another faculty's course is a poor pick when one of these would do. */
+  const familiar = new Set(programs.flatMap((p) => leavesOf(p.areas)).flatMap((a) => (a.rule ? subjectsIn(a.rule) : [])))
+  /** The requirement being worked on. */
+  let from = ''
 
   /** Added, with their own prerequisites still to check. */
   const waiting: string[] = []
   const put = (code: string, slot?: string, extra: Partial<Attempt> = {}) => {
     const course = find(code)
-    todo.push({ code, title: course?.title ?? code, credits: course?.credits ?? 3, term: null, state: 'draft', atSfu: true, ...(course?.designations && { designations: course.designations }), ...extra, ...(slot && { slot }) })
+    todo.push({ code, title: course?.title ?? code, credits: course?.credits ?? 3, term: null, state: 'draft', atSfu: true, ...(course?.designations && { designations: course.designations }), ...extra, ...(slot && { slot, from }) })
     waiting.push(code)
   }
   const add = (code: string, min: Grade = 'C-', slot?: string) => {
@@ -131,7 +173,7 @@ function workLeft({ programs: all, find, ctx, overrides, start, end }: PlanInput
       case 'course': {
         if (seen.includes(rule.course)) return Infinity
         // Nearly free when another requirement wants it anyway.
-        return (open.some((r) => breadth(r) < 2 && wants(r, stand(rule.course))) ? 0.1 : 1) + before(rule.course, seen)
+        return (open.some((r) => breadth(r) < 2 && wants(r, stand(rule.course))) ? 0.1 : 1) + (familiar.has(subjectOf(rule.course)) ? 0 : 3) + before(rule.course, seen)
       }
       case 'all': return sum(rule.of.map((r) => cost(r, seen)))
       case 'any': return Math.min(...rule.of.map((r) => cost(r, seen)))
@@ -226,11 +268,13 @@ function workLeft({ programs: all, find, ctx, overrides, start, end }: PlanInput
     if (i === MOST_ADDED) break
     // Prerequisites go in after the choices, which may already cover them, but before electives fill what's left.
     if (waiting.length && (!next || breadth(next.area.rule!) > 1)) {
+      from = ''
       prepare(find(waiting.shift()!)?.prereq)
       continue
     }
     if (!next) break
     const { rule, name, shared } = next.area
+    from = next.id
     // The record has enough courses, but other areas are using them, so this one needs more of its own.
     const spent = !shared && rule!.type === 'courses_from' && !isShort(rule!)
     if (!(spent ? fill(rule as Extract<Rule, { type: 'courses_from' }>, name) : work(rule!, name))) stuck.add(next.id)
@@ -243,7 +287,7 @@ function workLeft({ programs: all, find, ctx, overrides, start, end }: PlanInput
 const onlyGrades = (rule: Rule): boolean => rule.type === 'gpa' || ('of' in rule && rule.of.some(onlyGrades) && rule.of.every((r) => r.type === 'manual' || r.type === 'note' || onlyGrades(r)))
 
 /** Narrow rules go first, so the courses they need can also count toward the wide ones. */
-function breadth(rule: Rule): number {
+export function breadth(rule: Rule): number {
   if ('of' in rule) return Math.max(0, ...rule.of.map(breadth))
   if (rule.type === 'units') return rule.filter ? 5 : 6
   if (rule.type !== 'courses_from') return 0
@@ -252,8 +296,14 @@ function breadth(rule: Rule): number {
   return rule.filter.subjects ? 2 : 4
 }
 
+function subjectsIn(rule: Rule): string[] {
+  if ('of' in rule) return rule.of.flatMap(subjectsIn)
+  if (rule.type === 'course') return [subjectOf(rule.course)]
+  return rule.type === 'courses_from' || rule.type === 'units' ? [...(rule.filter?.subjects ?? []), ...(rule.filter?.courses ?? []).map(subjectOf)] : []
+}
+
 /** Whether a course would count toward a rule. */
-function wants(rule: Rule, a: Pick<Attempt, 'code' | 'credits' | 'designations'>): boolean {
+export function wants(rule: Rule, a: Pick<Attempt, 'code' | 'credits' | 'designations'>): boolean {
   if ('of' in rule) return rule.of.some((r) => wants(r, a))
   if (rule.type === 'course') return rule.course === a.code
   return (rule.type === 'courses_from' || rule.type === 'units') && matches(a, rule.filter)
@@ -283,15 +333,18 @@ function arrange(input: PlanInput, work: Work): Plan {
   const drafts = work.base.filter((a) => a.state === 'draft')
   const total = credits(work.todo) + credits(drafts)
   let fallback: Plan | undefined
-  for (const [cap, besideCoop] of [[NORMAL_LOAD, false], [NORMAL_LOAD, true], [MAX_LOAD, true]] as const) {
+  const load = input.load ?? NORMAL_LOAD
+  // A course in a term it doesn't normally run in beats a heavier load, and the screen says so beside it.
+  const ways: [cap: number, besideCoop: boolean, inSeason: boolean][] = [[load, false, true], [load, true, true], ...(input.runs ? [[load, false, false], [load, true, false]] as [number, boolean, boolean][] : []), [MAX_LOAD, true, false]]
+  for (const [w, [cap, besideCoop, inSeason]] of ways.entries()) {
     for (const [i, autoCoop] of options.slice(0, TRIES).entries()) {
       // Too soon to fit: the best arrangement at the highest load shows as much as possible.
-      const last = cap === MAX_LOAD && i === 0
+      const last = w === ways.length - 1 && i === 0
       const coop = [...pinned, ...autoCoop]
       const study = taught.filter((t) => !autoCoop.includes(t))
       const room = study.length * cap + (besideCoop ? coop.length * (COOP_MAX_CREDITS - 1) : 0) + credits(drafts.filter((a) => !study.includes(a.term!)))
       if (total > room && !last) continue
-      const plan = schedule(input, work, range, study, coop, cap, besideCoop)
+      const plan = schedule(input, work, range, study, coop, cap, besideCoop, inSeason)
       const result = { ...plan, ok: plan.ok && count === wanted, autoCoop, study }
       if (result.ok) return result
       if (last) fallback = result
@@ -321,8 +374,8 @@ function coopOptions(range: TermId[], free: TermId[], pinned: TermId[], count: n
 }
 
 function schedule(
-  { find, ctx }: PlanInput, { base, todo, gaps }: Work,
-  range: TermId[], study: TermId[], coop: TermId[], cap: number, besideCoop: boolean,
+  { find, ctx, load: wanted = NORMAL_LOAD, runs }: PlanInput, { base, todo, gaps }: Work,
+  range: TermId[], study: TermId[], coop: TermId[], cap: number, besideCoop: boolean, inSeason: boolean,
 ): Omit<Plan, 'autoCoop' | 'study'> {
   const same = (a: string, b: string) => a === b || ctx.sameAs?.[a] === b || ctx.sameAs?.[b] === a
   const needs = new Map(todo.map((c) => [c.code, coursesIn(find(c.code)?.prereq)]))
@@ -354,7 +407,8 @@ function schedule(
     const most = isCoop ? COOP_MAX_CREDITS - 1 : cap
     const fits = (c: number) => load + c <= most && (isCoop ? load === 0 : tight ? load < share : load + c / 2 <= share)
     const urgent = (a: Attempt) => load + a.credits <= most && !(isCoop && load) && length.get(a.code)! >= ahead.length
-    const ready = (a: Attempt) => {
+    const ready = (a: Todo) => {
+      if (inSeason && !a.slot && runs && !runs(a.code, term)) return false
       const rule = find(a.code)?.prereq
       return !rule || !short(evaluate(rule, { ...ctx, attempts: placed, term }))
     }
@@ -370,9 +424,10 @@ function schedule(
 
   const standIns = placed.filter((a) => a.slot)
   const out: Record<TermId, Slot[]> = {}
-  for (const a of standIns) (out[a.term!] ??= []).push({ area: a.slot!, credits: a.credits })
+  const slot = (a: Todo): Slot => ({ area: a.slot!, credits: a.credits, code: a.code, from: a.from ?? '' })
+  for (const a of standIns) (out[a.term!] ??= []).push(slot(a))
   return {
-    ok: !left.length, heavy: heaviest > NORMAL_LOAD, slots: out, standIns, gaps,
-    attempts: [...placed, ...left].filter((a) => !a.slot), slotsLeft: credits(left.filter((a) => a.slot)),
+    ok: !left.length, heavy: heaviest > wanted, slots: out, standIns, gaps,
+    attempts: [...placed, ...left].filter((a) => !a.slot), slotsLeft: credits(left.filter((a) => a.slot)), unplaced: left.filter((a) => a.slot).map(slot),
   }
 }

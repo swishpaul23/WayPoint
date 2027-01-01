@@ -56,7 +56,7 @@ export function Landing() {
           <div className="stage">
             <div className="screen glass">
               <img src={planSmall} srcSet={`${planSmall} 1108w, ${planLarge} 2216w`} sizes="(max-width: 1023px) 680px, 856px" width={1108} height={801} fetchPriority="high"
-                alt="Degree plan for a sample student: 61 of 120 credits completed, with courses listed for Fall 2026 and Spring 2027." />
+                alt="Degree plan for a sample student: credits completed for their major, minor and electives, an Auto plan button, and courses listed for Fall 2026 and Spring 2027." />
             </div>
             {/* The same warning the plan shows, brought forward. */}
             <div className="callout glass" aria-hidden="true"><Icon name="warn" size={22} /><div>BUS 360W<span>Needs BUS 300 first</span></div></div>

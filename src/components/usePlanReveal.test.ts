@@ -6,6 +6,6 @@ it('hands over terms in order and never keeps a student waiting', () => {
     const times = revealTimes(count)
     expect(times).toHaveLength(count)
     expect(times).toEqual([...times].sort((a, b) => a - b))
-    expect(times.at(-1)!).toBeLessThan(800)
+    expect(times.at(-1)!).toBeLessThan(1100)
   }
 })

@@ -12,7 +12,7 @@ export function AddMenu({ course, solid = false }: { course: Course; solid?: boo
   const [pulse, setPulse] = useState(0)
   const box = useRef<HTMLDivElement>(null)
   const id = useId()
-  const draft = derived.attempts.find((a) => isDraft(a) && a.code === course.code)
+  const draft = state.attempts.find((a) => isDraft(a) && a.code === course.code)
   const own = state.attempts.some((a) => isDraft(a) && a.code === course.code)
 
   useEffect(() => {
@@ -53,14 +53,14 @@ export function AddMenu({ course, solid = false }: { course: Course; solid?: boo
       {open && (
         <div className={`menu ${below ? 'below' : ''}`} id={id}>
           <div className="menu-title">{draft ? 'Move to' : 'Add to draft'}</div>
-          <button type="button" onClick={() => add(null)}>{derived.plan ? 'Let auto plan place it' : 'Unassigned (place later)'}</button>
+          <button type="button" onClick={() => add(null)}>Unassigned (place later)</button>
           {derived.upcoming.map((term) => {
-            const inTerm = derived.attempts.filter((a) => isDraft(a) && a.term === term && a.code !== course.code)
-            const room = derived.coop[term] ? coopRoom(inTerm, course) : { ok: true }
+            const inTerm = state.attempts.filter((a) => isDraft(a) && a.term === term && a.code !== course.code)
+            const room = state.coop[term] ? coopRoom(inTerm, course) : { ok: true }
             return (
               <button type="button" key={term} disabled={!room.ok} onClick={() => add(term)}>
                 {termName(term)}
-                {derived.coop[term] && <small>{room.ok ? 'Co-op term' : 'Co-op term, full'}</small>}
+                {state.coop[term] && <small>{room.ok ? 'Co-op term' : 'Co-op term, full'}</small>}
               </button>
             )
           })}

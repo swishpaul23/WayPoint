@@ -90,6 +90,8 @@ select { width: auto; padding-right: 8px; }
 .dialog.small-dialog { width: min(420px, calc(100vw - 32px)); border-radius: 16px; }
 .small-dialog p { margin: 8px 0 16px; }
 .end-row { justify-content: flex-end; margin-top: 16px; }
+.toast button { pointer-events: auto; }
+.toast[data-on='false'] button { display: none; }
 .toast { position: fixed; left: 50%; bottom: 32px; translate: -50% 16px; z-index: 90; max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 10px; background: #22181a; color: #fff; border: 1px solid #443639; font-size: var(--t-body); opacity: 0; pointer-events: none; transition: opacity 0.2s, translate 0.2s var(--ease); }
 .toast[data-on='true'] { opacity: 1; translate: -50% 0; }
 

@@ -113,7 +113,7 @@ function Course({ program, area, c }: { program: string; area: AuditArea; c: Aud
   const status = STATUS[c.status]
   const blocks = c.status === 'low_grade' ? blockedBy(c.code, CATALOG, derived.rules) : []
   const source = derived.sources.find((p) => p.id === program)!
-  const taken = derived.attempts.find((a) => a.code === c.code)
+  const taken = state.attempts.find((a) => a.code === c.code)
   // Only areas that use a course up can compete for it.
   const choices = !taken || leavesOf(source.areas).find((l) => l.id === area.id)?.shared ? []
     : leavesOf(source.areas).filter((l) => !l.shared && l.filter && matches(taken, l.filter))
@@ -174,7 +174,7 @@ function Grades() {
   const { state, derived } = useStore()
   const [typed, setTyped] = useState(String(GRAD_GPA))
   const target = Number(typed)
-  const now = derived.attempts.filter((a) => a.state !== 'completed')
+  const now = state.attempts.filter((a) => a.state !== 'completed')
   const remaining = Math.max(0, DEGREE_CREDITS - derived.credits)
   const forTarget = gradeNeeded(state.attempts, remaining, target)
   const minimum = (a: Attempt): Grade => {

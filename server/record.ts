@@ -1,3 +1,4 @@
+import type { AutoSettings } from '../src/engine/autoplan'
 import type { Attempt } from '../src/engine/types'
 
 // What the browser and the API send each other. Imports in server/ and api/ need the
@@ -9,8 +10,8 @@ export type StudentRecord = {
   attempts: Attempt[]
   coop: Record<string, { course: string | null }>
   overrides: Record<string, string>
-  /** Auto plan choices. The plan itself is worked out from them, never saved. */
-  auto: { on: boolean; summers: boolean; coops: number }
+  /** Auto plan's settings, the choices it left open, and how terms are ordered. Its courses are drafts in `attempts`. */
+  auto: AutoSettings
   /** Codes of the student's programs, like bus-major. Missing leaves the saved ones alone. */
   programs?: string[]
   /** When they got into a faculty or program, if that isn't when they got into SFU. */
@@ -66,11 +67,24 @@ function entries(v: unknown, field: string): [string, unknown][] {
 
 /** Missing when a tab opened before auto plan existed saves. */
 function autoPlan(v: unknown): StudentRecord['auto'] {
-  if (v === undefined) return { on: false, summers: false, coops: 0 }
-  const { on, summers, coops } = object(v, 'auto plan')
+  const { on = false, summers = false, coops = 0, load = 15, slots = [], added = [], coopTerms = [], order = [] } = v === undefined ? {} : object(v, 'auto plan')
   if (typeof on !== 'boolean' || typeof summers !== 'boolean') throw new BadRecord('auto plan choices must be true or false')
   if (typeof coops !== 'number' || !Number.isInteger(coops) || coops < 0 || coops > MAX_COOPS) throw new BadRecord(`auto plan co-op terms must be between 0 and ${MAX_COOPS}`)
-  return { on, summers, coops }
+  if (typeof load !== 'number' || ![9, 12, 15, 18].includes(load)) throw new BadRecord('auto plan course load is unknown')
+  const list = (x: unknown, field: string, max: number): unknown[] => {
+    if (!Array.isArray(x) || x.length > max) throw new BadRecord(`${field} must be a list of up to ${max}`)
+    return x
+  }
+  return {
+    on, summers, coops, load,
+    slots: list(slots, 'open choices', 100).map((x) => {
+      const s = object(x, 'open choice')
+      return { code: text(s.code, 'open choice code', 40), area: text(s.area, 'open choice area'), from: text(s.from, 'open choice requirement', 120), credits: units(s.credits, 'open choice credits', 15), term: s.term === null ? null : term(s.term, 'open choice term') }
+    }),
+    added: list(added, 'planned courses', MAX_ITEMS).map((x) => text(x, 'planned course', 40)),
+    coopTerms: list(coopTerms, 'planned co-op terms', 60).map((x) => term(x, 'planned co-op term')),
+    order: list(order, 'course order', MAX_ITEMS * 2).map((x) => text(x, 'course order', 40)),
+  }
 }
 
 function programs(v: unknown): string[] | undefined {
