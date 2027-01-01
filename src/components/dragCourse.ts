@@ -108,6 +108,8 @@ function press(id: string, source: HTMLElement, down: PointerEvent) {
     void source.offsetHeight
     document.body.classList.add('lifting')
     window.getSelection()?.removeAllRanges()
+    // Pressing a title focuses it, and its focus ring would show around the row's text.
+    if (source.contains(document.activeElement)) (document.activeElement as HTMLElement).blur()
     if (touch) navigator.vibrate?.(8)
     tick()
   }
