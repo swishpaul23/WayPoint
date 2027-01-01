@@ -5,6 +5,8 @@ export type Filter = {
   level_max?: number
   courses?: string[]
   exclude?: string[]
+  /** Courses that count as well, whatever their subject or level. */
+  plus?: string[]
   /** Smallest course that counts. */
   units_min?: number
   exclude_subjects?: string[]

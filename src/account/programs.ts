@@ -1,12 +1,10 @@
 import type { TermId } from '../engine/types'
 
-/** `admittedTo` holds when a student got into Beedie, or declared a major or concentration, by its code. */
+/** `admittedTo` holds when a student got into Beedie, or declared a major, concentration or minor, by its code. */
 export type Choice = { programs: string[]; admittedTo: Record<string, TermId> }
 
 /** Being in any business program means the student was admitted to Beedie. */
 const inBeedie = (programs: string[]) => programs.some((p) => p.startsWith('bus-') && p !== 'bus-minor')
-/** The computing major a student is in, BSc or BA. */
-export const computingMajor = (programs: string[]) => programs.find((p) => p === 'cmpt-bsc' || p === 'cmpt-ba')
 
 /** What SFU's course rules call a major, where that isn't its code here. They say "computing science major", whichever degree. */
 const SFU_NAME: Record<string, string> = { 'cmpt-bsc': 'computing-science-major', 'cmpt-ba': 'computing-science-major', 'crim-ba': 'criminology-major',
@@ -41,5 +39,8 @@ export function declaredIn(code: string, admittedTo: Record<string, TermId>, adm
 /** Economics (BSc) and Economics (BA) are the same subject, so switching keeps the date. */
 export const sameSubject = (a?: string, b?: string) => !!a && !!b && a.replace(/-(bsc|ba)$/, '') === b.replace(/-(bsc|ba)$/, '')
 
-/** SFU's computing minor is for students whose major is outside computing. */
-export const minorFits = (minor: string, programs: string[]) => !(minor === 'cmpt-minor' && computingMajor(programs))
+/** SFU doesn't let a kinesiology or biomedical physiology minor go with a major in either. */
+const field = (code: string) => code.split('-')[0]!.replace('bphy', 'kin')
+/** A minor is for students whose major is in another subject. */
+export const minorFits = (minor: string, programs: string[]) =>
+  !minor.endsWith('-minor') || !programs.some((p) => !p.endsWith('-minor') && field(p) === field(minor))

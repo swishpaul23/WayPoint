@@ -36,7 +36,7 @@ def used(rule: dict | None) -> set[str]:
         if n["type"] == "course":
             found.add(n["course"])
         for f in [n.get("filter") or {}, *n.get("groups", [])]:
-            found |= set(f.get("courses", []))
+            found |= set(f.get("courses", [])) | set(f.get("plus", []))
     return found
 
 
@@ -93,7 +93,7 @@ def check(draft: dict, page: str) -> list[str]:
     return problems
 
 
-WORDS = {3: "three", 6: "six", 8: "eight", 9: "nine", 12: "twelve", 14: "fourteen"}
+WORDS = {3: "three", 4: "four", 6: "six", 7: "seven", 8: "eight", 9: "nine", 12: "twelve", 14: "fourteen"}
 
 
 def _says(text: str, n: float) -> bool:

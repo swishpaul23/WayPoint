@@ -1,0 +1,25 @@
+{
+ "code": "cmns-minor",
+ "name": "Communication minor",
+ "kind": "minor",
+ "page": "cmns-minor",
+ "skipped": {
+  "Communication Minor": "An introduction.",
+  "Admission Requirements": "About getting in, not about finishing.",
+  "Writing, Quantitative, and Breadth Requirements": "Checked once, with the major.",
+  "Writing, Quantitative, and Breadth Requirements > WQB Graduation Requirements > A grade of C- or better is required to earn W, Q or B credit": "Checked once, with the major."
+ },
+ "wording": {
+  "Continuance Requirements": "d7355f2bcc7036031fc6f38a7917e19a3f5c784b2f218d0b12c834a7b0057ecc",
+  "Program Requirements > Lower Division Requirements": "49e147c21cc73a0fc7512e44c9a5e098c892d813d65c0af8b1f6085f27ce2e24",
+  "Program Requirements > Upper Division Requirements": "d98d87dae07b808242964249aa162ddc486419f134d14805aa74dd245261e4ee",
+  "Residency Requirements and Transfer Credit for School of Communication": "300dae483b33fa52ee8977a3d5e4e3a27cb4b074e0f9a525ff0c5139a50d4f16"
+ },
+ "requirements": [
+  {"key": "ld-all", "label": "CMNS 110, 120W and 130", "kind": "courses", "section": "Program Requirements > Lower Division Requirements", "uses_courses": false, "rule": {"type": "all", "of": [{"type": "course", "course": "CMNS 110", "min_grade": "C-"}, {"type": "course", "course": "CMNS 120W", "min_grade": "C-"}, {"type": "course", "course": "CMNS 130", "min_grade": "C-"}]}},
+  {"key": "upper", "label": "Four upper division communication courses, 16 units", "kind": "units", "section": "Program Requirements > Upper Division Requirements", "uses_courses": true, "reading": "Directed study, field placements and co-op practicums don’t count. These are the same courses the major leaves out.", "rule": {"type": "courses_from", "min_courses": 4, "min_units": 16, "filter": {"subjects": ["CMNS"], "level_min": 300, "exclude": ["CMNS 395", "CMNS 396", "CMNS 461", "CMNS 479", "CMNS 480", "CMNS 481", "CMNS 482", "CMNS 489", "CMNS 494", "CMNS 495", "CMNS 496"]}}},
+  {"key": "sfu-ud", "label": "Three of those courses at SFU, 12 units", "kind": "units", "section": "Residency Requirements and Transfer Credit for School of Communication", "uses_courses": false, "rule": {"type": "courses_from", "min_courses": 3, "min_units": 12, "filter": {"subjects": ["CMNS"], "level_min": 300, "exclude": ["CMNS 395", "CMNS 396", "CMNS 461", "CMNS 479", "CMNS 480", "CMNS 481", "CMNS 482", "CMNS 489", "CMNS 494", "CMNS 495", "CMNS 496"]}, "at_sfu": true}},
+  {"key": "gpa", "label": "2.25 GPA in communication", "kind": "gpa", "section": "Continuance Requirements", "uses_courses": false, "reading": "SFU asks for this to stay in the program. I check it, as in the Communication major.", "rule": {"type": "gpa", "min": 2.25, "filter": {"subjects": ["CMNS"]}}},
+  {"key": "ud-gpa", "label": "2.00 GPA in upper division communication", "kind": "gpa", "section": "Continuance Requirements", "uses_courses": false, "reading": "SFU’s general rule for every minor. This page doesn’t repeat it.", "rule": {"type": "gpa", "min": 2.0, "filter": {"subjects": ["CMNS"], "level_min": 300}}}
+ ]
+}

@@ -8,7 +8,7 @@ const OTHER = 'other'
 /** Major, concentration and minor. University rules come with any major, listed or not. */
 export function ProgramPicker({ value, onChange, admitted, terms }: { value: Choice; onChange: (c: Choice) => void; admitted: TermId; terms: TermId[] }) {
   const { programs, admittedTo } = value
-  const [majors, minors] = [programList('major'), programList('minor').filter((p) => minorFits(p.code, programs))]
+  const [majors, minors] = [programList('major'), programList('minor').filter((p) => minorFits(p.code, programs)).sort((a, b) => a.name.localeCompare(b.name))]
   const major = majors.find((p) => programs.includes(p.code))
   const inside = programList('concentration').filter((p) => p.parent === major?.code)
   const concentration = inside.find((p) => programs.includes(p.code))
@@ -70,8 +70,10 @@ export function ProgramPicker({ value, onChange, admitted, terms }: { value: Cho
           {concentration?.dated && when(concentration.name.endsWith(' stream') ? 'Declared this stream' : 'Declared this concentration', concentration.code, asksBeedie(programs) ? admittedTo.beedie : admittedTo[major!.code])}
         </div>
       )}
+      {minor?.dated && <div className="fields">{when('Declared this minor', minor.code)}</div>}
+      {minor?.dated && !dated && !asksBeedie(programs) && <p className="help-text">SFU changes its programs, and holds you to the rules from when you declared yours. If you’re not sure, the app says to ask an advisor where the rules differ.</p>}
       {dated && <p className="help-text">SFU changes its programs, and holds you to the rules from when you declared yours. If you’re not sure, the app says to ask an advisor where the rules differ.{inside.length > 0 && (major!.needsInside ? ' You need to choose one of these to finish this major.' : ' A concentration is optional.')}</p>}
-      {asksBeedie(programs) && <p className="help-text">Some Beedie rules depend on when you got in. If you started in another faculty, pick the term you switched. SFU also changes concentrations, and holds you to the rules from when you declared yours. If you’re not sure, the app says to ask an advisor where the rules differ.</p>}
+      {asksBeedie(programs) && <p className="help-text">Some Beedie rules depend on when you got in. If you started in another faculty, pick the term you switched. SFU also changes concentrations and minors, and holds you to the rules from when you declared yours. If you’re not sure, the app says to ask an advisor where the rules differ.</p>}
       {other && <p className="help-text">We’ll check SFU’s general degree rules, but not your major. Your major’s requirements are <b>not checked yet</b>.</p>}
     </>
   )

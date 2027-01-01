@@ -65,7 +65,10 @@ export const NOT_LISTED = 'A program we don’t have yet'
 
 /** Programs a transcript's own words point to. The student confirms them. */
 export function guessPrograms(text: string): string[] {
-  const [main = '', ...minors] = text.split(/\bminor in\b/i)
+  // An extended minor has its own rules, which we don't have.
+  const [main = '', ...minors] = text.split(/(?<!\bextended )\bminor in\b/i)
+  /** "Psychology" is a minor, and so is "Educational Psychology". */
+  const startsWith = (where: string, subject: string) => new RegExp(`^\\W*${subject}\\b`, 'i').test(where)
   /** "Computing Science (BSc)" needs both the subject and the degree. Joint and honours programs have their own rules. */
   const says = (where: string, name: string) => {
     const [, subject = short(name), degree] = short(name).match(/^(.*) \((BSc|BA)\)$/) ?? []
@@ -74,5 +77,5 @@ export function guessPrograms(text: string): string[] {
   }
   const major = programList('major').find((p) => /\bmajor\b/i.test(main) && says(main, p.name))
   const inside = major && programList('concentration').find((p) => p.parent === major.code && says(main.split(/concentration in/i)[1] ?? '', p.name))
-  return [...(major ? ['sfu-major', major.code] : []), ...(inside ? [inside.code] : []), ...programList('minor').filter((p) => says(minors.join(' '), p.name)).map((p) => p.code)]
+  return [...(major ? ['sfu-major', major.code] : []), ...(inside ? [inside.code] : []), ...programList('minor').filter((p) => minors.some((m) => startsWith(m, short(p.name)))).map((p) => p.code)]
 }

@@ -1,0 +1,29 @@
+{
+ "code": "psyc-minor",
+ "name": "Psychology minor",
+ "kind": "minor",
+ "page": "psyc-minor",
+ "skipped": {
+  "Declaration Requirements": "About getting in, not about finishing.",
+  "Course Selection": "Advice and rules for taking courses, not for finishing.",
+  "Program Requirements > Research Engagement Course": "Rules for taking these courses, not for finishing.",
+  "Program Requirements > Directed Studies Courses": "Rules for taking these courses, not for finishing.",
+  "Letters of Permission": "About taking courses at another school.",
+  "Faculty of Arts and Social Sciences Degree Requirements": "For the whole BA. It’s checked with the major.",
+  "Writing, Quantitative, and Breadth Requirements": "Checked once, with the major.",
+  "Writing, Quantitative, and Breadth Requirements > WQB Graduation Requirements > A grade of C- or better is required to earn W, Q or B credit": "Checked once, with the major."
+ },
+ "wording": {
+  "Program Requirements > Lower Division Requirements": "648d66ed5d574d8c3b095a5c0667a1fb337e030334a75b96ba7baddb22e8521a",
+  "Program Requirements > Upper Division Requirements": "5957d54dd2fbbe0764b089e5a7fc00a358b2a0a8eb8504d19b1e877a94b4cd25"
+ },
+ "requirements": [
+  {"key": "ld-all", "label": "PSYC 100 and 102", "kind": "courses", "section": "Program Requirements > Lower Division Requirements", "uses_courses": false, "reading": "SFU gives no minimum grade for these, so any pass counts.", "rule": {"type": "all", "of": [{"type": "course", "course": "PSYC 100"}, {"type": "course", "course": "PSYC 102"}]}},
+  {"key": "ld-methods", "label": "Research methods (PSYC 201W)", "kind": "courses", "section": "Program Requirements > Lower Division Requirements", "uses_courses": false, "stands_in": ["PSYC 201"], "reading": "Read the same way as in the Psychology major: the older PSYC 201 says to ask.", "rule": {"type": "any", "of": [{"type": "course", "course": "PSYC 201W", "min_grade": "C"}, {"type": "all", "of": [{"type": "course", "course": "PSYC 201", "min_grade": "C"}, {"type": "manual", "reason": "PSYC 201 is the older version, without the Writing credit. Ask whether yours counts"}]}]}},
+  {"key": "ld-two", "label": "Two more lower division courses", "kind": "courses", "section": "Program Requirements > Lower Division Requirements", "uses_courses": false, "rule": {"type": "courses_from", "min_courses": 2, "filter": {"courses": ["PSYC 221", "PSYC 241", "PSYC 250", "PSYC 260", "PSYC 268", "PSYC 280"]}}},
+  {"key": "upper", "label": "15 upper division psychology units", "kind": "units", "section": "Program Requirements > Upper Division Requirements", "uses_courses": true, "reading": "At most three units of research and directed study (PSYC 393, 493, 494, 495) and three from field schools (PSYC 425, 426), the same courses as in the major’s limits.", "rule": {"type": "courses_from", "min_units": 15, "filter": {"subjects": ["PSYC"], "level_min": 300}, "limits": [{"filter": {"courses": ["PSYC 393", "PSYC 493", "PSYC 494", "PSYC 495"]}, "max_units": 3}, {"filter": {"courses": ["PSYC 425", "PSYC 426"]}, "max_units": 3}]}},
+  {"key": "gpa", "label": "2.00 GPA in psychology", "kind": "gpa", "section": "Program Requirements > Upper Division Requirements", "uses_courses": false, "rule": {"type": "gpa", "min": 2.0, "filter": {"subjects": ["PSYC"]}}},
+  {"key": "ud-gpa", "label": "2.00 GPA in upper division psychology", "kind": "gpa", "section": "Program Requirements > Upper Division Requirements", "uses_courses": false, "rule": {"type": "gpa", "min": 2.0, "filter": {"subjects": ["PSYC"], "level_min": 300}}},
+  {"key": "sfu-ud", "label": "Enough upper division psychology at SFU", "kind": "residency", "section": "Program Requirements > Upper Division Requirements", "uses_courses": false, "reading": "This page asks for less than SFU’s general rule, which wants two thirds of a minor’s upper division units at SFU. Between the two, the app says to ask.", "rule": {"type": "any", "of": [{"type": "residency", "min_fraction": 0.6666666666666666, "program_units": 15, "filter": {"subjects": ["PSYC"], "level_min": 300}}, {"type": "all", "of": [{"type": "courses_from", "min_units": 8, "filter": {"subjects": ["PSYC"], "level_min": 300}, "at_sfu": true}, {"type": "manual", "reason": "The psychology page asks for 8 upper division units at SFU, but SFU’s general rule asks for two thirds"}]}]}}
+ ]
+}

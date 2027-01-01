@@ -1,0 +1,23 @@
+{
+ "code": "engl-minor",
+ "name": "English minor",
+ "kind": "minor",
+ "page": "engl-minor",
+ "skipped": {
+  "Faculty of Arts and Social Sciences Degree Requirements": "For the whole BA. It’s checked with the major.",
+  "Writing, Quantitative, and Breadth Requirements": "Checked once, with the major.",
+  "Writing, Quantitative, and Breadth Requirements > WQB Graduation Requirements > A grade of C- or better is required to earn W, Q or B credit": "Checked once, with the major."
+ },
+ "wording": {
+  "Program Requirements": "eca572c14db68499f1aa317b8e471a3d8d9f166d50f282e52039fffbcab9a0bf"
+ },
+ "requirements": [
+  {"key": "ld-100", "label": "Six 100 division English units", "kind": "units", "section": "Program Requirements", "uses_courses": false, "rule": {"type": "courses_from", "min_units": 6, "filter": {"subjects": ["ENGL"], "level_min": 100, "level_max": 199}}},
+  {"key": "ld-200", "label": "Six 200 division English units", "kind": "units", "section": "Program Requirements", "uses_courses": false, "rule": {"type": "courses_from", "min_units": 6, "filter": {"subjects": ["ENGL"], "level_min": 200, "level_max": 299}}},
+  {"key": "upper", "label": "16 upper division English units", "kind": "units", "section": "Program Requirements", "uses_courses": true, "reading": "Courses from other departments never count.", "rule": {"type": "courses_from", "min_units": 16, "filter": {"subjects": ["ENGL"], "level_min": 300}}},
+  {"key": "ud-400", "label": "Four 400 division English units", "kind": "units", "section": "Program Requirements", "uses_courses": false, "reading": "I read “excluding any directed studies courses” as being about these four units, not all 16.", "rule": {"type": "courses_from", "min_units": 4, "filter": {"subjects": ["ENGL"], "level_min": 400, "exclude": ["ENGL 490", "ENGL 491"]}}},
+  {"key": "gpa", "label": "2.00 GPA in English", "kind": "gpa", "section": "Program Requirements", "uses_courses": false, "rule": {"type": "gpa", "min": 2.0, "filter": {"subjects": ["ENGL"]}}},
+  {"key": "ud-gpa", "label": "2.00 GPA in upper division English", "kind": "gpa", "section": "Program Requirements", "uses_courses": false, "rule": {"type": "gpa", "min": 2.0, "filter": {"subjects": ["ENGL"], "level_min": 300}}},
+  {"key": "sfu-ud", "label": "Two thirds of those units at SFU", "kind": "residency", "section": "Program Requirements", "uses_courses": false, "reading": "From SFU’s general rule for every program, minors included.", "rule": {"type": "residency", "min_fraction": 0.6666666666666666, "program_units": 16, "filter": {"subjects": ["ENGL"], "level_min": 300}}}
+ ]
+}

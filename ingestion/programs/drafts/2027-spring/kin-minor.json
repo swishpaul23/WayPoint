@@ -1,0 +1,29 @@
+{
+ "code": "kin-minor",
+ "name": "Kinesiology minor",
+ "kind": "minor",
+ "page": "kin-minor",
+ "skipped": {
+  "Kinesiology Minor": "It can’t be combined with a BPK major or the other BPK minor, and the app doesn’t offer that.",
+  "Admission Requirements": "About getting in, not about finishing.",
+  "Admission Requirements > Application Procedure": "About getting in, not about finishing.",
+  "Prerequisite and Required Course Grades": "The C- it asks for is on each course.",
+  "Writing, Quantitative, and Breadth Requirements": "Checked once, with the major.",
+  "Writing, Quantitative, and Breadth Requirements > WQB Graduation Requirements > A grade of C- or better is required to earn W, Q or B credit": "Checked once, with the major."
+ },
+ "wording": {
+  "Program Requirements > Lower Division Requirements": "91155e793f53ba5cb4534a5155a85e4609769c5604c114acf191b039e071f915",
+  "Program Requirements > Upper Division Requirements": "53163d9e91dafba2814f9e8c5324bb15e339e8c2b6eec6364d360d8fc6922f8b"
+ },
+ "requirements": [
+  {"key": "ld-all", "label": "Required lower division courses", "kind": "courses", "section": "Program Requirements > Lower Division Requirements", "uses_courses": false, "reading": "The grades section asks for a C- in every required course.", "rule": {"type": "all", "of": [{"type": "course", "course": "BPK 110", "min_grade": "C-"}, {"type": "course", "course": "BPK 140", "min_grade": "C-"}, {"type": "course", "course": "BPK 142", "min_grade": "C-"}, {"type": "course", "course": "BPK 143", "min_grade": "C-"}]}},
+  {"key": "ld-health", "label": "BPK 105, 205 or 208", "kind": "courses", "section": "Program Requirements > Lower Division Requirements", "uses_courses": false, "rule": {"type": "any", "of": [{"type": "course", "course": "BPK 105", "min_grade": "C-"}, {"type": "course", "course": "BPK 205", "min_grade": "C-"}, {"type": "course", "course": "BPK 208", "min_grade": "C-"}]}},
+  {"key": "ld-motor", "label": "BPK 201, 207 or 241", "kind": "courses", "section": "Program Requirements > Lower Division Requirements", "uses_courses": false, "rule": {"type": "any", "of": [{"type": "course", "course": "BPK 201", "min_grade": "C-"}, {"type": "course", "course": "BPK 207", "min_grade": "C-"}, {"type": "course", "course": "BPK 241", "min_grade": "C-"}]}},
+  {"key": "ud-all", "label": "BPK 325 and 342", "kind": "courses", "section": "Program Requirements > Upper Division Requirements", "uses_courses": false, "rule": {"type": "all", "of": [{"type": "course", "course": "BPK 325", "min_grade": "C-"}, {"type": "course", "course": "BPK 342", "min_grade": "C-"}]}},
+  {"key": "ud-three", "label": "Three more from SFU’s list", "kind": "courses", "section": "Program Requirements > Upper Division Requirements", "uses_courses": false, "rule": {"type": "courses_from", "min_courses": 3, "min_grade": "C-", "filter": {"courses": ["BPK 303", "BPK 304W", "BPK 310", "BPK 311", "BPK 312", "BPK 340", "BPK 375", "BPK 420", "BPK 421", "BPK 422", "BPK 423", "GERO 407", "HSCI 312"]}}},
+  {"key": "upper", "label": "Those five upper division courses", "kind": "units", "section": "Program Requirements > Upper Division Requirements", "uses_courses": true, "reading": "Counts the five courses together, so none of them can also be used by your major.", "rule": {"type": "courses_from", "min_courses": 5, "min_grade": "C-", "filter": {"courses": ["BPK 325", "BPK 342", "BPK 303", "BPK 304W", "BPK 310", "BPK 311", "BPK 312", "BPK 340", "BPK 375", "BPK 420", "BPK 421", "BPK 422", "BPK 423", "GERO 407", "HSCI 312"]}}},
+  {"key": "gpa", "label": "2.00 GPA in kinesiology", "kind": "gpa", "section": "Program Requirements > Upper Division Requirements", "uses_courses": false, "rule": {"type": "gpa", "min": 2.0, "filter": {"subjects": ["BPK"]}}},
+  {"key": "ud-gpa", "label": "2.00 GPA in upper division kinesiology", "kind": "gpa", "section": "Program Requirements > Upper Division Requirements", "uses_courses": false, "rule": {"type": "gpa", "min": 2.0, "filter": {"subjects": ["BPK"], "level_min": 300}}},
+  {"key": "sfu-ud", "label": "Two thirds of those units at SFU", "kind": "residency", "section": "Program Requirements > Upper Division Requirements", "uses_courses": false, "sums": [15], "reading": "From SFU’s general rule for every program, minors included.", "rule": {"type": "residency", "min_fraction": 0.6666666666666666, "program_units": 15, "filter": {"courses": ["BPK 325", "BPK 342", "BPK 303", "BPK 304W", "BPK 310", "BPK 311", "BPK 312", "BPK 340", "BPK 375", "BPK 420", "BPK 421", "BPK 422", "BPK 423", "GERO 407", "HSCI 312"]}}}
+ ]
+}

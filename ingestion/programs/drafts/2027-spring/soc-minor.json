@@ -1,0 +1,28 @@
+{
+ "code": "soc-minor",
+ "name": "Sociology minor",
+ "kind": "minor",
+ "page": "soc-minor",
+ "skipped": {
+  "Program Requirements": "About entering the program, not about finishing it.",
+  "Faculty of Arts and Social Sciences Degree Requirements": "For the whole BA. It’s checked with the major.",
+  "Writing, Quantitative, and Breadth Requirements": "Checked once, with the major.",
+  "Writing, Quantitative, and Breadth Requirements > WQB Graduation Requirements > A grade of C- or better is required to earn W, Q or B credit": "Checked once, with the major."
+ },
+ "wording": {
+  "Program Requirements > Lower Division Requirements": "453c72e5f760dbbcec230a4fe6639e26dbdc77c4e5cad51613f6666028eff9a1",
+  "Program Requirements > Upper Division Requirements": "a35672e83f81447f52b057cd8e3fef2965e66c8c8779f2315e517545284fc0cc",
+  "Graduation Requirements": "66340f8ae249e0b9933a6198a5ea93cce625da5c3c43b44b76ee5b61ee683bde"
+ },
+ "requirements": [
+  {"key": "ld-all", "label": "SA 150", "kind": "courses", "section": "Program Requirements > Lower Division Requirements", "uses_courses": false, "reading": "No minimum grade is given, so any pass counts.", "rule": {"type": "all", "of": [{"type": "course", "course": "SA 150"}]}},
+  {"key": "ld-core", "label": "SA 250 or 255", "kind": "courses", "section": "Program Requirements > Lower Division Requirements", "uses_courses": false, "rule": {"type": "any", "of": [{"type": "course", "course": "SA 250"}, {"type": "course", "course": "SA 255"}]}},
+  {"key": "ld-three", "label": "Three lower division courses, 12 units", "kind": "courses", "section": "Program Requirements > Lower Division Requirements", "uses_courses": false, "reading": "The two above and one more, in sociology or anthropology.", "rule": {"type": "courses_from", "min_courses": 3, "min_units": 12, "filter": {"subjects": ["SA"], "level_min": 100, "level_max": 299}}},
+  {"key": "upper", "label": "Four upper division courses, 15 units", "kind": "units", "section": "Program Requirements > Upper Division Requirements", "uses_courses": true, "reading": "At most four units of directed readings (SA 493, 494, 496, 497).", "rule": {"type": "courses_from", "min_courses": 4, "min_units": 15, "filter": {"subjects": ["SA"], "level_min": 300}, "limits": [{"filter": {"courses": ["SA 493", "SA 494", "SA 496", "SA 497"]}, "max_units": 4}]}},
+  {"key": "ud-400", "label": "A 400 division course", "kind": "courses", "section": "Program Requirements > Upper Division Requirements", "uses_courses": false, "rule": {"type": "courses_from", "min_courses": 1, "filter": {"subjects": ["SA"], "level_min": 400}}},
+  {"key": "ud-s", "label": "Two sociology (S) courses", "kind": "courses", "section": "Program Requirements > Upper Division Requirements", "uses_courses": false, "stands_in": ["SA 300", "SA 302W", "SA 304", "SA 316", "SA 317", "SA 321", "SA 325", "SA 326", "SA 327", "SA 331", "SA 335", "SA 337", "SA 340", "SA 345", "SA 350", "SA 351", "SA 352", "SA 353", "SA 355", "SA 358", "SA 362", "SA 363", "SA 366", "SA 371", "SA 396", "SA 410", "SA 442", "SA 450", "SA 461", "SA 494", "SA 497", "SA 315", "SA 356", "SA 356W", "SA 360", "SA 495", "SA 499"], "reading": "The (S) courses come from SFU’s Spring 2027 course list. Ones marked (SA) say to ask. An older (S) course that SFU no longer lists isn’t counted.", "rule": {"type": "any", "of": [{"type": "courses_from", "min_courses": 2, "filter": {"courses": ["SA 300", "SA 302W", "SA 304", "SA 316", "SA 317", "SA 321", "SA 325", "SA 326", "SA 327", "SA 331", "SA 335", "SA 337", "SA 340", "SA 345", "SA 350", "SA 351", "SA 352", "SA 353", "SA 355", "SA 358", "SA 362", "SA 363", "SA 366", "SA 371", "SA 396", "SA 410", "SA 442", "SA 450", "SA 461", "SA 494", "SA 497"]}}, {"type": "all", "of": [{"type": "courses_from", "min_courses": 2, "filter": {"courses": ["SA 300", "SA 302W", "SA 304", "SA 316", "SA 317", "SA 321", "SA 325", "SA 326", "SA 327", "SA 331", "SA 335", "SA 337", "SA 340", "SA 345", "SA 350", "SA 351", "SA 352", "SA 353", "SA 355", "SA 358", "SA 362", "SA 363", "SA 366", "SA 371", "SA 396", "SA 410", "SA 442", "SA 450", "SA 461", "SA 494", "SA 497", "SA 315", "SA 356", "SA 356W", "SA 360", "SA 495", "SA 499"]}}, {"type": "manual", "reason": "Courses marked (SA) are both sociology and anthropology. Ask whether yours counts as sociology"}]}]}},
+  {"key": "gpa", "label": "2.00 GPA in sociology and anthropology", "kind": "gpa", "section": "Graduation Requirements", "uses_courses": false, "rule": {"type": "gpa", "min": 2.0, "filter": {"subjects": ["SA"]}}},
+  {"key": "ud-gpa", "label": "2.00 GPA in upper division sociology and anthropology", "kind": "gpa", "section": "Graduation Requirements", "uses_courses": false, "rule": {"type": "gpa", "min": 2.0, "filter": {"subjects": ["SA"], "level_min": 300}}},
+  {"key": "sfu-ud", "label": "Enough upper division courses at SFU", "kind": "residency", "section": "Program Requirements > Upper Division Requirements", "uses_courses": false, "reading": "This page asks for less than SFU’s general rule, which wants two thirds of a minor’s upper division units at SFU. Between the two, the app says to ask.", "rule": {"type": "any", "of": [{"type": "residency", "min_fraction": 0.6666666666666666, "program_units": 15, "filter": {"subjects": ["SA"], "level_min": 300}}, {"type": "all", "of": [{"type": "courses_from", "min_courses": 2, "filter": {"subjects": ["SA"], "level_min": 300}, "at_sfu": true}, {"type": "manual", "reason": "Sociology accepts two upper division transfer courses, but SFU’s general rule asks for two thirds of these units at SFU"}]}]}}
+ ]
+}

@@ -46,6 +46,7 @@ export const levelOf = (code: string) => Number(code.match(/\d[\dX]*/)?.[0].repl
 export function matches({ code, designations, credits }: Pick<Attempt, 'code' | 'designations' | 'credits'>, f: Filter = {}): boolean {
   if (f.units_min !== undefined && credits < f.units_min) return false
   if (f.exclude?.includes(code)) return false
+  if (f.plus?.includes(code)) return true
   if (f.courses && !f.courses.includes(code)) return false
   if (f.subjects && !f.subjects.includes(subjectOf(code))) return false
   if (f.exclude_subjects?.includes(subjectOf(code))) return false

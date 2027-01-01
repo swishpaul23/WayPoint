@@ -1,0 +1,24 @@
+{
+ "code": "hist-minor",
+ "name": "History minor",
+ "kind": "minor",
+ "page": "hist-minor",
+ "skipped": {
+  "Faculty of Arts and Social Sciences Degree Requirements": "For the whole BA. It’s checked with the major.",
+  "Writing, Quantitative, and Breadth Requirements": "Checked once, with the major.",
+  "Writing, Quantitative, and Breadth Requirements > WQB Graduation Requirements > A grade of C- or better is required to earn W, Q or B credit": "Checked once, with the major."
+ },
+ "wording": {
+  "Program Requirements": "ab872b8fe40a12a9d8b49977089677b94ddf1c89e0920338087f39092acbecc0"
+ },
+ "requirements": [
+  {"key": "ld-units", "label": "Nine lower division history units", "kind": "units", "section": "Program Requirements", "uses_courses": false, "rule": {"type": "courses_from", "min_units": 9, "filter": {"subjects": ["HIST"], "level_min": 100, "level_max": 299}}},
+  {"key": "ld-200", "label": "A lower division history course", "kind": "courses", "section": "Program Requirements", "uses_courses": false, "reading": "SFU didn’t ask for a 200 division course until Fall 2024. This is always met by the nine units above.", "rule": {"type": "courses_from", "min_courses": 1, "filter": {"subjects": ["HIST"], "level_min": 100, "level_max": 299}}},
+  {"key": "upper", "label": "15 upper division history units", "kind": "units", "section": "Program Requirements", "uses_courses": true, "reading": "SFU says “15 or 16 units”.", "rule": {"type": "courses_from", "min_units": 15, "filter": {"subjects": ["HIST"], "level_min": 300}}},
+  {"key": "ud-300", "label": "Four 300 division history units", "kind": "units", "section": "Program Requirements", "uses_courses": false, "rule": {"type": "courses_from", "min_units": 4, "filter": {"subjects": ["HIST"], "level_min": 300, "level_max": 399}}},
+  {"key": "ud-400", "label": "Four 400 division history units", "kind": "units", "section": "Program Requirements", "uses_courses": false, "rule": {"type": "courses_from", "min_units": 4, "filter": {"subjects": ["HIST"], "level_min": 400}}},
+  {"key": "gpa", "label": "2.00 GPA in history", "kind": "gpa", "section": "Program Requirements", "uses_courses": false, "sums": [2.0], "reading": "SFU’s general rule for every minor. This page doesn’t repeat it.", "rule": {"type": "gpa", "min": 2.0, "filter": {"subjects": ["HIST"]}}},
+  {"key": "ud-gpa", "label": "2.00 GPA in upper division history", "kind": "gpa", "section": "Program Requirements", "uses_courses": false, "sums": [2.0], "reading": "SFU’s general rule for every minor. This page doesn’t repeat it.", "rule": {"type": "gpa", "min": 2.0, "filter": {"subjects": ["HIST"], "level_min": 300}}},
+  {"key": "sfu-ud", "label": "Two thirds of those units at SFU", "kind": "residency", "section": "Program Requirements", "uses_courses": false, "reading": "From SFU’s general rule for every program, minors included.", "rule": {"type": "residency", "min_fraction": 0.6666666666666666, "program_units": 15, "filter": {"subjects": ["HIST"], "level_min": 300}}}
+ ]
+}

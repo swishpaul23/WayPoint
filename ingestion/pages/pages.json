@@ -14,7 +14,23 @@
     "bisc-bsc": "programs/biological-sciences/major/bachelor-of-science.html",
     "hsci-ba": "programs/health-sciences/major/bachelor-of-arts.html",
     "hsci-bsc": "programs/health-sciences/major/bachelor-of-science.html",
-    "cmpt-minor": "programs/computing-science/minor.html"
+    "cmpt-minor": "programs/computing-science/minor.html",
+    "bus-minor": "programs/business/minor.html",
+    "psyc-minor": "programs/psychology/minor.html",
+    "crim-minor": "programs/criminology/minor.html",
+    "econ-minor": "programs/economics/minor.html",
+    "cmns-minor": "programs/communication/minor.html",
+    "kin-minor": "programs/kinesiology/minor.html",
+    "bphy-minor": "programs/biomedical-physiology/minor.html",
+    "bisc-minor": "programs/biological-sciences/minor.html",
+    "hsci-minor": "programs/health-sciences/minor.html",
+    "math-minor": "programs/mathematics/minor.html",
+    "stat-minor": "programs/statistics/minor.html",
+    "pol-minor": "programs/political-science/minor.html",
+    "phil-minor": "programs/philosophy/minor.html",
+    "engl-minor": "programs/english/minor.html",
+    "hist-minor": "programs/history/minor.html",
+    "soc-minor": "programs/sociology/minor.html"
   },
-  "subjects": ["bus", "cmpt", "macm", "math", "stat", "econ", "psyc", "crim", "cmns", "bpk", "bisc", "hsci", "mbb", "chem", "phys"]
+  "subjects": ["bus", "cmpt", "macm", "math", "stat", "econ", "psyc", "crim", "cmns", "bpk", "bisc", "hsci", "mbb", "chem", "phys", "pol", "phil", "engl", "hist", "sa", "gero", "masc", "data"]
 }

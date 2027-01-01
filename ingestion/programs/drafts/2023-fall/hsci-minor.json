@@ -1,0 +1,22 @@
+{
+ "code": "hsci-minor",
+ "name": "Health Sciences minor",
+ "kind": "minor",
+ "page": "hsci-minor",
+ "skipped": {
+  "Admission Requirements": "About getting in, not about finishing.",
+  "Minimum Grades": "The C- it asks for is on each course."
+ },
+ "wording": {
+  "Program Requirements": "1f6db85f0cc8556dc018512b6e7afca067fefc6d24f9d9976c8233ede204e0d6"
+ },
+ "requirements": [
+  {"key": "ld-all", "label": "Required lower division courses", "kind": "courses", "section": "Program Requirements", "uses_courses": false, "reading": "The grades section asks for a C- in every required course.", "rule": {"type": "all", "of": [{"type": "course", "course": "HSCI 130", "min_grade": "C-"}, {"type": "course", "course": "HSCI 204", "min_grade": "C-"}, {"type": "course", "course": "HSCI 207", "min_grade": "C-"}, {"type": "course", "course": "HSCI 230", "min_grade": "C-"}]}},
+  {"key": "ld-bio", "label": "Human biology", "kind": "courses", "section": "Program Requirements", "uses_courses": false, "rule": {"type": "any", "of": [{"type": "course", "course": "HSCI 100", "min_grade": "C-"}, {"type": "course", "course": "BISC 101", "min_grade": "C-"}]}},
+  {"key": "ld-two", "label": "Two more lower division courses", "kind": "courses", "section": "Program Requirements", "uses_courses": false, "rule": {"type": "courses_from", "min_courses": 2, "min_grade": "C-", "filter": {"courses": ["HSCI 210", "HSCI 211", "HSCI 212", "HSCI 214", "HSCI 216"]}}},
+  {"key": "upper", "label": "15 upper division health sciences units", "kind": "units", "section": "Program Requirements", "uses_courses": true, "reading": "SFU also asks for 31 units in all. These courses always add up to more than that, so it isn’t checked apart.", "rule": {"type": "courses_from", "min_units": 15, "min_grade": "C-", "filter": {"subjects": ["HSCI"], "level_min": 300}}},
+  {"key": "gpa", "label": "2.00 GPA in health sciences", "kind": "gpa", "section": "Program Requirements", "uses_courses": false, "sums": [2.0], "reading": "SFU’s general rule for every minor. This page doesn’t repeat it.", "rule": {"type": "gpa", "min": 2.0, "filter": {"subjects": ["HSCI"]}}},
+  {"key": "ud-gpa", "label": "2.00 GPA in upper division health sciences", "kind": "gpa", "section": "Program Requirements", "uses_courses": false, "sums": [2.0], "reading": "SFU’s general rule for every minor. This page doesn’t repeat it.", "rule": {"type": "gpa", "min": 2.0, "filter": {"subjects": ["HSCI"], "level_min": 300}}},
+  {"key": "sfu-ud", "label": "Enough upper division health sciences at SFU", "kind": "residency", "section": "Program Requirements", "uses_courses": false, "reading": "This page asks for less than SFU’s general rule, which wants two thirds of a minor’s upper division units at SFU. Between the two, the app says to ask.", "rule": {"type": "any", "of": [{"type": "residency", "min_fraction": 0.6666666666666666, "program_units": 15, "filter": {"subjects": ["HSCI"], "level_min": 300}}, {"type": "all", "of": [{"type": "courses_from", "min_units": 7, "filter": {"subjects": ["HSCI"], "level_min": 300}, "at_sfu": true}, {"type": "manual", "reason": "The health sciences page asks for 7 upper division units at SFU, but SFU’s general rule asks for two thirds"}]}]}}
+ ]
+}
