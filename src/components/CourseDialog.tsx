@@ -5,7 +5,7 @@ import { POINTS, pointsOf } from '../engine/grades'
 import { attemptsOf, blockedBy, coursesIn, evaluate, termChoices, unlocks } from '../engine/rules'
 import { termName } from '../engine/terms'
 import type { Course, Status } from '../engine/types'
-import { isDraft, useStore } from '../state/store'
+import { isDraft, isEnrolledAhead, useStore } from '../state/store'
 import { AddMenu } from './AddMenu'
 import { CourseFacts } from './CourseFacts'
 import { Dialog } from './Dialog'
@@ -42,7 +42,7 @@ function Card({ course, onClose, onCheck }: { course: Course; onClose: () => voi
       <div className="dialog-actions">
         {record ? (
           <div className="taken">
-            {record.state === 'enrolled' ? `You’re taking ${record.code} now` : `You completed ${record.code} with ${record.grade}`}
+            {record.state === 'enrolled' ? isEnrolledAhead(record) ? `You’re enrolled in ${record.code} for ${termName(record.term!)}` : `You’re taking ${record.code} now` : `You completed ${record.code} with ${record.grade}`}
             {blocks.length > 0 && <> · this grade blocks {blocks.join(', ')}</>}
           </div>
         ) : null}

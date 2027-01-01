@@ -3,14 +3,15 @@ import type { StudentRecord } from '../../server/record'
 import { hasAccounts } from '../account/client'
 import { creditsOf, findCourse, programsFor } from '../data/catalog'
 import { slotFor } from '../data/suggest'
-import { CURRENT_TERM, SAMPLE_ADMITTED, SAMPLE_ATTEMPTS, SAMPLE_PROFILE, SAMPLE_PROGRAMS, type Profile } from '../data/sample'
+import { CURRENT_TERM } from '../data/calendar'
+import { SAMPLE_ADMITTED, SAMPLE_ATTEMPTS, SAMPLE_PROFILE, SAMPLE_PROGRAMS, type Profile } from '../data/sample'
 import { auditAll, type AuditProgram, type Program } from '../engine/audit'
 import { AUTO_OFF, type AutoSettings } from '../engine/autoplan'
 import { credited } from '../engine/credit'
 import { earnedCredits } from '../engine/grades'
 import type { Context as RuleContext } from '../engine/rules'
 import type { Attempt, TermId } from '../engine/types'
-import { isDraft, NEXT, rulesOf, standInsOf, upcomingTerms, type Coop } from './planning'
+import { isDraft, isEnrolledAhead, NEXT, rulesOf, standInsOf, upcomingTerms, type Coop } from './planning'
 
 export * from './planning'
 
@@ -52,6 +53,8 @@ export type Action =
   /** A plan the student asked for, or the one before it when they undo. */
   | { type: 'plan'; attempts: Attempt[]; coop: Record<TermId, Coop>; auto: AutoSettings; graduation: TermId | '' }
   | { type: 'removeDraft'; code: string }
+  /** The student did, or didn't, enrol in a course planned for this term or the next. */
+  | { type: 'enrol'; code: string; on: boolean }
   | { type: 'startCoop'; term: TermId }
   | { type: 'endCoop'; term: TermId }
   | { type: 'pickCoopCourse'; term: TermId; course: string | null }
@@ -94,6 +97,7 @@ const ownCoop = (auto: AutoSettings, term: TermId): AutoSettings => (auto.coopTe
 export function reducer(s: State, a: Action): State {
   switch (a.type) {
     case 'addDraft': {
+      if (s.attempts.some((x) => isEnrolledAhead(x) && x.code === a.code)) return s
       if (s.attempts.some((x) => isDraft(x) && x.code === a.code))
         return reducer(s, { type: 'moveDraft', code: a.code, term: a.term })
       const course = findCourse(a.code)
@@ -113,6 +117,11 @@ export function reducer(s: State, a: Action): State {
       return { ...s, auto: { ...s.auto, slots: s.auto.slots.filter((x) => x.code !== a.code) } }
     case 'plan':
       return { ...s, attempts: a.attempts, coop: a.coop, auto: a.auto, profile: { ...s.profile, graduation: a.graduation } }
+    case 'enrol': {
+      const is = (x: Attempt) => x.code === a.code && (x.term === NEXT || x.term === CURRENT_TERM) && x.state === (a.on ? 'draft' : 'enrolled')
+      if (!s.attempts.some(is)) return s
+      return { ...s, auto: own(s.auto, a.code), attempts: s.attempts.map((x) => (is(x) ? { ...x, state: a.on ? 'enrolled' : 'draft' } : x)) }
+    }
     case 'removeDraft':
       return { ...s, auto: own(s.auto, a.code), attempts: s.attempts.filter((x) => !(isDraft(x) && x.code === a.code)) }
     case 'startCoop':
@@ -224,7 +233,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return {
       upcoming: upcomingTerms(graduation),
       rules, sources,
-      planRules: auto.slots.length ? { ...rules, attempts: [...rules.attempts, ...standInsOf(auto.slots)] } : rules,
+      // For what comes after it, a course enrolled for the coming term is as good as planned.
+      planRules: { ...rules, attempts: [...rules.attempts.map((a) => (isEnrolledAhead(a) ? { ...a, state: 'draft' as const } : a)), ...standInsOf(auto.slots)] },
       credits: earnedCredits(credited(rules).attempts) + (transferCredits ?? 0),
       programs: auditAll(sources, rules, overrides),
       nextTerm: NEXT,

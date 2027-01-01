@@ -4,9 +4,10 @@ import { hasAccounts } from '../account/client'
 import { Dialog } from '../components/Dialog'
 import { Icon } from '../components/Icon'
 import { NOT_LISTED, programTitle } from '../data/catalog'
-import { ADD_DEADLINES, CURRENT_TERM, DEGREE_CREDITS, SCHEDULE } from '../data/sample'
+import { CURRENT_TERM, NEXT_IS_UPCOMING, TODAY } from '../data/calendar'
+import { ADD_DEADLINES, DEGREE_CREDITS, SCHEDULE } from '../data/sample'
 import { termName } from '../engine/terms'
-import { useStore } from '../state/store'
+import { isAhead, isCurrent, isEnrolledAhead, useStore } from '../state/store'
 
 // Rooms and times are made up, so real accounts don't show them.
 const MEETINGS = hasAccounts ? [] : SCHEDULE
@@ -22,10 +23,16 @@ export function Overview() {
   const { state, derived } = useStore()
   const [details, setDetails] = useState(false)
   const [week, setWeek] = useState(false)
-  const current = state.attempts.filter((a) => a.state === 'enrolled')
+  const current = state.attempts.filter(isCurrent)
   const credits = current.reduce((n, a) => n + a.credits, 0)
   const percent = Math.min(100, Math.round((derived.credits / DEGREE_CREDITS) * 100))
-  const addBy = ADD_DEADLINES[derived.nextTerm]
+  // The last day to add classes falls after they start, so by then it's about the current term.
+  const adding = [CURRENT_TERM, derived.nextTerm].find((t) => (ADD_DEADLINES[t] ?? '') >= TODAY)
+  const next = derived.nextTerm
+  const planned = state.attempts.filter((a) => isAhead(a) && a.term === next)
+  const enrolled = planned.filter(isEnrolledAhead).length
+  const choices = state.auto.slots.filter((x) => x.term === next)
+  const ahead = [...planned, ...choices].reduce((n, x) => n + x.credits, 0)
   const target = state.profile.graduation
 
   return (
@@ -54,6 +61,20 @@ export function Overview() {
 
       <div className="split">
         <section className="grow">
+          {NEXT_IS_UPCOMING && (
+            <div className="upcoming-semester">
+              <div className="row between wrap gap-12">
+                <div><h2>Your upcoming semester</h2><div className="muted">{termName(next)} · {state.coop[next] ? 'Co-op term' : enrolled ? `Enrolled in ${enrolled} of ${planned.length + choices.length}` : 'Not registered'}</div></div>
+                <span className="tag-box">{ahead} credits planned</span>
+              </div>
+              <div className="lines">
+                {planned.map((a) => <div className="line" key={a.code}><span className="line-code">{a.code}</span><span className="grow">{a.title}</span>{isEnrolledAhead(a) && <span className="enrolled-tag"><Icon name="check" size={13} />Enrolled</span>}</div>)}
+                {choices.length > 0 && <div className="line"><span className="line-code">Choose</span><span className="grow">{choices.length === 1 ? '1 course' : `${choices.length} courses`} still to pick</span></div>}
+                {!planned.length && !choices.length && <p className="empty">Nothing planned yet.</p>}
+              </div>
+              <Link className="link" to="/app/plan">{planned.length && enrolled < planned.length ? 'Mark what you enrolled in' : 'Open degree plan'}<Icon name="arrow" size={13} /></Link>
+            </div>
+          )}
           <div className="row between wrap gap-12">
             <div><h2>Your current semester</h2><div className="muted">{termName(CURRENT_TERM)} · {current.length} {current.length === 1 ? 'course' : 'courses'}</div></div>
             <span className="tag-box">{credits} credits · In progress</span>
@@ -84,7 +105,7 @@ export function Overview() {
             <p className="muted">For now, find your faculty’s SFU advisors here.</p>
             <Link className="btn soft" to="/app/messages">Find an advisor<Icon name="arrow" size={14} /></Link>
           </section>
-          {addBy && <div className="row gap-12 notice"><span className="tile"><Icon name="calendar" /></span><div>Last day to add {termName(derived.nextTerm).split(' ')[0]?.toLowerCase()} classes<small>{addBy}. <a className="text-link" href="https://www.sfu.ca/students/deadlines/spring.html" target="_blank" rel="noreferrer">Check SFU’s dates</a></small></div></div>}
+          {adding && <div className="row gap-12 notice"><span className="tile"><Icon name="calendar" /></span><div>Last day to add {termName(adding).split(' ')[0]?.toLowerCase()} classes<small>{new Date(`${ADD_DEADLINES[adding]}T12:00`).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' })}. <a className="text-link" href={`https://www.sfu.ca/students/deadlines/${termName(adding).split(' ')[0]!.toLowerCase()}.html`} target="_blank" rel="noreferrer">Check SFU’s dates</a></small></div></div>}
         </div>
       </div>
       {week && <Week credits={credits} onClose={() => setWeek(false)} />}

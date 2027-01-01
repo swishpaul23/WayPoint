@@ -1,7 +1,8 @@
 import { standing } from '../account/programs'
 import { CATALOG, creditRules, findCourse, programsFor } from '../data/catalog'
 import { timetable, type Season } from '../data/filters'
-import { CURRENT_TERM, type Profile } from '../data/sample'
+import { CURRENT_TERM } from '../data/calendar'
+import type { Profile } from '../data/sample'
 import type { AutoSettings, PlanInput } from '../engine/autoplan'
 import type { Context } from '../engine/rules'
 import { nextTerm, termRange } from '../engine/terms'
@@ -25,6 +26,16 @@ export type Planned = {
 export const NEXT = nextTerm(CURRENT_TERM)
 
 export const isDraft = (a: Attempt) => a.state === 'draft'
+/** Enrolled in the coming term, so SFU has the course and planning leaves it alone. */
+export const isEnrolledAhead = (a: Attempt) => a.state === 'enrolled' && a.term !== null && a.term >= NEXT
+/** Under way this term. */
+export const isCurrent = (a: Attempt) => a.state === 'enrolled' && a.term === CURRENT_TERM
+/** Planned for a term that has since started, and never marked. */
+export const isUnconfirmed = (a: Attempt) => isDraft(a) && a.term === CURRENT_TERM
+/** From a term that's over, with no grade yet. */
+export const isAwaitingGrade = (a: Attempt) => a.state === 'enrolled' && a.term !== null && a.term < CURRENT_TERM
+/** Anything in the terms ahead. */
+export const isAhead = (a: Attempt) => isDraft(a) || isEnrolledAhead(a)
 
 /** Courses under way or planned are SFU ones, and carry today's labels until SFU publishes that term's. */
 const known = (a: Attempt): Attempt => a.state === 'completed' ? a

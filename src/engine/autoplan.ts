@@ -109,6 +109,9 @@ export function graduationChoices(input: PlanInput, terms: TermId[]): Choice[] {
   })
 }
 
+/** In a term that's being planned: a draft, or a course the student has enrolled in ahead of time. */
+const isAhead = (a: Attempt, start: TermId) => a.state === 'draft' || (a.state === 'enrolled' && a.term !== null && a.term >= start)
+
 /** Something to place. `slot` is set on a stand-in: a course the student still has to choose, and what it's for. */
 export type Todo = Attempt & { slot?: string; /** "programId/areaId" it was added for. Empty for a prerequisite. */ from?: string }
 type Work = { base: Attempt[]; todo: Todo[]; gaps: string[] }
@@ -324,11 +327,11 @@ function arrange(input: PlanInput, work: Work): Plan {
   const taught = range.filter((t) => (input.summers || !isSummer(t)) && !pinned.includes(t))
   const lastTaught = taught.at(-1) ?? input.start
   // SFU co-op can't be the last term, and applying takes the term before.
-  const free = range.filter((t) => t > input.start && t < lastTaught && !pinned.includes(t) && !work.base.some((a) => a.state === 'draft' && a.term === t))
+  const free = range.filter((t) => t > input.start && t < lastTaught && !pinned.includes(t) && !work.base.some((a) => isAhead(a, input.start) && a.term === t))
   const count = Math.min(wanted, free.length)
   const options = coopOptions(range, free, pinned, count, input.summers)
 
-  const drafts = work.base.filter((a) => a.state === 'draft')
+  const drafts = work.base.filter((a) => isAhead(a, input.start))
   const total = credits(work.todo) + credits(drafts)
   let fallback: Plan | undefined
   const load = input.load ?? NORMAL_LOAD
@@ -341,6 +344,8 @@ function arrange(input: PlanInput, work: Work): Plan {
       const coop = [...pinned, ...autoCoop]
       const study = taught.filter((t) => !autoCoop.includes(t))
       const room = study.length * cap + (besideCoop ? coop.length * (COOP_MAX_CREDITS - 1) : 0) + credits(drafts.filter((a) => !study.includes(a.term!)))
+        // A term the student enrolled in past the limit takes nothing more, and its extra credits don't crowd the others.
+        + sum(study.map((t) => Math.max(0, credits(drafts.filter((a) => a.term === t)) - cap)))
       if (total > room && !last) continue
       const plan = schedule(input, work, range, study, coop, cap, besideCoop, inSeason)
       const result = { ...plan, ok: plan.ok && count === wanted, autoCoop, study }
@@ -394,11 +399,11 @@ function schedule(
   for (const term of range) {
     const isCoop = coop.includes(term)
     if (isCoop ? !besideCoop : !study.includes(term)) continue
-    const mine = placed.filter((a) => a.state === 'draft' && a.term === term)
+    const mine = placed.filter((a) => isAhead(a, range[0]!) && a.term === term)
     if (isCoop && mine.length) continue
     let load = credits(mine)
     const ahead = study.filter((t) => t >= term)
-    const later = placed.filter((a) => a.state === 'draft' && a.term && a.term > term && study.includes(a.term))
+    const later = placed.filter((a) => isAhead(a, range[0]!) && a.term && a.term > term && study.includes(a.term))
     const share = (credits(left) + credits(later) + load) / Math.max(1, ahead.length)
     const tight = share > cap - 3
     const most = isCoop ? COOP_MAX_CREDITS - 1 : cap

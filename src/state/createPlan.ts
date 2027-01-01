@@ -3,7 +3,7 @@ import { GRADUATION_TERMS } from '../data/sample'
 import { autoPlan, graduationChoices, LOADS, type AutoSettings, type Choice, type Plan } from '../engine/autoplan'
 import { checkPlacement } from '../engine/rules'
 import type { Attempt, TermId } from '../engine/types'
-import { isDraft, planInput, rulesOf, type Planned } from './planning'
+import { isAhead, isDraft, planInput, rulesOf, type Planned } from './planning'
 
 export type Wanted = Pick<AutoSettings, 'summers' | 'coops' | 'load'> & { graduation: TermId | '' }
 
@@ -21,7 +21,7 @@ const inputFor = (s: Planned, want: Wanted) =>
 /** Lets go of every course in a term that's over the limit, so the plan can spread them out. */
 function underLimit(attempts: Attempt[], load: number): Attempt[] {
   const credits = new Map<TermId, number>()
-  for (const a of attempts) if (isDraft(a) && a.term) credits.set(a.term, (credits.get(a.term) ?? 0) + a.credits)
+  for (const a of attempts) if (isAhead(a) && a.term) credits.set(a.term, (credits.get(a.term) ?? 0) + a.credits)
   return attempts.map((a) => (isDraft(a) && a.term && credits.get(a.term)! > load ? { ...a, term: null } : a))
 }
 

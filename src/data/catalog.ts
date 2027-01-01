@@ -4,7 +4,7 @@ import type { Program } from '../engine/audit'
 import { toPrograms } from '../engine/requirements'
 import { termName } from '../engine/terms'
 import type { Course, TermId } from '../engine/types'
-import { CURRENT_TERM } from './sample'
+import { CURRENT_TERM } from './calendar'
 
 /**
  * SFU's courses and rules, the same for every student. Set once, before any screen that needs it is shown:
