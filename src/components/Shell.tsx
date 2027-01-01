@@ -7,7 +7,7 @@ import { termName } from '../engine/terms'
 import { useStore } from '../state/store'
 import { CourseDialog } from './CourseDialog'
 import { Icon, type IconName } from './Icon'
-import { VoiceGuide } from './VoiceGuide'
+import { VoiceGuideSoon } from './VoiceGuide'
 
 type Item = { to: string; label: string; short?: string; icon: IconName; sub?: boolean; end?: boolean }
 const NAV: Item[] = [
@@ -122,7 +122,7 @@ export function Shell() {
         <main id="main" ref={main} tabIndex={-1} onScroll={onScroll}><div className="page" key={pathname}><Outlet /></div></main>
       </div>
       <CourseDialog />
-      <VoiceGuide />
+      <VoiceGuideSoon />
     </div>
   )
 }
