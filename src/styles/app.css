@@ -41,6 +41,8 @@ html:has(.shell) { overscroll-behavior: none; }
 .unofficial { font-size: var(--t-small); color: var(--muted); }
 .frame > main { position: relative; flex: 1; min-height: 0; margin-top: calc(-1 * var(--bar)); padding-top: var(--bar); scroll-padding-top: calc(var(--bar) + 16px); overflow-y: auto; overscroll-behavior: none; }
 .page { max-width: 1208px; padding: 40px 32px 128px; animation: fade 0.28s ease-out; }
+/* The degree plan gets a little more room, all of it for the terms. */
+.page:has(.split.plan) { max-width: 1304px; }
 p.sub { margin: 8px 0 24px; color: var(--muted); }
 .account { position: relative; z-index: 40; }
 .account-btn { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: var(--sunken); color: var(--muted); }
@@ -127,7 +129,6 @@ button.course-row:hover .grow { text-decoration: underline; text-underline-offse
 .confirm > p { margin-bottom: 8px; color: var(--muted); font-size: var(--t-small); }
 .confirm .end { display: flex; justify-content: flex-end; }
 .waiting { padding: 4px 0 8px; }
-.upcoming-semester { margin-bottom: 32px; }
 .enrolled-tag { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-small); font-weight: 500; color: var(--done-text); }
 .draft { cursor: grab; }
 .draft:active { cursor: grabbing; }
@@ -165,6 +166,7 @@ button.course-row:hover .grow { text-decoration: underline; text-underline-offse
 .tray-item { padding-bottom: 8px; cursor: grab; }
 .tray-row { display: flex; align-items: center; gap: 8px; padding: 0 8px 0 0; border: 1px solid transparent; border-radius: 12px; background: var(--sunken); cursor: grab; }
 .tray-row > button:first-child { flex: 1; min-width: 0; padding: 8px 0 8px 12px; font-weight: 500; }
+.tray-row > button:focus-visible { outline-offset: -2px; border-radius: 12px; }
 .tray-row small { display: block; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tray-row[data-picked='true'] { border-color: var(--red); background: var(--tint); }
 

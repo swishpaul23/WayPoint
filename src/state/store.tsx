@@ -11,7 +11,7 @@ import { credited } from '../engine/credit'
 import { earnedCredits } from '../engine/grades'
 import type { Context as RuleContext } from '../engine/rules'
 import type { Attempt, TermId } from '../engine/types'
-import { isDraft, isEnrolledAhead, NEXT, rulesOf, standInsOf, upcomingTerms, type Coop } from './planning'
+import { isAhead, isDraft, isEnrolledAhead, NEXT, rulesOf, standInsOf, upcomingTerms, type Coop } from './planning'
 
 export * from './planning'
 
@@ -94,6 +94,22 @@ export const slotId = (code: string) => `#${code}`
 const own = (auto: AutoSettings, code: string): AutoSettings => (auto.added.includes(code) ? { ...auto, added: auto.added.filter((c) => c !== code) } : auto)
 const ownCoop = (auto: AutoSettings, term: TermId): AutoSettings => (auto.coopTerms.includes(term) ? { ...auto, coopTerms: auto.coopTerms.filter((t) => t !== term) } : auto)
 
+/** Fills in what older saves don't have, and drops choices from when they could wait outside a term. */
+const savedAuto = (auto?: Partial<AutoSettings>): AutoSettings => ({ ...AUTO_OFF, ...auto, slots: (auto?.slots ?? []).filter((x) => x.term) })
+
+/** Open choices once a term becomes co-op: its own move to the next term with room. One with no room anywhere goes, and the next plan brings it back. */
+export function choicesAfterCoop(s: State, coopTerm: TermId): AutoSettings['slots'] {
+  const open = upcomingTerms(s.profile.graduation).filter((t) => t > coopTerm && !s.coop[t] && (s.auto.summers || !t.endsWith('-4')))
+  const load = new Map(open.map((t) => [t, [...s.attempts.filter(isAhead), ...s.auto.slots].filter((x) => x.term === t).reduce((n, x) => n + x.credits, 0)]))
+  return s.auto.slots.flatMap((x) => {
+    if (x.term !== coopTerm) return [x]
+    const term = open.find((t) => load.get(t)! + x.credits <= s.auto.load)
+    if (!term) return []
+    load.set(term, load.get(term)! + x.credits)
+    return [{ ...x, term }]
+  })
+}
+
 export function reducer(s: State, a: Action): State {
   switch (a.type) {
     case 'addDraft': {
@@ -110,7 +126,10 @@ export function reducer(s: State, a: Action): State {
       return { ...s, auto: own(s.auto, a.code), attempts: s.attempts.map((x) => (isDraft(x) && x.code === a.code ? { ...x, term: a.term } : x)) }
     case 'moveItem': {
       const auto = { ...s.auto, order: [...s.auto.order.filter((id) => !a.order.includes(id)), ...a.order] }
-      if (a.id.startsWith('#')) return { ...s, auto: { ...auto, slots: auto.slots.map((x) => (slotId(x.code) === a.id ? { ...x, term: a.term } : x)) } }
+      if (a.id.startsWith('#')) {
+        const { term } = a
+        return term ? { ...s, auto: { ...auto, slots: auto.slots.map((x) => (slotId(x.code) === a.id ? { ...x, term } : x)) } } : s
+      }
       return reducer({ ...s, auto }, { type: 'moveDraft', code: a.id, term: a.term })
     }
     case 'removeSlot':
@@ -129,7 +148,7 @@ export function reducer(s: State, a: Action): State {
       return {
         ...s,
         coop: { ...s.coop, [a.term]: { course: null } },
-        auto: { ...ownCoop(s.auto, a.term), slots: s.auto.slots.map((x) => (x.term === a.term ? { ...x, term: null } : x)) },
+        auto: { ...ownCoop(s.auto, a.term), slots: choicesAfterCoop(s, a.term) },
         attempts: s.attempts.map((x) => (isDraft(x) && x.term === a.term ? { ...x, term: null } : x)),
       }
     case 'endCoop': {
@@ -157,7 +176,7 @@ export function reducer(s: State, a: Action): State {
       return {
         ...initial, appearance: s.appearance, collapsed: s.collapsed, catalog: s.catalog,
         ...(a.record
-          ? { ...a.record, programs: a.record.programs ?? [], admittedTo: a.record.admittedTo ?? {}, profile: { ...BLANK_PROFILE, ...a.record.profile }, auto: { ...AUTO_OFF, ...a.record.auto }, onboarded: true }
+          ? { ...a.record, programs: a.record.programs ?? [], admittedTo: a.record.admittedTo ?? {}, profile: { ...BLANK_PROFILE, ...a.record.profile }, auto: savedAuto(a.record.auto), onboarded: true }
           : { profile: { ...BLANK_PROFILE, name: a.name } }),
       }
     case 'appearance':
@@ -194,7 +213,7 @@ function write(area: () => Storage, key: string, value: Partial<State>) {
 const load = (): State => {
   const saved: State = { ...initial, ...(hasAccounts ? {} : read(() => sessionStorage, RECORD)), ...read(() => localStorage, DISPLAY) }
   // Saved before plans were kept.
-  return { ...saved, auto: { ...AUTO_OFF, ...saved.auto } }
+  return { ...saved, auto: savedAuto(saved.auto) }
 }
 
 export type Derived = {

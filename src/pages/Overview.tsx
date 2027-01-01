@@ -7,7 +7,7 @@ import { NOT_LISTED, programTitle } from '../data/catalog'
 import { CURRENT_TERM, NEXT_IS_UPCOMING, TODAY } from '../data/calendar'
 import { ADD_DEADLINES, DEGREE_CREDITS, SCHEDULE } from '../data/sample'
 import { termName } from '../engine/terms'
-import { isAhead, isCurrent, isEnrolledAhead, useStore } from '../state/store'
+import { isAhead, isCurrent, isEnrolledAhead, isUnconfirmed, useStore } from '../state/store'
 
 // Rooms and times are made up, so real accounts don't show them.
 const MEETINGS = hasAccounts ? [] : SCHEDULE
@@ -28,6 +28,7 @@ export function Overview() {
   const percent = Math.min(100, Math.round((derived.credits / DEGREE_CREDITS) * 100))
   // The last day to add classes falls after they start, so by then it's about the current term.
   const adding = [CURRENT_TERM, derived.nextTerm].find((t) => (ADD_DEADLINES[t] ?? '') >= TODAY)
+  const unconfirmed = state.attempts.filter(isUnconfirmed).length
   const next = derived.nextTerm
   const planned = state.attempts.filter((a) => isAhead(a) && a.term === next)
   const enrolled = planned.filter(isEnrolledAhead).length
@@ -61,8 +62,9 @@ export function Overview() {
 
       <div className="split">
         <section className="grow">
-          {NEXT_IS_UPCOMING && (
-            <div className="upcoming-semester">
+          {/* One semester at a time: this one until exams begin, then the next one. */}
+          {NEXT_IS_UPCOMING ? (
+            <>
               <div className="row between wrap gap-12">
                 <div><h2>Your upcoming semester</h2><div className="muted">{termName(next)} · {state.coop[next] ? 'Co-op term' : enrolled ? `Enrolled in ${enrolled} of ${planned.length + choices.length}` : 'Not registered'}</div></div>
                 <span className="tag-box">{ahead} credits planned</span>
@@ -73,30 +75,34 @@ export function Overview() {
                 {!planned.length && !choices.length && <p className="empty">Nothing planned yet.</p>}
               </div>
               <Link className="link" to="/app/plan">{planned.length && enrolled < planned.length ? 'Mark what you enrolled in' : 'Open degree plan'}<Icon name="arrow" size={13} /></Link>
-            </div>
-          )}
-          <div className="row between wrap gap-12">
-            <div><h2>Your current semester</h2><div className="muted">{termName(CURRENT_TERM)} · {current.length} {current.length === 1 ? 'course' : 'courses'}</div></div>
-            <span className="tag-box">{credits} credits · In progress</span>
-          </div>
-          <div className="lines">
-            {current.map((a) => {
-              const m = MEETINGS.find((s) => s.code === a.code)
-              return (
-                <div className="line" key={a.code}>
-                  <span className="line-code">{a.code}</span>
-                  <span className="grow">{a.title}{details && m && <small>{m.days.map((d) => DAYS[d]).join(' & ')} · {clock(m.start, false)} – {clock(m.end)} · {m.room}</small>}</span>
-                  {m && <span className="small">Section {m.section}</span>}
+            </>
+          ) : (
+            <>
+              <div className="row between wrap gap-12">
+                <div><h2>Your current semester</h2><div className="muted">{termName(CURRENT_TERM)} · {current.length} {current.length === 1 ? 'course' : 'courses'}</div></div>
+                <span className="tag-box">{credits} credits · In progress</span>
+              </div>
+              <div className="lines">
+                {current.map((a) => {
+                  const m = MEETINGS.find((s) => s.code === a.code)
+                  return (
+                    <div className="line" key={a.code}>
+                      <span className="line-code">{a.code}</span>
+                      <span className="grow">{a.title}{details && m && <small>{m.days.map((d) => DAYS[d]).join(' & ')} · {clock(m.start, false)} – {clock(m.end)} · {m.room}</small>}</span>
+                      {m && <span className="small">Section {m.section}</span>}
+                    </div>
+                  )
+                })}
+                {!current.length && !unconfirmed && <p className="empty">No courses in progress this term.</p>}
+                {unconfirmed > 0 && <p className="empty">You planned {unconfirmed === 1 ? '1 course' : `${unconfirmed} courses`} you haven’t marked. <Link className="text-link" to="/app/plan">Mark what you enrolled in</Link></p>}
+              </div>
+              {current.length > 0 && MEETINGS.length > 0 && (
+                <div className="row between">
+                  <button type="button" className="btn soft" onClick={() => setWeek(true)}>View weekly schedule<Icon name="arrow" size={14} /></button>
+                  <button type="button" className="link" aria-expanded={details} onClick={() => setDetails(!details)}>{details ? 'Hide details' : 'Show details'}<span className={details ? 'flip' : ''}><Icon name="chevron" size={14} /></span></button>
                 </div>
-              )
-            })}
-            {!current.length && <p className="empty">No courses in progress this term.</p>}
-          </div>
-          {current.length > 0 && MEETINGS.length > 0 && (
-            <div className="row between">
-              <button type="button" className="btn soft" onClick={() => setWeek(true)}>View weekly schedule<Icon name="arrow" size={14} /></button>
-              <button type="button" className="link" aria-expanded={details} onClick={() => setDetails(!details)}>{details ? 'Hide details' : 'Show details'}<span className={details ? 'flip' : ''}><Icon name="chevron" size={14} /></span></button>
-            </div>
+              )}
+            </>
           )}
         </section>
         <div className="split-side">

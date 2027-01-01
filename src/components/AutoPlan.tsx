@@ -153,7 +153,7 @@ function Check({ checked: { next, graduation, moved, keepWith }, asked, load, fr
   const when = termName(graduation)
   return (
     <>
-      {!plan.ok ? <Note bad><b>No date fits.</b> Try a higher course load, fewer co-op terms or summers on. Anything that doesn’t fit goes to Unassigned.</Note>
+      {!plan.ok ? <Note bad><b>No date fits.</b> Try a higher course load, fewer co-op terms or summers on. Courses that don’t fit go to Unassigned.</Note>
         : moved && asked && fresh ? <Note action={keepWith && <button type="button" className="pill-btn" onClick={() => keep(keepWith)}>Use {keepWith} instead</button>}><b>Moved to {when}.</b> {termName(asked)} {keepWith ? `needs up to ${keepWith} credits a term.` : `doesn’t fit at ${load} credits a term.`}</Note>
         : <p className="planner-ok"><Icon name="check" size={15} />{loads.length ? `${when} works: ${plural(loads.length, 'study term')}, up to ${Math.max(...loads)} credits.` : 'Nothing left to place.'}</p>}
       {shifted.length > 0 && <p className="muted">{plural(shifted.length, 'course')} you placed will change terms to fit.</p>}

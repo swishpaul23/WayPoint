@@ -26,7 +26,7 @@ describe('checking what the browser sends', () => {
     expect('programs' in parseRecord(good)).toBe(false)
   })
   it('keeps auto plan settings, and turns it off for a tab from before it existed', () => {
-    const auto = { on: true, summers: true, coops: 3, load: 12, slots: [{ code: 'BUS 4XX (1)', area: 'A choice', from: 'bus-major/ud-400', credits: 3, term: null }], added: ['BUS 312'], coopTerms: ['2027-4'], order: ['#BUS 4XX (1)', 'BUS 312'] }
+    const auto = { on: true, summers: true, coops: 3, load: 12, slots: [{ code: 'BUS 4XX (1)', area: 'A choice', from: 'bus-major/ud-400', credits: 3, term: '2028-1' }], added: ['BUS 312'], coopTerms: ['2027-4'], order: ['#BUS 4XX (1)', 'BUS 312'] }
     expect(parseRecord({ ...good, auto: { ...auto, extra: 1 } }).auto).toEqual(auto)
     expect(parseRecord(good).auto).toEqual({ on: false, summers: false, coops: 0, load: 15, slots: [], added: [], coopTerms: [], order: [] })
     expect(parseRecord({ ...good, auto: { on: true, summers: false, coops: 1 } }).auto).toMatchObject({ on: true, coops: 1, load: 15, slots: [] })
