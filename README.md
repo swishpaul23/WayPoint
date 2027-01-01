@@ -109,4 +109,4 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5432/empty_db npm test
 - In the demo, they stay in `sessionStorage`, which clears with the tab.
 - The API logs the kind of error only, never what was sent. The API runs in Montréal (`regions` in `vercel.json`).
 - Deleting an account removes the record and the Google sign-in straight away. Supabase's own backups, on paid plans, keep a copy until they expire.
-- The guide only uses on-device speech recognition. Without it, students type. Do not switch to the ordinary browser speech API: it can send audio to the cloud.
+- The voice guide is taped off as "Coming soon": `Shell.tsx` shows `VoiceGuideSoon` instead of `VoiceGuide`. When it returns, it only uses on-device speech recognition. Without it, students type. Do not switch to the ordinary browser speech API: it can send audio to the cloud.

@@ -1,7 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
-import { useLocation } from 'react-router-dom'
 import { Icon } from '../components/Icon'
-import { useToast } from '../components/Toast'
 
 const QUESTIONS = [
   ['How do I add a course to my plan?', 'Open Course explorer, pick a course, choose a term and add it to your draft.'],
@@ -20,35 +17,22 @@ const OFFICES = [
   ['Student Services, for academic difficulty', 'https://www.sfu.ca/students/academicadvising/advising-hours.html'],
 ] as const
 
-/** Chat isn't built yet. Until then this helps a student word a question and find a real advisor. */
+/** Chat isn't built yet. Until then the question box is taped off and this page points to real advisors. */
 export function AskAdvisor() {
-  const location = useLocation()
-  const toast = useToast()
-  const prefill = (location.state as { draft?: string } | null)?.draft
-  const [text, setText] = useState(prefill ?? '')
-  const box = useRef<HTMLTextAreaElement>(null)
-  useEffect(() => { if (prefill) { setText(prefill); box.current?.focus() } }, [prefill, location.key])
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text.trim())
-      toast('Copied. Paste it into an email to your advisor.')
-    } catch {
-      box.current?.select()
-      toast('We couldn’t copy it. It’s selected, so copy it yourself.')
-    }
-  }
-
   return (
     <>
       <h1>Ask an advisor</h1>
-      <p className="sub">Advisor chat is coming soon. For now, write your question here and take it to a real SFU advisor.</p>
+      <p className="sub">Advisor chat is coming soon. For now, use the links on this page to reach a real SFU advisor.</p>
       <div className="split ask">
         <div className="grow">
-          <section className="card" data-guide="composer">
-            <h2><label htmlFor="question">Your question</label></h2>
-            <textarea id="question" ref={box} rows={7} value={text} placeholder="Can I take BUS 254 and BUS 360W in the same term?" onChange={(e) => setText(e.target.value)} />
-            <div className="row between wrap gap-12"><small>Not sent or saved anywhere.</small><button type="button" className="btn" disabled={!text.trim()} onClick={() => void copy()}>Copy question</button></div>
+          <section className="card taped" tabIndex={0} aria-label="Your question, coming soon">
+            <div className="taped-off" inert>
+              <h2><label htmlFor="question">Your question</label></h2>
+              <textarea id="question" rows={7} disabled placeholder="Can I take BUS 254 and BUS 360W in the same term?" />
+              <div className="row end"><button type="button" className="btn" disabled>Send question</button></div>
+            </div>
+            <span className="tape" aria-hidden="true" />
+            <span className="soon-tip" aria-hidden="true">Coming soon</span>
           </section>
           <section className="side-block">
             <h2>Quick questions</h2>

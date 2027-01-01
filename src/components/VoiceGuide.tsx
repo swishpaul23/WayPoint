@@ -37,6 +37,16 @@ async function localRecognizer(): Promise<Recognizer | null> {
   return r
 }
 
+/** Stands in for VoiceGuide until the real one is built (see Shell). Focusable, so the label also reaches keyboards and taps. */
+export function VoiceGuideSoon() {
+  return (
+    <div className="orb-dock soon">
+      <span className="orb-hint" aria-hidden="true">Coming soon</span>
+      <button type="button" className="orb" aria-disabled="true" aria-label="Voice guide, coming soon"><Bars still heights={[12, 22, 28, 18, 24]} /><span className="tape" aria-hidden="true" /></button>
+    </div>
+  )
+}
+
 export function VoiceGuide() {
   const [mode, setMode] = useState<'idle' | 'open'>('idle')
   const [tour, setTour] = useState<{ steps: Step[]; at: number } | null>(null)

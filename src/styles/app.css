@@ -571,6 +571,15 @@ dt { color: var(--muted); } dd { text-align: right; }
 .orb-dock, .help-fab { transition: translate 0.28s var(--ease), opacity 0.2s, scale 0.15s; }
 [data-away='true'] :is(.orb-dock, .help-fab):not(:focus-within, :focus-visible) { translate: 0 24px; opacity: 0; pointer-events: none; }
 [data-away='true'] .orb-dock:not(:focus-within) .orb { pointer-events: none; }
+/* Coming soon: tape over things that aren't built yet. */
+.tape { position: absolute; pointer-events: none; background: repeating-linear-gradient(-45deg, #f6c315 0 12px, #1d1a1b 12px 24px); box-shadow: 0 2px 6px rgb(0 0 0 / 0.3); }
+.soon .orb { position: relative; background: #75676b; animation: none; cursor: not-allowed; }
+.soon .tape { inset: 50% -7px auto; height: 15px; margin-top: -7.5px; rotate: -24deg; background-image: repeating-linear-gradient(-45deg, #f6c315 0 6px, #1d1a1b 6px 12px); }
+.taped { position: relative; overflow: hidden; cursor: not-allowed; }
+.taped-off { opacity: 0.45; }
+.taped .tape { inset: 50% -10% auto; height: 36px; margin-top: -18px; rotate: -12deg; }
+.soon-tip { position: absolute; inset: 50% auto auto 50%; translate: -50% calc(-50% + 6px); opacity: 0; padding: 10px 16px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); box-shadow: var(--shadow); font-weight: 500; pointer-events: none; transition: opacity 0.2s, translate 0.2s var(--ease); }
+.taped:is(:hover, :focus-visible, :focus) .soon-tip { opacity: 1; translate: -50% -50%; }
 .small-orb { width: 56px; height: 56px; }
 @keyframes orb { from { box-shadow: 0 0 0 0 rgb(204 6 51 / 0.35); } to { box-shadow: 0 0 0 16px rgb(204 6 51 / 0); } }
 .bars { display: flex; align-items: center; justify-content: center; gap: 4px; }

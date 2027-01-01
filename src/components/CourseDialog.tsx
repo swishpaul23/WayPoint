@@ -117,7 +117,7 @@ function Requisites({ course, onBack }: { course: Course; onBack: () => void }) 
       {adding && <AddPrerequisite key={adding} code={adding} target={course} onClose={() => setAdding(null)} />}
       <div className="row between wrap gap-12 req-foot">
         <div className="legend"><span className="done">Completed</span><span className="now">In progress</span><span className="plan">Planned</span><span className="low">Low grade</span><span className="none">Not taken</span></div>
-        <button type="button" className="link" onClick={() => navigate('/app/messages', { state: { draft: `Hi, I have a question about the requisites for ${course.code}. The planning tool I use says: ${message}` } })}>Ask an advisor</button>
+        <button type="button" className="link" onClick={() => navigate('/app/messages')}>Ask an advisor</button>
       </div>
     </>
   )
