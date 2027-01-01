@@ -2,9 +2,10 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { creditsOf, programList, programsFor, setCatalog } from '../data/catalog'
 import { SAMPLE_ADMITTED, SAMPLE_ATTEMPTS, SAMPLE_PROFILE } from '../data/sample'
 import { DEMO_CATALOG } from '../demo/catalog'
-import { rulesOf } from '../state/store'
+import { initial, planInput, rulesOf } from '../state/store'
 import { auditAll } from './audit'
-import { programCredits } from './programCredits'
+import { stillNeeded } from './autoplan'
+import { otherCredits, programCredits } from './programCredits'
 import type { Attempt, Grade } from './types'
 
 beforeAll(() => setCatalog(DEMO_CATALOG))
@@ -44,5 +45,24 @@ describe('credits a program needs in its own subject', () => {
     const totals = Object.fromEntries(programList().filter((p) => p.kind === 'major' || p.kind === 'minor').map((p) => [p.code, count([], [p.code])[p.code]!.need]))
     for (const code of ['bisc-bsc', 'bphy-bsc', 'hsci-ba', 'hsci-bsc', 'kin-bsc']) expect(totals[code]).toBe(0)
     for (const code of ['crim-ba', 'psyc-ba', 'econ-ba', 'econ-bsc', 'cmns-ba', 'cmpt-ba', 'cmpt-bsc']) expect(totals[code]).toBeGreaterThan(40)
+  })
+  it('counts what the degree needs outside the major and minor, past 120 when they ask for more', () => {
+    const codes = ['sfu-major', 'bus-major', 'bus-finance', 'cmpt-minor']
+    const read = (attempts: Attempt[]) => {
+      const s = { ...initial, attempts, programs: codes, admittedTo: SAMPLE_ADMITTED, profile: SAMPLE_PROFILE }
+      const all = count(attempts, codes)
+      return { all: [all['bus-major']!, all['cmpt-minor']!], others: otherCredits([all['bus-major']!, all['cmpt-minor']!], rulesOf(s), stillNeeded(planInput(s))) }
+    }
+    const { all, others } = read(SAMPLE_ATTEMPTS)
+    // 61 credits earned, but BUS 254 was a D and has to be taken again.
+    expect(others).toMatchObject({ counted: 58, retake: 3, done: 30 })
+    expect(all.reduce((n, p) => n + p.need, others.need)).toBe(others.total)
+    expect(others.total).toBeGreaterThanOrEqual(120)
+    const fresh = read([])
+    expect(fresh.others.done).toBe(0)
+    expect(fresh.others.total).toBeGreaterThanOrEqual(120)
+    expect(fresh.others.total).toBeLessThan(140)
+    // Drafting courses doesn't change what's needed.
+    expect(read(SAMPLE_ATTEMPTS.filter((a) => a.state !== 'draft')).others).toEqual(others)
   })
 })

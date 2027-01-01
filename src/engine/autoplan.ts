@@ -94,6 +94,11 @@ export function autoPlan(input: PlanInput): Plan {
   return arrange(input, workLeft(input))
 }
 
+/** What the degree still needs beyond finished and current courses, whatever the student has drafted. Choices are stand-ins. */
+export function stillNeeded(input: PlanInput): Attempt[] {
+  return workLeft({ ...input, ctx: { ...input.ctx, attempts: input.ctx.attempts.filter((a) => a.state !== 'draft') } }).todo
+}
+
 /** Which terms the student could graduate in, given everything else they chose. */
 export function graduationChoices(input: PlanInput, terms: TermId[]): Choice[] {
   // What's left to take only depends on the date through which placed courses fall before it.

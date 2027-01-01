@@ -11,11 +11,12 @@ import { suggest, type Suggestion } from '../data/suggest'
 import { COOP_COURSES, CURRENT_TERM, DEGREE_CREDITS } from '../data/sample'
 import { tally } from '../engine/audit'
 import type { PlanSlot } from '../engine/autoplan'
-import { programCredits } from '../engine/programCredits'
+import { stillNeeded } from '../engine/autoplan'
+import { otherCredits, programCredits } from '../engine/programCredits'
 import { checkPlacement, COOP_MAX_CREDITS, coopRoom } from '../engine/rules'
 import { termName } from '../engine/terms'
 import type { Attempt, TermId } from '../engine/types'
-import { isDraft, seasonal, slotId, useStore } from '../state/store'
+import { isDraft, planInput, rulesOf, seasonal, slotId, useStore } from '../state/store'
 
 const sum = (as: { credits: number }[]) => as.reduce((n, a) => n + a.credits, 0)
 const count = (n: number) => `${n} ${n === 1 ? 'course' : 'courses'}`
@@ -47,14 +48,18 @@ export function DegreePlan() {
   const past = [...new Set(state.attempts.filter((a) => a.state === 'completed').map((a) => a.term!))].sort().reverse()
   const next = derived.nextTerm
   const nextItems = itemsIn(next)
-  const { done, total: all } = tally(derived.programs.flatMap((p) => p.areas))
+  const { done, total: areas } = tally(derived.programs.flatMap((p) => p.areas))
 
   // A concentration's courses are already part of its major.
-  const mine = useMemo(() => {
+  const all = useMemo(() => {
     const kinds = new Map(programList().map((p) => [p.code, p.kind]))
     return derived.sources.flatMap((p, i) => (['major', 'minor'].includes(kinds.get(p.id) ?? '') ? [programCredits(p, derived.programs[i]!, derived.rules, creditsOf)] : []))
-      .filter((p) => p.need > 0)
   }, [derived])
+  const mine = all.filter((p) => p.need > 0)
+  // Drafts don't change what the degree needs, so moving one around doesn't count it all again.
+  const taken = JSON.stringify(state.attempts.filter((a) => !isDraft(a)))
+  const others = useMemo(() => (all.length && mine.length === all.length ? otherCredits(all, rulesOf(state), stillNeeded(planInput(state))) : null),
+    [taken, state.programs, state.admittedTo, state.overrides, state.profile.admitted, state.profile.transferCredits, state.catalog])
   /** Courses whose prerequisites won't be done by the term they're in. */
   const stuck = drafts.filter((a) => {
     const known = a.term && shown.has(a.term) && findCourse(a.code)
@@ -83,17 +88,18 @@ export function DegreePlan() {
 
       <div className="stats">
         {mine.length ? (
-          <div className="by-program" title="Our count from SFU’s rules: the upper division units each program asks for, plus the lower division courses it names in its own subject.">
+          <div className="by-program" title="Our count from SFU’s rules: the upper division units each program asks for, plus the lower division courses it names in its own subject. Electives and others is everything else the degree needs, including breadth and required courses in other subjects.">
             <span>Credits completed</span>
-            <dl>{mine.map((p) => <div key={p.id}><dt>{p.name}</dt><dd><b>{p.done}</b> / {p.need}</dd></div>)}</dl>
-            <small>{derived.credits} of {DEGREE_CREDITS} total · our count, not SFU’s</small>
+            <dl>{mine.map((p) => <div key={p.id}><dt>{p.name}</dt><dd><b>{p.done}</b> / {p.need}</dd></div>)}
+              {others && <div><dt>Electives and others</dt><dd><b>{others.done}</b> / {others.need}</dd></div>}</dl>
+            <small>{others ? `${others.counted} of about ${Math.round(others.total)} total${others.retake ? `, plus ${others.retake} to retake` : ''}` : `${derived.credits} of ${DEGREE_CREDITS} total`} · our count</small>
           </div>
         ) : <div><span>Completed credits</span><b>{derived.credits} / {DEGREE_CREDITS}</b><small>SFU’s minimum to graduate</small></div>}
         <div><span>Upcoming semester: {termName(next)}</span>
           {coop[next] ? <><b>Co-op term</b><small>Up to {COOP_MAX_CREDITS} credits</small></> : <><b>{sum(nextItems)} credits</b><small>{count(nextItems.length)} planned</small></>}
         </div>
         <div><span>Target graduation</span><b>{state.profile.graduation ? termName(state.profile.graduation) : 'Not set'}</b><small>{state.profile.graduation ? `${derived.upcoming.length} terms left, summers included` : <Link to="/app/profile">Choose a term</Link>}</small></div>
-        <Link to="/app/requirements"><span>Requirements done</span><b>{all ? `${done} of ${all}` : '–'}</b><small className="row between">{all - done} left<em>View<Icon name="arrow" size={13} /></em></small></Link>
+        <Link to="/app/requirements"><span>Requirements done</span><b>{areas ? `${done} of ${areas}` : '–'}</b><small className="row between">{areas - done} left<em>View<Icon name="arrow" size={13} /></em></small></Link>
       </div>
 
       <AutoPlan progress={ready < total ? { ready, total } : null} onCreate={() => { setRun(run + 1); setPicked(null) }} />

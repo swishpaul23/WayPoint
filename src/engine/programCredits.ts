@@ -1,10 +1,29 @@
 import { leavesOf, type Area, type AuditArea, type AuditProgram, type Program } from './audit'
 import { credited } from './credit'
-import { levelOf, matches, subjectOf } from './grades'
+import { earnedCredits, levelOf, matches, subjectOf } from './grades'
 import { evaluate, type Context } from './rules'
-import type { Rule } from './types'
+import type { Attempt, Rule } from './types'
 
 export type ProgramCredits = { id: string; name: string; need: number; done: number }
+/**
+ * Everything outside the student's majors and minors: electives, breadth, and required courses in other subjects.
+ * `needed` is what the degree still takes after finished and current courses. The whole degree is often more than
+ * SFU's 120 minimum, because a major and a minor together can need more.
+ * A finished course that has to be taken again only counts once, so it's left out of `done`.
+ */
+export function otherCredits(programs: ProgramCredits[], record: Context, needed: Attempt[]): Count & { total: number; counted: number; retake: number } {
+  const ctx = credited(record)
+  const ahead = [...ctx.attempts.filter((a) => a.state === 'enrolled'), ...needed]
+  const again = new Set(ahead.map((a) => a.code))
+  const finished = earnedCredits(ctx.attempts)
+  const kept = earnedCredits(ctx.attempts.filter((a) => !again.has(a.code)))
+  const counted = kept + (ctx.transferCredits ?? 0)
+  const total = counted + [...new Map(ahead.map((a) => [a.code, a.credits])).values()].reduce((n, c) => n + c, 0)
+  const sum = programs.reduce((a, p) => ({ need: a.need + p.need, done: a.done + p.done }), NONE)
+  const done = Math.max(0, counted - sum.done)
+  return { done, need: Math.max(done, total - sum.need), total, counted, retake: finished - kept }
+}
+
 type Count = { need: number; done: number }
 
 const NONE: Count = { need: 0, done: 0 }
