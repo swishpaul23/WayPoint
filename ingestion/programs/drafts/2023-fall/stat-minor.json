@@ -1,0 +1,32 @@
+{
+ "code": "stat-minor",
+ "name": "Statistics minor",
+ "kind": "minor",
+ "page": "stat-minor",
+ "skipped": {
+  "Admission Requirements": "About getting in, not about finishing.",
+  "Courses for Further Credit": "Advice and rules for taking courses, not for finishing.",
+  "Prerequisite Grade Requirement": "A rule for taking courses, not for finishing.",
+  "Graduation Grade Point Averages": "Points to SFU’s general rules, which are checked here.",
+  "Faculty Requirements": "Advice about the student’s own faculty.",
+  "Writing, Quantitative, and Breadth Requirements": "Checked once, with the major.",
+  "Writing, Quantitative, and Breadth Requirements > WQB Graduation Requirements > A grade of C- or better is required to earn W, Q or B credit": "Checked once, with the major."
+ },
+ "wording": {
+  "Program Requirements > Lower Division Requirements": "eac530e72fe7c5a35e2981bf6748d02a83893f6c91802179eefcedc40a0a71a8",
+  "Program Requirements > Upper Division Requirements": "a3299efb5d5490bee5f4c96c442f9c8a44b0ea833b0f0336beb4d679c0b81431",
+  "Residency Requirements and Transfer Credit": "368880c65304407adb4502398b96dffc659fa46475773caff33b7a71391eece5"
+ },
+ "requirements": [
+  {"key": "ld-calc1", "label": "First calculus course", "kind": "courses", "section": "Program Requirements > Lower Division Requirements", "uses_courses": false, "reading": "No minimum grade is given, so any pass counts.", "rule": {"type": "any", "of": [{"type": "course", "course": "MATH 150"}, {"type": "course", "course": "MATH 151"}, {"type": "course", "course": "MATH 154"}, {"type": "course", "course": "MATH 157"}]}},
+  {"key": "ld-calc2", "label": "Second calculus or linear algebra", "kind": "courses", "section": "Program Requirements > Lower Division Requirements", "uses_courses": false, "rule": {"type": "any", "of": [{"type": "course", "course": "MATH 152"}, {"type": "course", "course": "MATH 155"}, {"type": "course", "course": "MATH 158"}, {"type": "course", "course": "MATH 232"}, {"type": "course", "course": "MATH 240"}]}},
+  {"key": "ld-stat", "label": "Introductory statistics", "kind": "courses", "section": "Program Requirements > Lower Division Requirements", "uses_courses": false, "rule": {"type": "any", "of": [{"type": "course", "course": "BUS 232"}, {"type": "course", "course": "ECON 233"}, {"type": "course", "course": "STAT 201"}, {"type": "course", "course": "STAT 203"}, {"type": "course", "course": "STAT 205"}, {"type": "course", "course": "STAT 270"}]}},
+  {"key": "ld-r", "label": "R for data science", "kind": "courses", "section": "Program Requirements > Lower Division Requirements", "uses_courses": false, "stands_in": ["DATA 260"], "reading": "SFU merged these into one course later. With only the newer one, the app says to ask.", "rule": {"type": "any", "of": [{"type": "all", "of": [{"type": "course", "course": "STAT 260"}, {"type": "course", "course": "STAT 261"}]}, {"type": "all", "of": [{"type": "any", "of": [{"type": "course", "course": "DATA 260"}, {"type": "course", "course": "STAT 260"}]}, {"type": "manual", "reason": "SFU asked for STAT 260 and 261 then, and has since merged them into one course. Ask whether yours counts"}]}]}},
+  {"key": "ud-one", "label": "One of ECON 333, STAT 302, 305 or 350", "kind": "courses", "section": "Program Requirements > Upper Division Requirements", "uses_courses": false, "rule": {"type": "any", "of": [{"type": "course", "course": "ECON 333"}, {"type": "course", "course": "STAT 302"}, {"type": "course", "course": "STAT 305"}, {"type": "course", "course": "STAT 350"}]}},
+  {"key": "ud-stat", "label": "11 upper division STAT units", "kind": "units", "section": "Program Requirements > Upper Division Requirements", "uses_courses": false, "rule": {"type": "all", "of": [{"type": "courses_from", "min_units": 11, "filter": {"subjects": ["STAT"], "level_min": 300, "exclude": ["STAT 310", "STAT 311", "STAT 320"]}, "limits": [{"filter": {"courses": ["STAT 302", "STAT 305", "STAT 350"]}, "max_courses": 1}]}, {"type": "note", "text": "An advisor can accept other courses on inference, study design or quantitative reasoning for the last four units"}]}},
+  {"key": "upper", "label": "15 upper division statistics units", "kind": "units", "section": "Program Requirements > Upper Division Requirements", "uses_courses": true, "reading": "SFU says “exactly one” of ECON 333, STAT 302, 305 and 350, so a second one doesn’t count. Of courses outside STAT, only the two SFU names (ECON 333, BUS 336) count. The app doesn’t count STAT 310, STAT 311 or STAT 320.", "rule": {"type": "courses_from", "min_units": 15, "filter": {"subjects": ["STAT"], "level_min": 300, "exclude": ["STAT 310", "STAT 311", "STAT 320"], "plus": ["ECON 333", "BUS 336", "STAT 342", "STAT 360", "STAT 403", "STAT 445", "STAT 452", "STAT 475", "STAT 485", "STAT 361"]}, "limits": [{"filter": {"courses": ["ECON 333", "STAT 302", "STAT 305", "STAT 350"]}, "max_courses": 1}]}},
+  {"key": "gpa", "label": "2.00 GPA in statistics", "kind": "gpa", "section": "Program Requirements > Upper Division Requirements", "uses_courses": false, "sums": [2.0], "reading": "SFU’s general rule for every minor. This page doesn’t repeat it.", "rule": {"type": "gpa", "min": 2.0, "filter": {"subjects": ["STAT"]}}},
+  {"key": "ud-gpa", "label": "2.00 GPA in upper division statistics", "kind": "gpa", "section": "Program Requirements > Upper Division Requirements", "uses_courses": false, "sums": [2.0], "reading": "SFU’s general rule for every minor. This page doesn’t repeat it.", "rule": {"type": "gpa", "min": 2.0, "filter": {"subjects": ["STAT"], "level_min": 300}}},
+  {"key": "sfu-ud", "label": "Two thirds of those units at SFU", "kind": "residency", "section": "Residency Requirements and Transfer Credit", "also": ["Program Requirements > Upper Division Requirements"], "uses_courses": false, "reading": "SFU’s general rule for every program, minors included.", "rule": {"type": "residency", "min_fraction": 0.6666666666666666, "program_units": 15, "filter": {"subjects": ["STAT"], "level_min": 300, "exclude": ["STAT 310", "STAT 311", "STAT 320"], "plus": ["ECON 333", "BUS 336", "STAT 342", "STAT 360", "STAT 403", "STAT 445", "STAT 452", "STAT 475", "STAT 485", "STAT 361"]}}}
+ ]
+}

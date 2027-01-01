@@ -1,0 +1,27 @@
+{
+ "code": "bus-minor",
+ "name": "Business minor",
+ "kind": "minor",
+ "page": "bus-minor",
+ "skipped": {
+  "Admission Requirements": "About getting in, not about finishing.",
+  "Letters of Permission": "About taking courses at another school."
+ },
+ "wording": {
+  "Grade Requirements": "23787d0361a64e8befd7d4bcee106e782605a53ed37f2e5f338a0f1ee9e09681",
+  "Program Requirements > Lower Division Requirements": "d221736e654eb3b37dcff064f9117f65b8121248126607e4f5b6245b9892e7e7",
+  "Program Requirements > Core Courses": "a1181f63a1d6065ff52bf7308fcdc0db787209b949d467168d17e28eac19cc48"
+ },
+ "requirements": [
+  {"key": "ld-all", "label": "BUS 200 and 251", "kind": "courses", "section": "Program Requirements > Lower Division Requirements", "uses_courses": false, "reading": "The grades section asks for a C- in every lower division requirement.", "rule": {"type": "all", "of": [{"type": "course", "course": "BUS 200", "min_grade": "C-"}, {"type": "course", "course": "BUS 251", "min_grade": "C-"}]}},
+  {"key": "ld-econ", "label": "Microeconomics", "kind": "courses", "section": "Program Requirements > Lower Division Requirements", "uses_courses": false, "rule": {"type": "any", "of": [{"type": "course", "course": "ECON 103", "min_grade": "C-"}, {"type": "course", "course": "ECON 113", "min_grade": "C-"}]}},
+  {"key": "ld-people", "label": "BUS 240 or 272", "kind": "courses", "section": "Program Requirements > Lower Division Requirements", "uses_courses": false, "rule": {"type": "any", "of": [{"type": "course", "course": "BUS 240", "min_grade": "C-"}, {"type": "course", "course": "BUS 272", "min_grade": "C-"}]}},
+  {"key": "ld-three", "label": "Three more lower division courses", "kind": "courses", "section": "Program Requirements > Lower Division Requirements", "uses_courses": false, "reading": "Three from BUS 221, 233, 237 and 275. Only one of them can be swapped for a course on the second list.", "rule": {"type": "all", "of": [{"type": "courses_from", "min_courses": 3, "min_grade": "C-", "filter": {"courses": ["BUS 221", "BUS 233", "BUS 237", "BUS 275", "BUS 216", "ECON 105", "ECON 115", "ENGL 111W", "ENGL 112W", "ENGL 113W", "ENGL 114W", "ENGL 115W", "ENGL 199W", "PHIL 100W", "PHIL 105", "PHIL 110", "PHIL 120W", "PHIL 150", "WL 101W", "WL 103W", "WL 104W", "WL 105W"]}, "limits": [{"filter": {"courses": ["BUS 216", "ECON 105", "ECON 115", "ENGL 111W", "ENGL 112W", "ENGL 113W", "ENGL 114W", "ENGL 115W", "ENGL 199W", "PHIL 100W", "PHIL 105", "PHIL 110", "PHIL 120W", "PHIL 150", "WL 101W", "WL 103W", "WL 104W", "WL 105W"]}, "max_courses": 1}]}, {"type": "note", "text": "Three unspecified transfer units in English can also take one of these places. Ask an advisor if you have them"}]}},
+  {"key": "core", "label": "Core courses", "kind": "courses", "section": "Program Requirements > Core Courses", "uses_courses": false, "rule": {"type": "all", "of": [{"type": "course", "course": "BUS 311", "min_grade": "C-"}, {"type": "course", "course": "BUS 340", "min_grade": "C-"}, {"type": "course", "course": "BUS 341", "min_grade": "C-"}, {"type": "note", "text": "SFU has since made some of these 3 units instead of 4. If yours add up to less than 16, ask an advisor"}]}},
+  {"key": "ud-401", "label": "BUS 401, taken at SFU", "kind": "courses", "section": "Program Requirements > Core Courses", "uses_courses": false, "rule": {"type": "courses_from", "min_courses": 1, "min_grade": "C-", "filter": {"courses": ["BUS 401"]}, "at_sfu": true}},
+  {"key": "upper", "label": "16 upper division business units", "kind": "units", "section": "Program Requirements > Core Courses", "uses_courses": true, "rule": {"type": "courses_from", "min_units": 16, "filter": {"subjects": ["BUS"], "level_min": 300}}},
+  {"key": "gpa", "label": "2.00 GPA in business", "kind": "gpa", "section": "Grade Requirements", "uses_courses": false, "rule": {"type": "gpa", "min": 2.0, "filter": {"subjects": ["BUS"]}}},
+  {"key": "ud-gpa", "label": "2.00 GPA in upper division business", "kind": "gpa", "section": "Grade Requirements", "uses_courses": false, "sums": [2.0], "rule": {"type": "gpa", "min": 2.0, "filter": {"subjects": ["BUS"], "level_min": 300}}},
+  {"key": "sfu-ud", "label": "Two thirds of those units at SFU", "kind": "residency", "section": "Program Requirements > Core Courses", "uses_courses": false, "reading": "From SFU’s general rule for every program, minors included.", "rule": {"type": "residency", "min_fraction": 0.6666666666666666, "program_units": 16, "filter": {"subjects": ["BUS"], "level_min": 300}}}
+ ]
+}

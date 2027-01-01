@@ -98,9 +98,9 @@ def test_same_as_reads_the_other_terms_draft():
     assert drafts("2024/fall")["cmpt-bsc"] != drafts("2027/spring")["cmpt-bsc"]
 
 
-@pytest.mark.parametrize("term, codes", [("2027/spring", {"bus-major", "bus-finance", "cmpt-minor", "sfu-major", "cmpt-bsc", "cmpt-ba", "cmpt-bsc-ai", "cmpt-ba-theory", "psyc-ba", "crim-ba", "econ-ba", "econ-bsc", "econ-ba-data", "econ-ba-policy", "cmns-ba", "bphy-bsc", "kin-bsc", "kin-bsc-active", "bisc-bsc", "bisc-bsc-eec", "hsci-ba", "hsci-bsc", "hsci-bsc-virology"}),
+@pytest.mark.parametrize("term, codes", [("2027/spring", {"bus-major", "bus-minor", "psyc-minor", "crim-minor", "econ-minor", "cmns-minor", "kin-minor", "bphy-minor", "bisc-minor", "hsci-minor", "math-minor", "stat-minor", "pol-minor", "phil-minor", "engl-minor", "hist-minor", "soc-minor", "bus-finance", "cmpt-minor", "sfu-major", "cmpt-bsc", "cmpt-ba", "cmpt-bsc-ai", "cmpt-ba-theory", "psyc-ba", "crim-ba", "econ-ba", "econ-bsc", "econ-ba-data", "econ-ba-policy", "cmns-ba", "bphy-bsc", "kin-bsc", "kin-bsc-active", "bisc-bsc", "bisc-bsc-eec", "hsci-ba", "hsci-bsc", "hsci-bsc-virology"}),
                                          ("2026/fall", {"cmpt-bsc", "cmpt-ba", "bus-major", "bus-marketing"}), ("2026/summer", {"bus-major", "bus-strategy", "crim-ba", "econ-ba", "econ-ba-policy"}), ("2026/spring", {"bus-major"}),
-                                         ("2025/fall", {"bus-major", "bus-finance", "cmns-ba"}), ("2024/fall", {"cmpt-bsc", "cmpt-ba", "bus-major"}), ("2024/spring", {"bus-finance"}), ("2023/fall", {"bus-major", "bus-hr", "psyc-ba", "crim-ba", "econ-ba", "cmns-ba"})])
+                                         ("2025/fall", {"bus-major", "bus-finance", "cmns-ba"}), ("2024/fall", {"cmpt-bsc", "cmpt-ba", "bus-major"}), ("2024/spring", {"bus-finance"}), ("2023/fall", {"bus-major", "bus-minor", "psyc-minor", "crim-minor", "econ-minor", "cmns-minor", "kin-minor", "bphy-minor", "bisc-minor", "hsci-minor", "math-minor", "stat-minor", "pol-minor", "phil-minor", "engl-minor", "hist-minor", "soc-minor", "bus-hr", "psyc-ba", "crim-ba", "econ-ba", "cmns-ba"})])
 def test_every_real_draft_can_be_said_and_stays_free_of_page_text(term, codes):
     found = drafts(term)
     assert codes <= set(found)
@@ -144,3 +144,12 @@ def test_loads_twice_changes_drafts_and_leaves_approved_ones(catalog):
     catalog.execute("UPDATE catalog.program_version SET status = 'published', reviewed_by = (SELECT id FROM student.app_user WHERE role = 'admin' LIMIT 1)")
     counts, notes = put({"test-minor": draft()})
     assert "left alone" in notes[0] and catalog.execute("SELECT label FROM catalog.requirement WHERE key = 'b'").fetchone() == ("New",)
+
+
+def test_a_course_named_beside_a_subject_is_checked_and_said():
+    d = draft()
+    d["requirements"][2]["rule"]["filter"] = {"subjects": ["CMPT"], "level_min": 300, "plus": ["CMPT 310", "CMPT 340"]}
+    assert check(d, TEXT) == []
+    assert say(d["requirements"][2]["rule"]) == "15 units, upper division CMPT, or CMPT 310, CMPT 340"
+    d["requirements"][2]["rule"]["filter"]["plus"].append("IS 302")
+    assert "IS 302 is in the rule" in " ".join(check(d, TEXT))

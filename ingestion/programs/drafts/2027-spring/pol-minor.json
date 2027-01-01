@@ -1,0 +1,25 @@
+{
+ "code": "pol-minor",
+ "name": "Political Science minor",
+ "kind": "minor",
+ "page": "pol-minor",
+ "skipped": {
+  "Faculty of Arts and Social Sciences Degree Requirements": "For the whole BA. It’s checked with the major.",
+  "Writing, Quantitative, and Breadth Requirements": "Checked once, with the major.",
+  "Writing, Quantitative, and Breadth Requirements > WQB Graduation Requirements > A grade of C- or better is required to earn W, Q or B credit": "Checked once, with the major."
+ },
+ "wording": {
+  "Program Declaration": "f8b3e5f76b3bda8bbbae4f2e9b403810be0466de5d4d20a3c0c083d065d56722",
+  "Program Requirements > Lower Division Requirements": "4f1e2501173aa34ba15060c2e274d68acaf1982889b7d6905f1cf6a52a0c8423",
+  "Program Requirements > Upper Division Requirements": "855b7fa3a5be760a022a77f767babc8401d18d613d39a8fa9dbe1967f710f580"
+ },
+ "requirements": [
+  {"key": "ld-all", "label": "POL 100 and 200W", "kind": "courses", "section": "Program Requirements > Lower Division Requirements", "also": ["Program Declaration"], "uses_courses": false, "reading": "SFU asks for a C in both before you can declare the minor.", "rule": {"type": "all", "of": [{"type": "course", "course": "POL 100", "min_grade": "C"}, {"type": "course", "course": "POL 200W", "min_grade": "C"}]}},
+  {"key": "ld-four", "label": "Four lower division political science courses", "kind": "courses", "section": "Program Requirements > Lower Division Requirements", "uses_courses": false, "reading": "POL 100, POL 200W and two more.", "rule": {"type": "courses_from", "min_courses": 4, "filter": {"subjects": ["POL"], "level_min": 100, "level_max": 299}}},
+  {"key": "upper", "label": "16 upper division units in politics", "kind": "units", "section": "Program Requirements > Upper Division Requirements", "uses_courses": true, "reading": "Political science courses, or the courses from other departments on SFU’s list.", "rule": {"type": "courses_from", "min_units": 16, "filter": {"subjects": ["POL"], "level_min": 300, "plus": ["GEOG 381", "GSWS 350", "IS 302", "IS 303", "IS 304", "IS 313", "IS 314", "IS 315", "IS 322", "IS 410", "IS 414", "IS 415", "LBST 310", "SA 302W"]}}},
+  {"key": "ud-pol", "label": "Eight of those units in POL", "kind": "units", "section": "Program Requirements > Upper Division Requirements", "uses_courses": false, "rule": {"type": "courses_from", "min_units": 8, "filter": {"subjects": ["POL"], "level_min": 300}}},
+  {"key": "gpa", "label": "2.00 GPA in political science", "kind": "gpa", "section": "Program Requirements > Upper Division Requirements", "uses_courses": false, "sums": [2.0], "reading": "SFU’s general rule for every minor. This page doesn’t repeat it.", "rule": {"type": "gpa", "min": 2.0, "filter": {"subjects": ["POL"]}}},
+  {"key": "ud-gpa", "label": "2.00 GPA in upper division political science", "kind": "gpa", "section": "Program Requirements > Upper Division Requirements", "uses_courses": false, "sums": [2.0], "reading": "SFU’s general rule for every minor. This page doesn’t repeat it.", "rule": {"type": "gpa", "min": 2.0, "filter": {"subjects": ["POL"], "level_min": 300}}},
+  {"key": "sfu-ud", "label": "Two thirds of those units at SFU", "kind": "residency", "section": "Program Requirements > Upper Division Requirements", "uses_courses": false, "reading": "From SFU’s general rule for every program, minors included.", "rule": {"type": "residency", "min_fraction": 0.6666666666666666, "program_units": 16, "filter": {"subjects": ["POL"], "level_min": 300, "plus": ["GEOG 381", "GSWS 350", "IS 302", "IS 303", "IS 304", "IS 313", "IS 314", "IS 315", "IS 322", "IS 410", "IS 414", "IS 415", "LBST 310", "SA 302W"]}}}
+ ]
+}

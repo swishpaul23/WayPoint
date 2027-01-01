@@ -1,0 +1,24 @@
+{
+ "code": "phil-minor",
+ "name": "Philosophy minor",
+ "kind": "minor",
+ "page": "phil-minor",
+ "skipped": {
+  "Philosophy Minor": "An introduction.",
+  "Program Requirements > Lower Division Requirements": "There are none, only prerequisites for each course.",
+  "Program Requirements > Philosophy Minor: Concentration in Law and Philosophy": "An optional concentration, not added yet.",
+  "Seminars and Special Topics Courses": "Advice and rules for taking courses, not for finishing.",
+  "Faculty of Arts and Social Sciences Degree Requirements": "For the whole BA. It’s checked with the major.",
+  "Writing, Quantitative, and Breadth Requirements": "Checked once, with the major.",
+  "Writing, Quantitative, and Breadth Requirements > WQB Graduation Requirements > A grade of C- or better is required to earn W, Q or B credit": "Checked once, with the major."
+ },
+ "wording": {
+  "Program Requirements > Upper Division Requirements": "21ec1b308ea9c65600a5693f281f708f01c189c6974746ff45b4646870ff8ef7"
+ },
+ "requirements": [
+  {"key": "upper", "label": "15 upper division philosophy units", "kind": "units", "section": "Program Requirements > Upper Division Requirements", "uses_courses": true, "reading": "PHIL 300 doesn’t count.", "rule": {"type": "courses_from", "min_units": 15, "filter": {"subjects": ["PHIL"], "level_min": 300, "exclude": ["PHIL 300"]}}},
+  {"key": "gpa", "label": "2.00 GPA in philosophy", "kind": "gpa", "section": "Program Requirements > Upper Division Requirements", "uses_courses": false, "rule": {"type": "gpa", "min": 2.0, "filter": {"subjects": ["PHIL"]}}},
+  {"key": "ud-gpa", "label": "2.00 GPA in upper division philosophy", "kind": "gpa", "section": "Program Requirements > Upper Division Requirements", "uses_courses": false, "rule": {"type": "gpa", "min": 2.0, "filter": {"subjects": ["PHIL"], "level_min": 300}}},
+  {"key": "sfu-ud", "label": "Two thirds of those units at SFU", "kind": "residency", "section": "Program Requirements > Upper Division Requirements", "uses_courses": false, "reading": "From SFU’s general rule for every program, minors included.", "rule": {"type": "residency", "min_fraction": 0.6666666666666666, "program_units": 15, "filter": {"subjects": ["PHIL"], "level_min": 300, "exclude": ["PHIL 300"]}}}
+ ]
+}

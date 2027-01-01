@@ -1,0 +1,29 @@
+{
+ "code": "econ-minor",
+ "name": "Economics minor",
+ "kind": "minor",
+ "page": "econ-minor",
+ "skipped": {
+  "Declaration Requirements": "About getting in, not about finishing.",
+  "Continuation in Program": "A 2.00 CGPA to stay in, which SFU’s general rules check.",
+  "Course Information": "Advice and rules for taking courses, not for finishing.",
+  "Faculty of Arts and Social Sciences Requirements": "Advice about the student’s own faculty.",
+  "Faculty of Arts and Social Sciences Degree Requirements": "For the whole BA. It’s checked with the major.",
+  "Writing, Quantitative, and Breadth Requirements": "Checked once, with the major.",
+  "Writing, Quantitative, and Breadth Requirements > WQB Graduation Requirements > A grade of C- or better is required to earn W, Q or B credit": "Checked once, with the major."
+ },
+ "wording": {
+  "Program Requirements": "9ff6a66c6eb5be9f893bec93295b270123dd756550bcd071fb3a36381b4c5525",
+  "Program Requirements > Lower Division Requirements": "fb5b350ee05812f3309f5faff043675670cbc69c571dc1c505a4970dff2226b5",
+  "Program Requirements > Upper Division Requirements": "f193cc3b6a7983cad266daa44a81abb4afc1e96967a97a224bd44e252cc236d0"
+ },
+ "requirements": [
+  {"key": "ld-micro", "label": "Microeconomics", "kind": "courses", "section": "Program Requirements > Lower Division Requirements", "uses_courses": false, "rule": {"type": "any", "of": [{"type": "course", "course": "ECON 103", "min_grade": "C-"}, {"type": "course", "course": "ECON 113", "min_grade": "B-"}]}},
+  {"key": "ld-macro", "label": "Macroeconomics", "kind": "courses", "section": "Program Requirements > Lower Division Requirements", "uses_courses": false, "rule": {"type": "any", "of": [{"type": "course", "course": "ECON 105", "min_grade": "C-"}, {"type": "course", "course": "ECON 115", "min_grade": "B-"}]}},
+  {"key": "ld-200", "label": "Two 200 division economics courses", "kind": "courses", "section": "Program Requirements > Lower Division Requirements", "uses_courses": false, "reading": "The course information section asks for a C- in every required course.", "rule": {"type": "courses_from", "min_courses": 2, "min_grade": "C-", "filter": {"subjects": ["ECON"], "level_min": 200, "level_max": 299}}},
+  {"key": "upper", "label": "15 upper division economics units", "kind": "units", "section": "Program Requirements > Upper Division Requirements", "uses_courses": true, "reading": "Each needs a C-, as in the Economics major. With the department’s approval, up to six units from other departments can count. The app can’t see an approval, so it doesn’t count them.", "rule": {"type": "courses_from", "min_units": 15, "min_grade": "C-", "filter": {"subjects": ["ECON"], "level_min": 300}}},
+  {"key": "gpa", "label": "2.00 GPA in economics", "kind": "gpa", "section": "Program Requirements", "uses_courses": false, "rule": {"type": "gpa", "min": 2.0, "filter": {"subjects": ["ECON"]}}},
+  {"key": "ud-gpa", "label": "2.00 GPA in upper division economics", "kind": "gpa", "section": "Program Requirements", "uses_courses": false, "rule": {"type": "gpa", "min": 2.0, "filter": {"subjects": ["ECON"], "level_min": 300}}},
+  {"key": "sfu-ud", "label": "Enough upper division economics at SFU", "kind": "residency", "section": "Program Requirements > Upper Division Requirements", "uses_courses": false, "sums": [7], "reading": "This page asks for less than SFU’s general rule, which wants two thirds of a minor’s upper division units at SFU. Between the two, the app says to ask.", "rule": {"type": "any", "of": [{"type": "residency", "min_fraction": 0.6666666666666666, "program_units": 15, "filter": {"subjects": ["ECON"], "level_min": 300}}, {"type": "all", "of": [{"type": "courses_from", "min_units": 7, "filter": {"subjects": ["ECON"], "level_min": 300}, "at_sfu": true}, {"type": "manual", "reason": "Economics accepts up to 8 upper division units from another school, but SFU’s general rule asks for two thirds at SFU"}]}]}}
+ ]
+}

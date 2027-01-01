@@ -1,0 +1,26 @@
+{
+ "code": "crim-minor",
+ "name": "Criminology minor",
+ "kind": "minor",
+ "page": "crim-minor",
+ "skipped": {
+  "Program Declaration and Continuation": "About getting in, not about finishing.",
+  "Faculty of Arts and Social Sciences Degree Requirements": "For the whole BA. It’s checked with the major.",
+  "Writing, Quantitative, and Breadth Requirements": "Checked once, with the major.",
+  "Writing, Quantitative, and Breadth Requirements > WQB Graduation Requirements > A grade of C- or better is required to earn W, Q or B credit": "Checked once, with the major."
+ },
+ "wording": {
+  "Program Requirements > Lower Division Requirements": "8bd5fe2e7644658b22a518f59cc0f20e52f8ac2e669efbac500001a320a2e06a",
+  "Program Requirements > Upper Division Course Access and Requirements": "4ea364b680d59e315d8585e08678ae181f94e7fcbd34038eddcd8358ed88f790",
+  "Graduation Requirements": "dd341163423085ed4ce4f51bb5cec73a9853e5aaf9c6fa3e6ad0e3f8c584634e"
+ },
+ "requirements": [
+  {"key": "ld-all", "label": "CRIM 101, 131 and 135", "kind": "courses", "section": "Program Requirements > Lower Division Requirements", "uses_courses": false, "reading": "The graduation section asks for a C- in every required course.", "rule": {"type": "all", "of": [{"type": "course", "course": "CRIM 101", "min_grade": "C-"}, {"type": "course", "course": "CRIM 131", "min_grade": "C-"}, {"type": "course", "course": "CRIM 135", "min_grade": "C-"}]}},
+  {"key": "upper", "label": "15 upper division criminology units", "kind": "units", "section": "Program Requirements > Upper Division Course Access and Requirements", "uses_courses": true, "reading": "Each needs a C-, as in the Criminology major. CRIM 301 never counts.", "rule": {"type": "courses_from", "min_units": 15, "min_grade": "C-", "filter": {"subjects": ["CRIM"], "level_min": 300, "exclude": ["CRIM 301"]}}},
+  {"key": "cgpa", "label": "2.25 cumulative GPA", "kind": "gpa", "section": "Graduation Requirements", "uses_courses": false, "rule": {"type": "gpa", "min": 2.25}},
+  {"key": "udgpa", "label": "2.25 upper division GPA", "kind": "gpa", "section": "Graduation Requirements", "uses_courses": false, "rule": {"type": "gpa", "min": 2.25, "filter": {"level_min": 300}}},
+  {"key": "gpa", "label": "2.25 GPA in criminology", "kind": "gpa", "section": "Graduation Requirements", "uses_courses": false, "rule": {"type": "gpa", "min": 2.25, "filter": {"subjects": ["CRIM"]}}},
+  {"key": "ud-gpa", "label": "2.25 GPA in upper division criminology", "kind": "gpa", "section": "Graduation Requirements", "uses_courses": false, "rule": {"type": "gpa", "min": 2.25, "filter": {"subjects": ["CRIM"], "level_min": 300}}},
+  {"key": "sfu-ud", "label": "Two thirds of those units at SFU", "kind": "residency", "section": "Program Requirements > Upper Division Course Access and Requirements", "uses_courses": false, "reading": "From SFU’s general rule for every program, minors included.", "rule": {"type": "residency", "min_fraction": 0.6666666666666666, "program_units": 15, "filter": {"subjects": ["CRIM"], "level_min": 300, "exclude": ["CRIM 301"]}}}
+ ]
+}

@@ -1,0 +1,23 @@
+{
+ "code": "bisc-minor",
+ "name": "Biological Sciences minor",
+ "kind": "minor",
+ "page": "bisc-minor",
+ "skipped": {
+  "Writing, Quantitative, and Breadth Requirements": "Checked once, with the major.",
+  "Writing, Quantitative, and Breadth Requirements > WQB Graduation Requirements > A grade of C- or better is required to earn W, Q or B credit": "Checked once, with the major."
+ },
+ "wording": {
+  "Program Requirements": "ef1607f6eb4b7e79c15d8c8db823cbf2618f6621ae917fe21dc25b42622c91c9",
+  "Residency Requirements and Transfer Credits": "dd0fd76676799ff6be0bfbc0c965bd94ff4dce7cffac318e46b698205aedca31"
+ },
+ "requirements": [
+  {"key": "ld-all", "label": "BISC 101 and 102", "kind": "courses", "section": "Program Requirements", "uses_courses": false, "reading": "No minimum grade is given, so any pass counts. Upper division courses ask for a C- anyway.", "rule": {"type": "all", "of": [{"type": "course", "course": "BISC 101"}, {"type": "course", "course": "BISC 102"}]}},
+  {"key": "ld-two", "label": "Two more lower division courses", "kind": "courses", "section": "Program Requirements", "uses_courses": false, "rule": {"type": "courses_from", "min_courses": 2, "filter": {"courses": ["BISC 202", "BISC 204", "BISC 205", "MBB 222", "MBB 231"]}}},
+  {"key": "upper", "label": "Five upper division biology courses, 15 units", "kind": "units", "section": "Program Requirements", "uses_courses": true, "reading": "Marine science (MASC) courses count. At most two of BISC 497W, 498 and 499.", "rule": {"type": "courses_from", "min_courses": 5, "min_units": 15, "filter": {"subjects": ["BISC", "MASC"], "level_min": 300}, "limits": [{"filter": {"courses": ["BISC 497W", "BISC 498", "BISC 499"]}, "max_courses": 2}]}},
+  {"key": "approval", "label": "The department’s approval of those courses", "kind": "manual", "section": "Program Requirements", "uses_courses": false, "reading": "SFU says the five courses are “as approved by the department”. The app can’t see that, so this always says to ask, and the minor is never shown as fully done.", "rule": {"type": "manual", "reason": "Biology approves the upper division courses in each minor. Ask the biology advisor to confirm yours"}},
+  {"key": "sfu-ud", "label": "Four of those courses at SFU", "kind": "courses", "section": "Residency Requirements and Transfer Credits", "uses_courses": false, "reading": "SFU allows one upper division transfer course, so four of the five are from SFU.", "rule": {"type": "courses_from", "min_courses": 4, "filter": {"subjects": ["BISC", "MASC"], "level_min": 300}, "at_sfu": true}},
+  {"key": "gpa", "label": "2.00 GPA in biology", "kind": "gpa", "section": "Program Requirements", "uses_courses": false, "sums": [2.0], "reading": "SFU’s general rule for every minor. This page doesn’t repeat it.", "rule": {"type": "gpa", "min": 2.0, "filter": {"subjects": ["BISC"]}}},
+  {"key": "ud-gpa", "label": "2.00 GPA in upper division biology", "kind": "gpa", "section": "Program Requirements", "uses_courses": false, "sums": [2.0], "reading": "SFU’s general rule for every minor. This page doesn’t repeat it.", "rule": {"type": "gpa", "min": 2.0, "filter": {"subjects": ["BISC"], "level_min": 300}}}
+ ]
+}

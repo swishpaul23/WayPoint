@@ -1,7 +1,7 @@
 """Says a rule in plain English, straight from the rule, so the reviewer reads what the app will do."""
 from __future__ import annotations  # macOS ships Python 3.9
 
-LEVELS = {(100, 199): ", 100 division", (200, 299): ", 200 division", (100, 299): ", lower division"}
+LEVELS = {(100, 199): ", 100 division", (200, 299): ", 200 division", (100, 299): ", lower division", (300, 399): ", 300 division"}
 SEASON = {"1": "Spring", "4": "Summer", "7": "Fall"}
 
 
@@ -71,6 +71,8 @@ def _where(rule: dict, *shown: str) -> str:
         said.append(f", each {f.pop('units_min')} units or more")
     if "exclude" in f:
         said.append(", not counting " + ", ".join(f.pop("exclude")))
+    if "plus" in f:
+        said.append(", or " + ", ".join(f.pop("plus")))
     if "courses" in f:
         said.append(" from " + ", ".join(f.pop("courses")))
     if f:
