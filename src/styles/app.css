@@ -127,7 +127,6 @@ button.course-row:hover .grow { text-decoration: underline; text-underline-offse
 .confirm > p { margin-bottom: 8px; color: var(--muted); font-size: var(--t-small); }
 .confirm .end { display: flex; justify-content: flex-end; }
 .waiting { padding: 4px 0 8px; }
-.upcoming-semester { margin-bottom: 32px; }
 .enrolled-tag { display: inline-flex; align-items: center; gap: 6px; font-size: var(--t-small); font-weight: 500; color: var(--done-text); }
 .draft { cursor: grab; }
 .draft:active { cursor: grabbing; }
