@@ -1,133 +1,169 @@
-import { useId, useMemo } from 'react'
+import { useDeferredValue, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { programTitle } from '../data/catalog'
-import { DEGREE_CREDITS } from '../data/sample'
-import { FULL_TIME, graduationChoices, MAX_COOPS, MAX_LOAD, NORMAL_LOAD, type Choice, type Plan } from '../engine/autoplan'
-import { earnedCredits } from '../engine/grades'
+import { graduationChoices, LOADS, MAX_COOPS, NORMAL_LOAD, type Choice } from '../engine/autoplan'
 import { termName } from '../engine/terms'
 import type { TermId } from '../engine/types'
 import { GRADUATION_TERMS } from '../pages/Profile'
-import { isDraft, planInput, useStore } from '../state/store'
+import { createPlan, inputFor, ownPart, type Wanted } from '../state/createPlan'
+import { isDraft, useStore } from '../state/store'
 import { Icon } from './Icon'
-import { Info } from './Info'
+import { useToast } from './Toast'
 
-const FIT = { ok: '', heavy: '', too_soon: ' · too soon' }
 const plural = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`
 
 /** `ready` terms of `total` have been handed over from their skeletons. */
 export type Progress = { ready: number; total: number }
 
-/** The choices behind auto plan. Changing any of them makes a new plan straight away. */
-export function AutoPlan({ progress, stuck }: { progress: Progress | null; stuck: string[] }) {
-  const { state, dispatch, derived } = useStore()
-  const { auto, attempts, coop, overrides, programs, admittedTo, profile } = state
-  const { graduation, transferCredits, admitted } = profile
+/** One element in three shapes: a pill, the panel it opens into, and the progress bar it shrinks to. */
+export function AutoPlan({ progress, onCreate }: { progress: Progress | null; onCreate: () => void }) {
+  const [open, setOpen] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  const pill = useRef<HTMLButtonElement>(null)
   const id = useId()
-  const choices = useMemo(
-    () => (auto.on ? graduationChoices(planInput({ attempts, coop, overrides, auto, programs, admittedTo, profile: { graduation: '', transferCredits, admitted } }), GRADUATION_TERMS) : []),
-    [auto, attempts, coop, overrides, programs, admittedTo, transferCredits, admitted],
-  )
-  // A summer date stays listed while it's chosen, even with summer classes off.
-  const listed = !graduation || choices.some((c) => c.term === graduation) ? choices
-    : [...choices, { term: graduation, fit: 'ok' as const }].sort((a, b) => (a.term < b.term ? -1 : 1))
-  const marked = Object.keys(coop).filter((t) => derived.upcoming.includes(t)).length
-  const coops = Math.max(auto.coops, marked)
-  const graduate = (term: TermId) => dispatch({ type: 'profile', profile: { graduation: term } })
-  const setCoops = (n: number) => dispatch({ type: 'auto', auto: { coops: n } })
+  const shape = progress ? 'busy' : open ? 'open' : 'pill'
+
+  // Each shape measures itself, and the box animates to that size.
+  useLayoutEffect(() => {
+    const el = box.current!
+    const layer = el.querySelector<HTMLElement>(`[data-layer='${shape}']`)!
+    const fit = () => { el.style.width = `${layer.offsetWidth + 2}px`; el.style.height = `${layer.offsetHeight + 2}px` }
+    fit()
+    const watch = new ResizeObserver(fit)
+    watch.observe(layer)
+    return () => watch.disconnect()
+  }, [shape])
+
+  // The pill can only take focus once it's showing again.
+  const refocus = useRef(false)
+  const close = () => { refocus.current = true; setOpen(false) }
+  useEffect(() => {
+    if (!open) {
+      if (refocus.current) pill.current?.focus({ preventScroll: true })
+      refocus.current = false
+      return
+    }
+    box.current?.querySelector<HTMLElement>('select')?.focus({ preventScroll: true })
+    const away = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
+    document.addEventListener('pointerdown', away)
+    return () => document.removeEventListener('pointerdown', away)
+  }, [open])
 
   return (
-    <section className="auto" aria-labelledby={`${id}-title`}>
-      <div className="auto-bar">
-        <h2 id={`${id}-title`}>Auto plan</h2>
-        <button type="button" role="switch" className="switch" aria-labelledby={`${id}-title`} aria-checked={auto.on} onClick={() => dispatch({ type: 'auto', auto: { on: !auto.on } })}><i /></button>
-        {!auto.on && <p className="small">Fills every term up to graduation.</p>}
-        {auto.on && (
-          <div className="auto-choices">
-            <div><label htmlFor={`${id}-grad`}>Graduate</label>
-              <select id={`${id}-grad`} value={graduation} onChange={(e) => graduate(e.target.value)}>
-                {!graduation && <option value="">Choose a term</option>}
-                {listed.map(({ term, fit }) => <option key={term} value={term} disabled={fit === 'too_soon' && term !== graduation}>{termName(term)}{FIT[fit]}</option>)}
-              </select>
-            </div>
-            <div><span id={`${id}-summer`}>Summer</span>
-              <button type="button" role="switch" className="switch" aria-label="Summer classes" aria-checked={auto.summers} onClick={() => dispatch({ type: 'auto', auto: { summers: !auto.summers } })}><i /></button>
-            </div>
-            <div role="group" aria-label="Co-op terms"><span>Co-op</span>
-              <span className="stepper">
-                <button type="button" aria-label="Fewer co-op terms" disabled={coops <= marked} title={marked && coops <= marked ? 'You marked these co-op terms yourself. Undo one below first.' : undefined} onClick={() => setCoops(coops - 1)}><Icon name="minus" size={14} /></button>
-                <output aria-live="polite">{coops}</output>
-                <button type="button" aria-label="More co-op terms" disabled={coops >= MAX_COOPS} onClick={() => setCoops(coops + 1)}><Icon name="plus" size={14} /></button>
-              </span>
-            </div>
-          </div>
-        )}
-        {auto.on && derived.plan?.ok && <Info label="About this plan" lines={notesOn(derived.plan, coops, transferCredits)} />}
-      </div>
-      {progress && <Building {...progress} />}
-      {auto.on && (
-        <div role="status" className="auto-status" data-hidden={!!progress}>
-          {!programs.length ? <p>Choose your program in Profile first, so there’s something to plan.</p>
-            : derived.plan ? <Verdict plan={derived.plan} graduation={graduation} choices={choices} coops={coops} stuck={stuck} graduate={graduate} />
-            : <p>Choose when you want to graduate to see your plan.</p>}
+    <div className="planner-place">
+      <div className="planner" ref={box} data-shape={shape} onKeyDown={(e) => { if (e.key === 'Escape' && open) { e.preventDefault(); close() } }}>
+        <div data-layer="pill" inert={shape !== 'pill'}>
+          <button type="button" className="planner-pill" ref={pill} aria-expanded={open} aria-controls={id} onClick={() => setOpen(true)}><Icon name="spark" size={18} />Auto plan</button>
         </div>
-      )}
-    </section>
+        <section data-layer="open" id={id} aria-label="Auto plan" inert={shape !== 'open'}>
+          {open && <Choices onClose={close} onCreate={() => { setOpen(false); onCreate() }} />}
+        </section>
+        <div data-layer="busy" inert={shape !== 'busy'}>
+          {progress && (
+            <div className="planner-busy" role="progressbar" aria-label="Creating your plan" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.ready}>
+              <span>Creating your plan…</span>
+              <span className="planner-bar"><i style={{ transform: `scaleX(${(progress.ready + 1) / (progress.total + 1)})` }} /></span>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
   )
 }
 
-const loadsOf = (plan: Plan) => plan.study
-  .map((t) => [...plan.attempts.filter((a) => isDraft(a) && a.term === t), ...(plan.slots[t] ?? [])].reduce((n, x) => n + x.credits, 0))
-  .filter((n) => n > 0)
+function Choices({ onClose, onCreate }: { onClose: () => void; onCreate: () => void }) {
+  const { state, dispatch } = useStore()
+  const toast = useToast()
+  const id = useId()
+  const [record] = useState(state)
+  const mine = useMemo(() => ownPart(record), [record])
+  const marked = Object.keys(mine.coop).length
+  // Filled in from what we already know: their date in Profile, and what they chose last time.
+  const [want, setWant] = useState<Wanted>(() => ({
+    summers: record.auto.summers, load: record.auto.load, coops: Math.max(record.auto.coops, marked), graduation: record.profile.graduation,
+  }))
+  const set = (w: Partial<Wanted>) => setWant((now) => ({ ...now, ...w }))
+  // The checks lag a moment behind the controls, so the controls never stick.
+  const asked = useDeferredValue(want)
+  const choices = useMemo(() => (record.programs.length ? graduationChoices(inputFor(record, asked), GRADUATION_TERMS) : []), [record, asked.summers, asked.coops, asked.load])
+  const soonest = choices.find((c) => c.fit === 'ok') ?? choices.find((c) => c.fit === 'heavy')
+  const graduation = want.graduation || soonest?.term || ''
+  const settled = asked === want
+  const chosen = asked.graduation || soonest?.term || ''
+  const built = useMemo(() => (chosen && record.programs.length ? createPlan(record, { ...asked, graduation: chosen }) : null), [record, asked, chosen])
+  const listed: Choice[] = !graduation || choices.some((c) => c.term === graduation) ? choices
+    : [...choices, { term: graduation, fit: 'ok' as const }].sort((a, b) => (a.term < b.term ? -1 : 1))
 
-const Building = ({ ready, total }: Progress) => (
-  <div className="building" role="progressbar" aria-label="Planning your terms" aria-valuemin={0} aria-valuemax={total} aria-valuenow={ready}>
-    <i style={{ transform: `scaleX(${(ready + 1) / (total + 1)})` }} />
-  </div>
-)
+  const create = () => {
+    const { plan, ...next } = createPlan(state, { ...want, graduation })
+    const before = { attempts: state.attempts, coop: state.coop, auto: state.auto, graduation: state.profile.graduation }
+    dispatch({ type: 'plan', ...next, graduation })
+    const added = next.attempts.filter(isDraft).length
+    // Once the terms are back, so it isn't talking over the progress bar.
+    window.setTimeout(() => toast(plan.ok ? `Plan created with ${plural(added, 'course')}.` : 'Plan created, but not everything fit. The rest is under Unassigned.', () => dispatch({ type: 'plan', ...before })), 1000)
+    onCreate()
+  }
 
-/** What the plan assumes. Nothing here needs fixing, so it waits behind the (i). */
-function notesOn(plan: Plan, coops: number, transferCredits: number) {
-  const loads = loadsOf(plan)
-  const [low, high] = [Math.min(...loads), Math.max(...loads)]
-  const passed = new Map(plan.attempts.filter((a) => a.state === 'completed').map((a) => [a.code, a]))
-  const total = earnedCredits(plan.attempts) + (transferCredits ?? 0)
-    + plan.attempts.filter((a) => a.state !== 'completed' && !(passed.has(a.code) && earnedCredits([passed.get(a.code)!]) > 0)).reduce((n, a) => n + a.credits, 0)
-    + Object.values(plan.slots).flat().reduce((n, s) => n + s.credits, 0)
-  return [
-    loads.length > 0 && `${plural(loads.length, 'study term')} of ${low === high ? low : `${low} to ${high}`} credits${coops > 0 ? `, plus ${plural(coops, 'co-op term')}` : ''}.`,
-    total > DEGREE_CREDITS + 3 && `You’d finish with about ${Math.round(total)} credits, because your major and minor together need more than ${DEGREE_CREDITS}.`,
-    loads.length > 0 && low < FULL_TIME && `Some terms are under ${FULL_TIME} credits, which SFU counts as part time.`,
-    coops > 0 && coops < 3 && 'SFU’s co-op designation needs 3 work terms.',
-    transferCredits > 0 && `We don’t know which courses ${transferCredits} of your transfer credits stand for, so some may be planned again.`,
-    'It can’t see which terms a course runs, if it has seats, or your future grades.',
-  ]
-}
-
-/** Says something only when there's something to do. A plan that works just tells screen readers. */
-function Verdict({ plan, graduation, choices, coops, stuck, graduate }: { plan: Plan; graduation: TermId; choices: Choice[]; coops: number; stuck: string[]; graduate: (t: TermId) => void }) {
-  const { state } = useStore()
-  const lighter = choices.find((c) => c.fit === 'ok' && c.term > graduation)
-  const soonest = choices.find((c) => c.fit !== 'too_soon')
-  const when = termName(graduation)
-
-  if (!plan.ok)
+  if (!record.programs.length)
     return (
-      <div className="auto-note bad">
-        <Icon name="warn" size={15} />
-        <p><b>{when} is too soon{coops > 0 && ` with ${plural(coops, 'co-op term')}`}.</b> {soonest ? `The earliest that fits is ${termName(soonest.term)}.` : 'No date we can plan for fits. Try fewer co-op terms or add summer classes.'}</p>
-        {soonest && <button type="button" className="pill-btn" onClick={() => graduate(soonest.term)}>Use {termName(soonest.term)}</button>}
+      <div className="planner-pane">
+        <Head onClose={onClose} />
+        <p>Choose your program in Profile first, so there’s something to plan.</p>
+        <Link className="btn block" to="/app/profile">Open Profile</Link>
       </div>
     )
-  const general = !programTitle(state.programs)
-  if (!stuck.length && !plan.heavy && !plan.gaps.length && !general) return <span className="sr-only">{when} works.</span>
+  return (
+    <form className="planner-pane" onSubmit={(e) => { e.preventDefault(); create() }}>
+      <Head onClose={onClose} />
+      <div className="planner-row"><label htmlFor={`${id}-grad`}>Graduate</label>
+        <select id={`${id}-grad`} value={graduation} onChange={(e) => set({ graduation: e.target.value })}>
+          {!graduation && <option value="">Choose a term</option>}
+          {listed.map(({ term, fit }) => <option key={term} value={term} disabled={fit === 'too_soon' && term !== graduation}>{termName(term)}{fit === 'too_soon' ? ' · too soon' : ''}</option>)}
+        </select>
+      </div>
+      <fieldset className="planner-row"><legend>Course load</legend>
+        <div className="segments">
+          {LOADS.map((n) => <label key={n}><input type="radio" name={`${id}-load`} checked={want.load === n} onChange={() => set({ load: n })} /><span>{n}</span></label>)}
+        </div>
+        <small>Most credits in a term. {want.load === NORMAL_LOAD ? 'SFU recommends 15.' : want.load > NORMAL_LOAD ? 'This is SFU’s maximum.' : want.load < 12 ? 'The least that counts as full time.' : ''}</small>
+      </fieldset>
+      <div className="planner-row"><span id={`${id}-summer`}>Summer classes</span>
+        <button type="button" role="switch" className="switch" aria-labelledby={`${id}-summer`} aria-checked={want.summers} onClick={() => set({ summers: !want.summers })}><i /></button>
+      </div>
+      <div className="planner-row" role="group" aria-label="Co-op terms"><span>Co-op terms</span>
+        <span className="stepper">
+          <button type="button" aria-label="Fewer co-op terms" disabled={want.coops <= marked} title={marked && want.coops <= marked ? 'You marked these co-op terms yourself. Undo one below first.' : undefined} onClick={() => set({ coops: want.coops - 1 })}><Icon name="minus" size={14} /></button>
+          <output aria-live="polite">{want.coops}</output>
+          <button type="button" aria-label="More co-op terms" disabled={want.coops >= MAX_COOPS} onClick={() => set({ coops: want.coops + 1 })}><Icon name="plus" size={14} /></button>
+        </span>
+      </div>
+      <div className="planner-check" role="status" data-stale={!settled}>{built && <Check plan={built.plan} when={chosen} want={asked} choices={choices} pick={(g) => set({ graduation: g })} />}</div>
+      <button type="submit" className="btn block" disabled={!graduation}>Create plan</button>
+    </form>
+  )
+}
+
+const Head = ({ onClose }: { onClose: () => void }) => (
+  <div className="row between"><h2>Auto plan</h2><button type="button" className="x" aria-label="Close auto plan" onClick={onClose}><Icon name="close" size={16} /></button></div>
+)
+
+/** What these choices lead to, before anything changes. */
+function Check({ plan, when, want, choices, pick }: { plan: ReturnType<typeof createPlan>['plan']; when: TermId; want: Wanted; choices: Choice[]; pick: (t: TermId) => void }) {
+  const { state } = useStore()
+  const loads = plan.study.map((t) => [...plan.attempts.filter((a) => isDraft(a) && a.term === t), ...(plan.slots[t] ?? [])].reduce((n, x) => n + x.credits, 0)).filter((n) => n > 0)
+  const better = plan.ok ? choices.find((c) => c.fit === 'ok' && c.term > when) : (choices.find((c) => c.fit === 'ok') ?? choices.find((c) => c.fit === 'heavy'))
+  const use = better && <button type="button" className="pill-btn" onClick={() => pick(better.term)}>Use {termName(better.term)}</button>
   return (
     <>
-      {stuck.length > 0 && <div className="auto-note bad"><Icon name="warn" size={15} /><p><b>{stuck.join(', ')}</b> {stuck.length === 1 ? 'needs a prerequisite first. Move it later, or unpin it if it’s pinned.' : 'need prerequisites first. Move them later, or unpin the pinned ones.'}</p></div>}
-      {plan.heavy && (
-        <div className="auto-note"><Icon name="warn" size={15} /><p><b>{when} is heavy:</b> up to {Math.max(...loadsOf(plan))} credits a term. SFU recommends {NORMAL_LOAD} and allows {MAX_LOAD}.</p>
-          {lighter && <button type="button" className="pill-btn" onClick={() => graduate(lighter.term)}>Lighter: {termName(lighter.term)}</button>}</div>
-      )}
-      {plan.gaps.length > 0 && <div className="auto-note"><Icon name="warn" size={15} /><p><b>Not in this plan:</b> {plan.gaps.join(', ')}. Courses alone can’t finish {plan.gaps.length === 1 ? 'it' : 'these'}. See Requirement areas for why.</p></div>}
-      {general && <p>This only plans SFU’s general degree rules, because we don’t have your major yet.</p>}
+      {!plan.ok ? <Note bad action={use}><b>{termName(when)} is too soon.</b>{!better && ' No date fits. Try fewer co-op terms or add summers.'}</Note>
+        : plan.heavy ? <Note action={use}><b>{termName(when)} needs up to {Math.max(...loads)} credits</b> in a term, not {want.load}.</Note>
+        : <p className="planner-ok"><Icon name="check" size={15} />{loads.length ? `${termName(when)} works: ${plural(loads.length, 'study term')}, up to ${Math.max(...loads)} credits.` : 'Nothing left to place.'}</p>}
+      {plan.gaps.length > 0 && <Note>Courses alone can’t finish: {plan.gaps.join(', ')}. See Requirement areas.</Note>}
+      {!programTitle(state.programs) && <Note>This only covers SFU’s general degree rules, because we don’t have your major yet.</Note>}
     </>
   )
 }
+
+const Note = ({ bad, action, children }: { bad?: boolean; action?: React.ReactNode; children: React.ReactNode }) => (
+  <div className={`auto-note ${bad ? 'bad' : ''}`}><Icon name="warn" size={15} /><p>{children}</p>{action}</div>
+)

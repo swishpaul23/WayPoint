@@ -95,7 +95,7 @@ TEST_DATABASE_URL=postgres://postgres@localhost:5432/empty_db npm test
 - SFU sign-in (CAS). Google only.
 - Marking which grades came from a transcript. Everything saved from the app counts as typed in, because the student can edit it first.
 - Advisor chat. The page helps a student word a question and links to SFU's advising pages. Nothing is sent or saved.
-- Real terms and seats in auto plan. It places courses by prerequisites and credits only.
+- Seats in auto plan. It places courses by prerequisites, credits and the terms SFU normally offers them, which is a pattern and not a promise.
 - The search-backed chatbot. Course help uses fixed answers.
 - Honours and joint majors, most minors, and any major besides Business, Computing Science, Psychology, Criminology, Economics, Communication, Biomedical Physiology, Kinesiology, Biological Sciences and Health Sciences. Students in others see "not checked yet".
 - Prerequisites outside BUS, CMPT, PSYC, CRIM, ECON, CMNS, BPK, BISC and HSCI, apart from courses a major names. The rest say they haven't been checked.

@@ -37,7 +37,7 @@ export const SAMPLE_ATTEMPTS: Attempt[] = [
   // The D shows how a low grade is explained and what it blocks.
   ...done('2026-1', [['BUS 207', 'Managerial Economics', 3, 'B', 'Q'], ['BUS 240', 'Introduction to Innovation', 3, 'A-', 'B-Soc'], ['BUS 254', 'Managerial Accounting I', 3, 'D', 'Q'], ['CMPT 225', 'Data Structures and Programming', 3, 'B', 'Q'], ['IS 101', 'Global Challenges of the 21st Century: An Introduction to International Studies', 3, 'A-', 'B-Hum B-Soc']]),
   ...as('enrolled', '2026-7', [['BUS 275', 'Business in a Sustainable Society', 3], ['BUS 343', 'Introduction to Marketing', 3], ['CMPT 354', 'Database Systems I', 3], ['CMNS 110', 'Introduction to Communication Studies', 3]]),
-  ...as('draft', '2027-1', [['BUS 254', 'Managerial Accounting I', 3], ['BUS 360W', 'Business Communication', 4], ['CMPT 310', 'Introduction to Artificial Intelligence', 3]]),
+  ...as('draft', '2027-1', [['BUS 254', 'Managerial Accounting I', 3], ['BUS 360W', 'Business Communication', 4], ['CMPT 353', 'Computational Data Science', 3]]),
 ]
 
 export const DEGREE_CREDITS = 120

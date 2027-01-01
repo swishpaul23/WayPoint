@@ -18,7 +18,7 @@ const SUGGESTIONS = [['CMPT', 'All Computing Science'], ['CMPT 354', 'Database S
 export function Explorer() {
   const [params, setParams] = useSearchParams()
   const { open } = useCourse()
-  const { derived } = useStore()
+  const { state, derived } = useStore()
   const [popular, setPopular] = useState(true)
   const query = params.get('q') ?? ''
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
@@ -32,7 +32,7 @@ export function Explorer() {
   const looking = words.length > 0 || active > 0
   const { newest, runsIn } = useMemo(() => timetable(CATALOG), [])
   const gaps = openWqb(derived.sources, derived.programs)
-  const results = looking ? filterCourses(CATALOG, filters, runsIn, gaps, onRecord(derived.attempts)).filter((c) => words.every((w) => `${c.code} ${c.title}`.toLowerCase().includes(w))) : []
+  const results = looking ? filterCourses(CATALOG, filters, runsIn, gaps, onRecord(state.attempts)).filter((c) => words.every((w) => `${c.code} ${c.title}`.toLowerCase().includes(w))) : []
   // Back to the first page whenever the search changes.
   const asked = `${query}|${JSON.stringify(filters)}`
   const [page, setPage] = useState({ asked, shown: PAGE })

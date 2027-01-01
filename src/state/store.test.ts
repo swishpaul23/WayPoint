@@ -1,42 +1,100 @@
 import { beforeAll, describe, expect, it } from 'vitest'
-import { setCatalog } from '../data/catalog'
+import type { StudentRecord } from '../../server/record'
+import { findCourse, programsFor, setCatalog } from '../data/catalog'
 import { SAMPLE_ADMITTED, SAMPLE_ATTEMPTS, SAMPLE_PROFILE, SAMPLE_PROGRAMS } from '../data/sample'
 import { DEMO_CATALOG } from '../demo/catalog'
-import { initial, planOf, reducer, rulesOf, type State } from './store'
+import { suggest } from '../data/suggest'
+import { AUTO_OFF } from '../engine/autoplan'
+import { checkPlacement } from '../engine/rules'
+import { createPlan } from './createPlan'
+import { initial, reducer, rulesOf, seasonal, standInsOf, type State } from './store'
 
 beforeAll(() => setCatalog(DEMO_CATALOG))
 
 // The app starts blank when accounts are set up, as they are in the production build. So name the student here.
 const sample: State = { ...initial, profile: SAMPLE_PROFILE, attempts: SAMPLE_ATTEMPTS, programs: SAMPLE_PROGRAMS, admittedTo: SAMPLE_ADMITTED }
 
-const on = (s: State): State => reducer(s, { type: 'auto', auto: { on: true } })
-const termOf = (s: State, code: string) => planOf(s).attempts.find((a) => a.state === 'draft' && a.code === code)?.term
+const want = { graduation: '2028-7', summers: false, coops: 0, load: 15 }
+const planned = (s: State, over = {}): State => {
+  const { plan: _, ...next } = createPlan(s, { ...want, ...over })
+  return reducer(s, { type: 'plan', ...next, graduation: want.graduation })
+}
+const termOf = (s: State, code: string) => s.attempts.find((a) => a.state === 'draft' && a.code === code)?.term
+const problems = (s: State) => s.attempts.filter((a) => a.state === 'draft' && a.term && findCourse(a.code)
+  && checkPlacement(findCourse(a.code)!, a.term, { ...rulesOf(s), attempts: [...rulesOf(s).attempts, ...standInsOf(s.auto.slots)] }).light === 'red').map((a) => a.code)
 
-describe('auto plan in the app', () => {
-  it('changes nothing until it is on, and nothing is left behind when it is off', () => {
-    expect(planOf(sample).plan).toBeNull()
-    expect(planOf(sample).attempts).toBe(sample.attempts)
-    const off = reducer(on(sample), { type: 'auto', auto: { on: false } })
-    expect(off.attempts).toEqual(sample.attempts)
+describe('creating a plan', () => {
+  it('saves courses as ordinary drafts, and keeps what the student already put in', () => {
+    const s = planned(sample)
+    expect(termOf(s, 'BUS 312')).toBeTruthy()
+    expect(termOf(s, 'BUS 254')).toBe('2027-1')
+    expect(s.auto.added).toContain('BUS 312')
+    expect(s.auto.added).not.toContain('BUS 254')
+    expect(s.auto.slots.length).toBeGreaterThan(0)
+    expect(s.attempts.filter((a) => a.state !== 'draft')).toEqual(sample.attempts.filter((a) => a.state !== 'draft'))
   })
-  it('makes a new plan when the graduation term changes', () => {
-    const later = reducer(on(sample), { type: 'profile', profile: { graduation: '2030-1' } })
-    expect(planOf(later).upcoming.at(-1)).toBe('2030-1')
-    expect(planOf(later).attempts).not.toEqual(planOf(on(sample)).attempts)
+  it('moves a course that was placed before its prerequisites', () => {
+    expect(problems(sample)).toContain('BUS 360W')
+    expect(problems(planned(sample))).toEqual([])
   })
-  it('keeps a course where the student drags it', () => {
-    const moved = reducer(on(sample), { type: 'moveDraft', code: 'BUS 312', term: '2028-1' })
-    expect(termOf(moved, 'BUS 312')).toBe('2028-1')
-    expect(moved.attempts.some((a) => a.code === 'BUS 312')).toBe(true)
+  it('replaces the last plan instead of piling up, but keeps a course the student moved', () => {
+    const first = planned(sample)
+    const again = planned(first)
+    expect(again.attempts.length).toBe(first.attempts.length)
+    expect(again.auto.slots).toEqual(first.auto.slots)
+    const moved = reducer(first, { type: 'moveItem', id: 'BUS 478', term: '2028-7', order: ['BUS 478'] })
+    expect(moved.auto.added).not.toContain('BUS 478')
+    expect(termOf(planned(moved), 'BUS 478')).toBe('2028-7')
   })
-  it('swaps a co-op term it placed for the one the student marks', () => {
-    const s = reducer(on(sample), { type: 'auto', auto: { coops: 1 } })
-    expect(Object.keys(planOf(s).coop)).toEqual([expect.stringMatching(/-4$/)])
-    const marked = reducer(s, { type: 'startCoop', term: '2027-7' })
-    expect(Object.keys(planOf(marked).coop)).toEqual(['2027-7'])
+  it('moves nothing else when the student moves one course', () => {
+    const s = planned(sample)
+    const moved = reducer(s, { type: 'moveItem', id: 'BUS 312', term: '2028-1', order: ['BUS 312'] })
+    expect(moved.attempts.filter((a) => a.code !== 'BUS 312')).toEqual(s.attempts.filter((a) => a.code !== 'BUS 312'))
   })
-  it('waits for a graduation term', () => {
-    expect(planOf(reducer(on(sample), { type: 'profile', profile: { graduation: '' } })).plan).toBeNull()
+  it('follows the course load asked for', () => {
+    const s = createPlan(sample, { ...want, graduation: '2030-7', load: 12 })
+    const loads = s.plan.study.map((t) => [...s.attempts, ...s.auto.slots].filter((x) => x.term === t).reduce((n, x) => n + x.credits, 0))
+    expect(s.plan).toMatchObject({ ok: true, heavy: false })
+    expect(Math.max(...loads)).toBeLessThanOrEqual(12)
+  })
+  it('adds co-op terms, and the next plan can drop them', () => {
+    const s = planned(sample, { coops: 1 })
+    expect(Object.keys(s.coop)).toEqual([expect.stringMatching(/-4$/)])
+    expect(planned(s).coop).toEqual({})
+    const kept = reducer(s, { type: 'pickCoopCourse', term: Object.keys(s.coop)[0]!, course: 'CO-OP 1 · Practicum I' })
+    expect(Object.keys(planned(kept, { coops: 1 }).coop)).toEqual(Object.keys(s.coop))
+  })
+  it('doesn’t reach into engineering for a prerequisite the student’s own programs cover', () => {
+    expect(planned(sample).attempts.map((a) => a.code)).not.toContain('ENSC 280')
+  })
+  it('loads settings saved before plans were kept', () => {
+    const old = { profile: SAMPLE_PROFILE, attempts: [], coop: {}, overrides: {}, auto: { on: true, summers: true, coops: 1 } } as unknown as StudentRecord
+    expect(reducer(sample, { type: 'hydrate', name: 'x', record: old }).auto).toMatchObject({ summers: true, load: 15, slots: [] })
+  })
+})
+
+describe('open choices', () => {
+  const ideasFor = (s: State) => suggest(s.auto.slots, programsFor(s.programs, s.profile.admitted, s.admittedTo), { ...rulesOf(s), attempts: [...rulesOf(s).attempts, ...standInsOf(s.auto.slots)] }, seasonal())
+  it('suggests courses that count, run that term, and aren’t planned already', () => {
+    const s = planned(sample)
+    const ideas = ideasFor(s)
+    const mine = new Set(s.attempts.filter((a) => a.grade !== 'D').map((a) => a.code))
+    for (const slot of s.auto.slots) {
+      const codes = ideas.get(slot.code)!.map((x) => x.course.code)
+      expect(codes.length, slot.area).toBeGreaterThan(0)
+      for (const code of codes) { expect(mine.has(code), code).toBe(false); expect(seasonal()(code, slot.term!), `${code} ${slot.term}`).toBe(true) }
+    }
+    const people = s.auto.slots.find((x) => x.area === 'Managing people')!
+    expect(ideas.get(people.code)!.map((x) => x.course.code).every((c) => ['BUS 374', 'BUS 381'].includes(c))).toBe(true)
+  })
+  it('turns a choice into the course picked for it', () => {
+    const s = planned(sample)
+    const slot = s.auto.slots.find((x) => x.area === 'Managing people')!
+    const next = reducer(s, { type: 'addDraft', code: 'BUS 381', term: slot.term, slot: slot.code })
+    expect(next.auto.slots).toHaveLength(s.auto.slots.length - 1)
+    expect(termOf(next, 'BUS 381')).toBe(slot.term)
+    // Adding it from the explorer answers the same choice.
+    expect(reducer(s, { type: 'addDraft', code: 'BUS 381', term: '2028-7' }).auto.slots.some((x) => x.area === 'Managing people')).toBe(false)
   })
 })
 
@@ -52,7 +110,7 @@ describe('programs', () => {
     expect(rulesOf({ ...sample, programs: ['sfu-major', 'cmpt-minor'], admittedTo: {} }).programs).not.toContain('beedie')
   })
   it('loads a record saved before programs existed', () => {
-    const { programs: _p, admittedTo: _a, ...old } = { profile: SAMPLE_PROFILE, attempts: [], coop: {}, overrides: {}, auto: { on: false, summers: false, coops: 0 }, programs: [], admittedTo: {} }
+    const { programs: _p, admittedTo: _a, ...old } = { profile: SAMPLE_PROFILE, attempts: [], coop: {}, overrides: {}, auto: AUTO_OFF, programs: [], admittedTo: {} }
     expect(reducer(sample, { type: 'hydrate', name: 'x', record: old })).toMatchObject({ programs: [], admittedTo: {} })
   })
 })

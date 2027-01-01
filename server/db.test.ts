@@ -30,7 +30,7 @@ const record: StudentRecord = {
   ],
   coop: { '2027-4': { course: null }, '2027-7': { course: 'CO-OP 1 · Practicum I' } },
   overrides: { 'cs-major:BUS 312': 'electives' },
-  auto: { on: true, summers: false, coops: 2 },
+  auto: { on: true, summers: false, coops: 2, load: 12, slots: [{ code: 'BUS 4XX (1)', area: 'Three 400 division business courses', from: 'bus-major/ud-400', credits: 3, term: '2028-1' }], added: ['BUS 312'], coopTerms: ['2027-4'], order: ['BUS 312', '#BUS 4XX (1)'] },
   programs: [],
   admittedTo: { beedie: '2025-7' },
 }
