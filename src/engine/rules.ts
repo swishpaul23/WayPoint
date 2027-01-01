@@ -328,7 +328,7 @@ export function termChoices(course: Course, target: Course, terms: TermId[], ctx
   const targetTerm = attemptsOf(target.code, ctx).find((a) => a.state === 'draft')?.term
   return terms.map((term) => {
     const coop = coopTerms.includes(term)
-    const full = coop && !coopRoom(rest.filter((a) => a.state === 'draft' && a.term === term), course).ok
+    const full = coop && !coopRoom(rest.filter((a) => a.state !== 'completed' && a.term === term), course).ok
     if (full) return { term, full, note: 'Co-op term, full' }
     const placed: Attempt = { code: course.code, title: course.title, credits: course.credits, term, state: 'draft' }
     const late = targetTerm && checkPlacement(target, targetTerm, { ...ctx, attempts: [...rest, placed] }).reasons

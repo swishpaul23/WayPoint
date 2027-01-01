@@ -6,7 +6,7 @@ import { termName } from '../engine/terms'
 import type { TermId } from '../engine/types'
 import { ownPart, type Checked, type Wanted } from '../state/createPlan'
 import { askPlan, useChecked } from '../state/planner'
-import { isDraft, useStore } from '../state/store'
+import { isAhead, useStore } from '../state/store'
 import { Icon } from './Icon'
 import type { Creating } from './useCreate'
 import { useMagnet } from './useMagnet'
@@ -149,7 +149,7 @@ const Head = ({ onClose }: { onClose: () => void }) => (
 function Check({ checked: { next, graduation, moved, keepWith }, asked, load, fresh, keep }: { checked: Checked; asked: TermId | ''; load: number; fresh: boolean; keep: (load: number) => void }) {
   const { state } = useStore()
   const { plan, shifted } = next
-  const loads = plan.study.map((t) => [...plan.attempts.filter((a) => isDraft(a) && a.term === t), ...(plan.slots[t] ?? [])].reduce((n, x) => n + x.credits, 0)).filter((n) => n > 0)
+  const loads = plan.study.map((t) => [...plan.attempts.filter((a) => isAhead(a) && a.term === t), ...(plan.slots[t] ?? [])].reduce((n, x) => n + x.credits, 0)).filter((n) => n > 0)
   const when = termName(graduation)
   return (
     <>

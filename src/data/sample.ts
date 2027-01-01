@@ -1,7 +1,7 @@
+import { CURRENT_TERM } from './calendar'
 import { nextTerm, termRange } from '../engine/terms'
 import type { Attempt, Grade, Mark, TermId } from '../engine/types'
 
-export const CURRENT_TERM: TermId = '2026-7'
 export const GRADUATION_TERMS = termRange(nextTerm(CURRENT_TERM), '2032-7')
 
 export type Profile = {
@@ -45,8 +45,8 @@ export const SAMPLE_ATTEMPTS: Attempt[] = [
 export const DEGREE_CREDITS = 120
 export const GRAD_GPA = 2
 
-/** Real dates, from sfu.ca/students/deadlines. A term with no date here shows nothing. */
-export const ADD_DEADLINES: Record<TermId, string> = { '2027-1': 'January 11, 2027' }
+/** The last day to add classes, from sfu.ca/students/deadlines. A term with no date here shows nothing. */
+export const ADD_DEADLINES: Record<TermId, string> = { '2027-1': '2027-01-11' }
 
 /** Fall 2026 meetings. Days: 0 Monday to 4 Friday. Times in minutes after midnight. */
 export type Meeting = { code: string; section: string; room: string; days: number[]; start: number; end: number }

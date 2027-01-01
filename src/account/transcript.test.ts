@@ -50,6 +50,11 @@ describe('reading a transcript into the plan', () => {
     expect(merged.filter((a) => a.state === 'draft').map((a) => a.code)).toEqual(['BUS 360W', 'CMPT 225'])
     expect(merged.some((a) => a.code === 'Y 100')).toBe(false)
   })
+  it('keeps courses marked as enrolled for the coming term, listed or not', () => {
+    const mark = (code: string): Attempt => ({ code, title: code, credits: 3, term: '2027-1', state: 'enrolled' })
+    const listed: Attempt = { ...mark('BUS 254'), state: 'draft' }
+    expect(mergePlan([listed], [mark('BUS 254'), mark('BUS 303')]).map((a) => [a.code, a.state])).toEqual([['BUS 254', 'enrolled'], ['BUS 303', 'enrolled']])
+  })
   it('keeps transfer courses, which a transcript never lists', () => {
     const moved = fromReport([{ code: 'BISC 1XX', title: 'Biology', units: 3, designations: [], term: '2024-7', grade: 'A' }, { code: 'ECON 103', title: 'Micro', units: 3, designations: ['Q'], term: '2024-7', grade: 'ZZ' }])
     expect(moved.map((a) => a.grade)).toEqual(['A', 'CR'])

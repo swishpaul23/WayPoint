@@ -90,6 +90,41 @@ describe('creating a plan', () => {
   })
 })
 
+describe('courses the student enrolled in', () => {
+  const enrol = (s: State, ...codes: string[]) => codes.reduce((x, code) => reducer(x, { type: 'enrol', code, on: true }), s)
+  const load = (s: { attempts: State['attempts']; auto: State['auto'] }, term: string) => [...s.attempts, ...s.auto.slots].filter((x) => x.term === term).reduce((n, x) => n + x.credits, 0)
+  const stateOf = (s: { attempts: State['attempts'] }, code: string) => s.attempts.filter((a) => a.code === code && a.state !== 'completed').map((a) => [a.state, a.term])
+
+  it('marks and unmarks a course in the next term, and no other', () => {
+    const s = enrol(sample, 'BUS 254')
+    expect(stateOf(s, 'BUS 254')).toEqual([['enrolled', '2027-1']])
+    expect(stateOf(reducer(s, { type: 'enrol', code: 'BUS 254', on: false }), 'BUS 254')).toEqual([['draft', '2027-1']])
+    const later = reducer(sample, { type: 'moveDraft', code: 'BUS 254', term: '2027-7' })
+    expect(enrol(later, 'BUS 254')).toEqual(later)
+  })
+  it('never moves them in a new plan, and counts their credits', () => {
+    // BUS 360W needs BUS 300 first, which is for SFU to worry about once they've let the student in.
+    const s = enrol(sample, 'BUS 360W', 'CMPT 353', 'BUS 254')
+    for (const load_ of [9, 12, 15]) {
+      const made = createPlan(s, { ...want, graduation: '2031-7', load: load_ })
+      expect(stateOf(made, 'BUS 360W')).toEqual([['enrolled', '2027-1']])
+      expect(load(made, '2027-1')).toBeLessThanOrEqual(Math.max(load_, 10))
+      expect(made.plan.ok).toBe(true)
+    }
+  })
+  it('keeps them when the last plan put them there', () => {
+    const first = planned(sample)
+    const code = first.auto.added.find((c) => termOf(first, c) === '2027-1')!
+    const again = planned(enrol(first, code))
+    expect(stateOf(again, code)).toEqual([['enrolled', '2027-1']])
+  })
+  it('doesn’t add the same course twice, or move it with the rest', () => {
+    const s = enrol(sample, 'BUS 254')
+    expect(reducer(s, { type: 'addDraft', code: 'BUS 254', term: '2027-7' })).toEqual(s)
+    expect(stateOf(reducer(s, { type: 'moveDraft', code: 'BUS 254', term: null }), 'BUS 254')).toEqual([['enrolled', '2027-1']])
+  })
+})
+
 describe('open choices', () => {
   const ideasFor = (s: State) => suggest(s.auto.slots, programsFor(s.programs, s.profile.admitted, s.admittedTo), { ...rulesOf(s), attempts: [...rulesOf(s).attempts, ...standInsOf(s.auto.slots)] }, seasonal())
   it('suggests courses that count, run that term, and aren’t planned already', () => {

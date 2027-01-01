@@ -1,3 +1,4 @@
+import { isAhead, isEnrolledAhead } from '../state/planning'
 import { ALL_GRADES } from '../engine/grades'
 import { termName } from '../engine/terms'
 import type { Attempt, TermId } from '../engine/types'
@@ -62,9 +63,14 @@ export const fromReport = (courses: Moved[]): Attempt[] => courses.map((c) => ({
 export const isMoved = (a: Attempt) => a.atSfu === false
 export const unitsMoved = (as: Attempt[]) => as.filter(isMoved).reduce((n, a) => n + a.credits, 0)
 
-/** A newer transcript replaces past and current courses. Planned ones stay unless it now lists them, and it never lists transfer courses. */
-export function mergePlan(read: Attempt[], existing: Attempt[]): Attempt[] {
+/**
+ * A newer transcript replaces past and current courses. Planned ones stay unless it now lists them, and it never lists transfer courses.
+ * A course the student marked as enrolled stays marked, since the transcript may be from before they registered.
+ */
+export function mergePlan(transcript: Attempt[], existing: Attempt[]): Attempt[] {
+  const marked = new Set(existing.filter(isEnrolledAhead).map((a) => `${a.code}|${a.term}`))
+  const read = transcript.map((a) => (a.state === 'draft' && marked.has(`${a.code}|${a.term}`) ? { ...a, state: 'enrolled' as const } : a))
   const settled = new Set(read.filter((a) => a.state !== 'completed').map((a) => a.code))
   const placed = new Set(read.map((a) => `${a.code}|${a.term}`))
-  return [...read, ...existing.filter((a) => isMoved(a) || a.state === 'draft' && !settled.has(a.code) && !placed.has(`${a.code}|${a.term}`))]
+  return [...read, ...existing.filter((a) => isMoved(a) || isAhead(a) && !settled.has(a.code) && !placed.has(`${a.code}|${a.term}`))]
 }

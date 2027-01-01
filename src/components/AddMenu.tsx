@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { coopRoom } from '../engine/rules'
 import { termName } from '../engine/terms'
 import type { Course } from '../engine/types'
-import { isDraft, useStore } from '../state/store'
+import { isAhead, isDraft, isEnrolledAhead, useStore } from '../state/store'
 import { Icon } from './Icon'
 
 export function AddMenu({ course, solid = false }: { course: Course; solid?: boolean }) {
@@ -35,6 +35,7 @@ export function AddMenu({ course, solid = false }: { course: Course; solid?: boo
     box.current?.querySelector('button')?.focus()
   }
 
+  if (state.attempts.some((a) => isEnrolledAhead(a) && a.code === course.code)) return <span className="enrolled-tag"><Icon name="check" size={13} />Enrolled</span>
   return (
     <div
       className={`add-wrap ${solid ? 'wide' : ''}`}
@@ -55,7 +56,7 @@ export function AddMenu({ course, solid = false }: { course: Course; solid?: boo
           <div className="menu-title">{draft ? 'Move to' : 'Add to draft'}</div>
           <button type="button" onClick={() => add(null)}>Unassigned (place later)</button>
           {derived.upcoming.map((term) => {
-            const inTerm = state.attempts.filter((a) => isDraft(a) && a.term === term && a.code !== course.code)
+            const inTerm = state.attempts.filter((a) => isAhead(a) && a.term === term && a.code !== course.code)
             const room = state.coop[term] ? coopRoom(inTerm, course) : { ok: true }
             return (
               <button type="button" key={term} disabled={!room.ok} onClick={() => add(term)}>

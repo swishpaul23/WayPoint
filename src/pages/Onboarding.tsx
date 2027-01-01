@@ -10,7 +10,8 @@ import { Icon } from '../components/Icon'
 import { ProgramPicker } from '../components/ProgramPicker'
 import { FINISH_MS, ReadProgress } from '../components/ReadProgress'
 import { findCourse, guessPrograms } from '../data/catalog'
-import { GRADUATION_TERMS, CURRENT_TERM, SAMPLE_ADMITTED, SAMPLE_ATTEMPTS, SAMPLE_PROFILE, SAMPLE_PROGRAMS, type Profile } from '../data/sample'
+import { CURRENT_TERM } from '../data/calendar'
+import { GRADUATION_TERMS, SAMPLE_ADMITTED, SAMPLE_ATTEMPTS, SAMPLE_PROFILE, SAMPLE_PROGRAMS, type Profile } from '../data/sample'
 import { earnedCredits, GRADES } from '../engine/grades'
 import { termName, termRange } from '../engine/terms'
 import type { Attempt } from '../engine/types'
@@ -269,7 +270,7 @@ const TITLES: Record<Kind, string> = { completed: 'Completed courses', enrolled:
 function Review({ kind, admitted, courses, onChange, onClose }: { kind: Kind; admitted: string; courses: Attempt[]; onChange: (c: Attempt[]) => void; onClose: () => void }) {
   const [code, setCode] = useState('')
   const [credits, setCredits] = useState('3')
-  const [term, setTerm] = useState(kind === 'enrolled' ? CURRENT_TERM : kind === 'moved' ? admitted : '2026-4')
+  const [term, setTerm] = useState(kind === 'enrolled' ? CURRENT_TERM : kind === 'moved' ? admitted : PAST_TERMS[0]!)
   const [error, setError] = useState('')
   const rows = courses.filter((c) => isKind(c, kind))
   const add = () => {
