@@ -77,9 +77,11 @@ function autoPlan(v: unknown): StudentRecord['auto'] {
   }
   return {
     on, summers, coops, load,
-    slots: list(slots, 'open choices', 100).map((x) => {
+    slots: list(slots, 'open choices', 100).flatMap((x) => {
       const s = object(x, 'open choice')
-      return { code: text(s.code, 'open choice code', 40), area: text(s.area, 'open choice area'), from: text(s.from, 'open choice requirement', 120), credits: units(s.credits, 'open choice credits', 15), term: s.term === null ? null : term(s.term, 'open choice term') }
+      // Saved by a version that let choices wait outside a term.
+      if (s.term === null) return []
+      return [{ code: text(s.code, 'open choice code', 40), area: text(s.area, 'open choice area'), from: text(s.from, 'open choice requirement', 120), credits: units(s.credits, 'open choice credits', 15), term: term(s.term, 'open choice term') }]
     }),
     added: list(added, 'planned courses', MAX_ITEMS).map((x) => text(x, 'planned course', 40)),
     coopTerms: list(coopTerms, 'planned co-op terms', 60).map((x) => term(x, 'planned co-op term')),

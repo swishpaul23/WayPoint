@@ -38,8 +38,8 @@ export type Slot = {
   /** "programId/areaId" of the requirement it's for. Empty when it's a choice between prerequisites, which `area` names. */
   from: string
 }
-/** null means it didn't fit in any term. */
-export type PlanSlot = Slot & { term: TermId | null }
+/** Always in a term, where its suggestions are shown. It isn't a course, so it can't wait under Unassigned. */
+export type PlanSlot = Slot & { term: TermId }
 
 export type PlanInput = {
   programs: Program[]

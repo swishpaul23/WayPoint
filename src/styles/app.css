@@ -164,6 +164,7 @@ button.course-row:hover .grow { text-decoration: underline; text-underline-offse
 .tray-item { padding-bottom: 8px; cursor: grab; }
 .tray-row { display: flex; align-items: center; gap: 8px; padding: 0 8px 0 0; border: 1px solid transparent; border-radius: 12px; background: var(--sunken); cursor: grab; }
 .tray-row > button:first-child { flex: 1; min-width: 0; padding: 8px 0 8px 12px; font-weight: 500; }
+.tray-row > button:focus-visible { outline-offset: -2px; border-radius: 12px; }
 .tray-row small { display: block; font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tray-row[data-picked='true'] { border-color: var(--red); background: var(--tint); }
 

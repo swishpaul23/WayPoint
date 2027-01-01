@@ -66,7 +66,7 @@ export function createPlan(s: Planned, want: Wanted): Created {
       on: true, summers: want.summers, coops: want.coops, load: want.load, order: [],
       added: drafts.filter((a) => !before.has(a.code)).map((a) => a.code),
       coopTerms: plan.autoCoop,
-      slots: [...Object.entries(plan.slots).flatMap(([term, all]) => all.map((x) => ({ ...x, term }))), ...plan.unplaced.map((x) => ({ ...x, term: null }))],
+      slots: Object.entries(plan.slots).flatMap(([term, all]) => all.map((x) => ({ ...x, term }))),
     },
   }
 }

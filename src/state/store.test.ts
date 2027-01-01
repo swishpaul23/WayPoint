@@ -139,6 +139,24 @@ describe('open choices', () => {
     const people = s.auto.slots.find((x) => x.area === 'Managing people')!
     expect(ideas.get(people.code)!.map((x) => x.course.code).every((c) => ['BUS 374', 'BUS 381'].includes(c))).toBe(true)
   })
+  it('only ever sits in a term, never under Unassigned', () => {
+    const tight = createPlan(sample, { graduation: '2027-7', summers: false, coops: 0, load: 9 })
+    expect(tight.plan.unplaced.length).toBeGreaterThan(0)
+    expect(tight.auto.slots.every((x) => x.term)).toBe(true)
+    const s = planned(sample)
+    const id = `#${s.auto.slots[0]!.code}`
+    expect(reducer(s, { type: 'moveItem', id, term: null, order: [] }).auto.slots).toEqual(s.auto.slots)
+    const old = { ...s, auto: { ...s.auto, slots: [...s.auto.slots, { ...s.auto.slots[0]!, code: 'OLD 1XX', term: null }] } } as unknown as StudentRecord
+    expect(reducer(sample, { type: 'hydrate', name: 'x', record: old }).auto.slots).toEqual(s.auto.slots)
+  })
+  it('moves to a later term with room when its term becomes co-op', () => {
+    const s = { ...planned(sample), profile: { ...SAMPLE_PROFILE, graduation: '2029-7' } }
+    const slot = s.auto.slots.find((x) => x.term === '2027-1')!
+    const after = reducer(s, { type: 'startCoop', term: '2027-1' })
+    const moved = after.auto.slots.find((x) => x.code === slot.code)!
+    expect(moved.term > '2027-1').toBe(true)
+    expect([...after.attempts, ...after.auto.slots].filter((x) => x.term === moved.term).reduce((n, x) => n + x.credits, 0)).toBeLessThanOrEqual(15)
+  })
   it('turns a choice into the course picked for it', () => {
     const s = planned(sample)
     const slot = s.auto.slots.find((x) => x.area === 'Managing people')!

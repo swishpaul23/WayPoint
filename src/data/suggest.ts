@@ -60,7 +60,7 @@ export function suggest(slots: PlanSlot[], programs: Program[], rules: Context, 
         return { course, also, score: also * 3 + (!narrow && known.has(subjectOf(course.code)) ? 1 : 0) - (course.unchecked ? 1 : 0) - (course.credits === slot.credits ? 0 : 0.5) }
       }).sort((a, b) => b.score - a.score || (a.course.code < b.course.code ? -1 : 1))
     // Each choice shows different courses while there are enough to go around.
-    const fits = ({ course }: Suggestion) => !slot.term || (runs(course.code, slot.term) && checkPlacement(course, slot.term, { ...rules, attempts: rules.attempts.filter((a) => a.code !== slot.code) }).light !== 'red')
+    const fits = ({ course }: Suggestion) => runs(course.code, slot.term) && checkPlacement(course, slot.term, { ...rules, attempts: rules.attempts.filter((a) => a.code !== slot.code) }).light !== 'red'
     const picks: typeof ranked = []
     const subjects = new Set<string>()
     for (const fresh of [true, false]) for (const spread of narrow ? [false] : [true, false]) for (const x of ranked) {

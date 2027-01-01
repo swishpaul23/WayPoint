@@ -18,7 +18,7 @@ import { termName } from '../engine/terms'
 import type { Attempt, TermId } from '../engine/types'
 import type { Checked } from '../state/createPlan'
 import { useNeeds } from '../state/planner'
-import { isAhead, isAwaitingGrade, isCurrent, isDraft, isEnrolledAhead, isUnconfirmed, seasonal, slotId, useStore } from '../state/store'
+import { choicesAfterCoop, isAhead, isAwaitingGrade, isCurrent, isDraft, isEnrolledAhead, isUnconfirmed, seasonal, slotId, useStore } from '../state/store'
 
 const sum = (as: { credits: number }[]) => as.reduce((n, a) => n + a.credits, 0)
 const count = (n: number) => `${n} ${n === 1 ? 'course' : 'courses'}`
@@ -41,7 +41,7 @@ export function DegreePlan() {
     const out = new Map<TermId | null, Item[]>([[null, []], ...[...shown].map((t) => [t, []] as [TermId, Item[]])])
     const add = (term: TermId | null, item: Item) => out.get(term && shown.has(term) ? term : null)!.push(item)
     for (const a of state.attempts) if (isAhead(a) && !isUnconfirmed(a)) add(a.term, { id: a.code, credits: a.credits, course: a })
-    for (const x of state.auto.slots) add(x.term, { id: slotId(x.code), credits: x.credits, slot: x })
+    for (const x of state.auto.slots) if (shown.has(x.term)) add(x.term, { id: slotId(x.code), credits: x.credits, slot: x })
     for (const all of out.values()) all.sort((a, b) => (spot.get(a.id) ?? Infinity) - (spot.get(b.id) ?? Infinity) || 0)
     return out
   }, [state.attempts, state.auto.slots, state.auto.order, shown])
@@ -68,6 +68,7 @@ export function DegreePlan() {
     return coopRoom(all.filter((x) => x.a.term === term && x.id !== id).map((x) => x.a), { code: id, title: '', credits: moving?.credits ?? creditsOf(id) })
   }, [state.attempts, state.auto.slots, coop])
   const place = useCallback((id: string, term: TermId | null, order?: string[]) => {
+    if (!term && id.startsWith('#')) return false
     const room = term ? roomFor(term, id) : { ok: true, reason: undefined }
     if (!room.ok) { toast(room.reason ?? 'That course doesn’t fit there'); return false }
     dispatch({ type: 'moveItem', id, term, order: order ?? [...(lists.get(term) ?? NONE).map((x) => x.id).filter((x) => x !== id), id] })
@@ -82,7 +83,7 @@ export function DegreePlan() {
     void create(plan, ({ next: { attempts, coop, auto, plan: made, shifted }, graduation }) => {
       dispatch({ type: 'plan', attempts, coop, auto, graduation })
       const moved = shifted.length ? ` ${count(shifted.length)} you placed changed terms.` : ''
-      window.setTimeout(() => toast(made.ok ? `Plan created, with no term over ${auto.load} credits.${moved}` : 'Plan created, but not everything fit. The rest is under Unassigned.', () => dispatch({ type: 'plan', ...before })), 900)
+      window.setTimeout(() => toast(made.ok ? `Plan created, with no term over ${auto.load} credits.${moved}` : `Plan created, but not everything fit. Try a higher course load or a later date.`, () => dispatch({ type: 'plan', ...before })), 900)
     }, () => toast('We couldn’t create a plan. Nothing was changed. Try again.'))
   }
 
@@ -131,16 +132,16 @@ export function DegreePlan() {
           })}
         </div>
 
-        {unassigned.length > 0 && <section className="card tray" ref={dropZone({ drop: (id, order) => place(id, null, order) })}>
+        {unassigned.length > 0 && <section className="card tray" ref={dropZone({ drop: (id, order) => place(id, null, order), accepts: (id) => !id.startsWith('#') })}>
           <h2>Unassigned</h2>
           <p className="small">Drag one to a term, or click it and then “Drop here”.</p>
           <div className="tray-list" data-list>
-            {unassigned.map(({ id, credits, course, slot }) => (
+            {unassigned.map(({ id, credits, course }) => course && (
               <div className="tray-item" key={id} {...liftable(id)}>
                 <div className="tray-row" data-picked={picked === id}>
-                  <button type="button" aria-pressed={picked === id} onClick={() => setPicked(picked === id ? null : id)}>{course?.code ?? 'Choose a course'}<small>{course?.title ?? slotName(slot!)} · {credits} credits</small></button>
+                  <button type="button" aria-pressed={picked === id} onClick={() => setPicked(picked === id ? null : id)}>{course.code}<small>{course.title} · {credits} credits</small></button>
                   {picked === id && <span className="code">Picked</span>}
-                  <Clear label={course ? `Remove ${course.code}` : `Remove this choice for ${slotName(slot!)}`} onClick={() => { dispatch(course ? { type: 'removeDraft', code: course.code } : { type: 'removeSlot', code: slot!.code }); setPicked(null) }} />
+                  <Clear label={`Remove ${course.code}`} onClick={() => { dispatch({ type: 'removeDraft', code: course.code }); setPicked(null) }} />
                 </div>
               </div>
             ))}
@@ -207,8 +208,15 @@ const Upcoming = memo(function Upcoming({ term, first, upcoming, items, loading,
   const start = () => {
     if (sum(enrolled) > COOP_MAX_CREDITS - 1) return toast(`You’re enrolled in ${count(enrolled.length)} this term, and a co-op term fits one. Unmark the others first.`)
     dispatch({ type: 'startCoop', term })
-    const moving = items.length - enrolled.length
-    if (moving) toast(`${count(moving)} moved to Unassigned. A co-op term fits one beside co-op.`)
+    const courses = items.filter((x) => x.course).length - enrolled.length
+    const choices = items.filter((x) => x.slot).length
+    const lost = state.auto.slots.length - choicesAfterCoop(state, term).length
+    const said = [
+      courses && `${count(courses)} moved to Unassigned. A co-op term fits one beside co-op.`,
+      choices > lost && `${choices - lost === 1 ? '1 choice' : `${choices - lost} choices`} moved to a later term.`,
+      lost && `${lost === 1 ? '1 choice has' : `${lost} choices have`} no room. Create a new plan to fit ${lost === 1 ? 'it' : 'them'} in.`,
+    ].filter(Boolean)
+    if (said.length) toast(said.join(' '))
   }
 
   return (
@@ -313,13 +321,18 @@ function SlotBar({ slot, ideas }: { slot: PlanSlot; ideas: Suggestion[] }) {
     dispatch({ type: 'addDraft', code, term: slot.term, slot: slot.code })
     toast(`${code} added.`, () => dispatch({ type: 'plan', ...before }))
   }
+  const hide = () => {
+    const before = { attempts: state.attempts, coop: state.coop, auto: state.auto, graduation: state.profile.graduation }
+    dispatch({ type: 'removeSlot', code: slot.code })
+    toast(`Hidden for now. You still need it: ${name}.`, () => dispatch({ type: 'plan', ...before }))
+  }
   return (
     <div className="draft open-slot" {...liftable(slotId(slot.code))}>
       <div className="course-row static">
         <span className="code">Choose</span>
         <span className="grow">{name}</span>
         <span className="small">{slot.credits} cr</span>
-        <span className="end"><Clear label={`Move this choice for ${name} to Unassigned`} onClick={() => dispatch({ type: 'moveItem', id: slotId(slot.code), term: null, order: [] })} /></span>
+        <span className="end"><Clear label={`Hide this choice: ${name}`} onClick={hide} /></span>
       </div>
       <div className="ideas">
         {ideas.map(({ course: c, also }) => (
