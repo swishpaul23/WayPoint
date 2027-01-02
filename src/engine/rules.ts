@@ -226,6 +226,19 @@ export function coursesIn(rule?: Rule): string[] {
   return 'of' in rule ? [...new Set(rule.of.flatMap(coursesIn))] : []
 }
 
+/** Every course a rule would take, in the order it names them. A rule by subject is looked up in the catalog. */
+export function listedIn(rule: Rule | undefined, catalog: Course[]): string[] {
+  if (!rule) return []
+  const read = (r: Rule): string[] => 'of' in r ? r.of.flatMap(read)
+    : r.type === 'course' ? [r.course]
+      : r.type === 'courses_from' ? (r.filter.courses ?? catalog.filter((c) => matches(c, r.filter)).map((c) => c.code)) : []
+  return [...new Set(read(rule))]
+}
+
+/** What SFU adds that we can't check, such as a topic that must match. */
+export const notesIn = (rule?: Rule): string[] =>
+  !rule ? [] : 'of' in rule ? [...new Set(rule.of.flatMap(notesIn))] : rule.type === 'manual' ? [rule.reason] : rule.type === 'note' ? [rule.text] : []
+
 /** What a course directly unlocks. */
 export function unlocks(code: string, catalog: Course[], sameAs: Record<string, string> = {}): Course[] {
   const same = (c: string) => c === code || sameAs[c] === code || sameAs[code] === c

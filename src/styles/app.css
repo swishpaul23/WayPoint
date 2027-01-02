@@ -448,6 +448,16 @@ details[open] > summary .chev { rotate: 0deg; }
 
 .dialog-title { margin: 12px 0 10px; font-size: var(--t-title); line-height: 34px; }
 .dialog .label { margin: 24px 0 10px; }
+.tile-status { margin: 0 0 12px; }
+.area-tile .row > .small { margin-top: 14px; }
+.offered { margin: 0 0 8px; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.offered button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 0; border-bottom: 1px solid var(--line); text-align: left; }
+.offered button:hover .offered-code { text-decoration: underline; text-underline-offset: 3px; }
+.offered .dot, .offered-check { flex: none; width: 18px; }
+.offered .dot { width: 9px; margin: 0 4.5px; }
+.offered-check { display: grid; place-items: center; height: 18px; border-radius: 50%; background: var(--done); color: var(--bg); }
+.offered-code { flex: none; width: 76px; font-weight: 500; }
+.offered [data-done='true'] .grow { color: var(--muted); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips span { padding: 7px 12px; border-radius: 9px; background: var(--sunken); font-size: var(--t-small); }
 .chips.outlined span { background: none; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; color: var(--muted); }
