@@ -44,11 +44,15 @@ const isSure = (b?: Blocked) => !!b && !b.only_if
 
 /** The record as a degree counts it. Co-op units and certain blocks are taken out, and possible ones are marked for an advisor. */
 export function credited(ctx: Context): Context {
-  const { noCredit, noDegreeUnits, ...rest } = ctx
+  const { noCredit, noDegreeUnits, allMissing, ...rest } = ctx
   const degree = noDegreeUnits ? ctx.attempts.filter((a) => !noDegreeUnits.includes(a.code)) : ctx.attempts
   const blocked = blockedCredit({ attempts: degree, noCredit })
+  // Only courses finished or under way: a planned one can still be changed.
+  const earning = degree.filter((a) => a.state !== 'draft' && !(a.grade && failed(a.grade)) && !isSure(blocked.get(a)))
+  const spent = (code: string) => earning.find((a) => a.code !== code && noCredit?.[code]?.some((n) => !n.only_if && matches(a, n.blocked_by)))?.code
   return {
     ...rest,
+    ...(noCredit && !allMissing && { spent }),
     attempts: degree.filter((a) => !isSure(blocked.get(a))).map((a) => (blocked.has(a) ? { ...a, creditUnsure: true } : a)),
   }
 }

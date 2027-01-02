@@ -20,6 +20,7 @@ export type Needs = {
 }
 
 const ANY = 'Any courses you like'
+const FREE = 'Free electives'
 const PREREQUISITES = 'Prerequisites'
 
 /**
@@ -38,7 +39,10 @@ export function needsOf(s: Planned): Needs | null {
 
   const owners = mine.map((p) => ({ id: p.id, name: p.name, owns: ownedBy(p, start.programs.filter((c) => kinds.get(c.id)?.parent === p.id)) }))
   const leaf = new Map<string, { program: Program; area: Area }>(start.programs.flatMap((p) => leavesOf(p.areas).map((a) => [`${p.id}/${a.id}`, { program: p, area: a }] as const)))
-  const totals = (todo: Todo[]) => {
+  const least = Math.max(0, ...[...leaf.values()].map(({ area: { rule } }) => (rule?.type === 'units' && !rule.filter ? (rule.min ?? 0) : 0)))
+  const totals = (todo: Todo[], earned: number) => {
+    /** Credits lost by counting a requirement as a smaller course than the one the list picked. */
+    let lost = 0
     const own = new Map<string, number>()
     const rest = new Map<string, { group: string; name: string; credits: number; codes: string[]; like: string[] }>()
     for (const t of todo) {
@@ -46,20 +50,31 @@ export function needsOf(s: Planned): Needs | null {
       // "BUS 232, ECON 233 or STAT 270" is a business requirement, whichever of them the list happened to pick.
       const instead = t.slot && at ? options(at.area.rule).filter((c) => levelOf(c) < 300).map((code) => ({ ...t, code, credits: creditsOf(code) })) : []
       const match = [t, ...instead].flatMap((x) => { const o = owners.find((o) => o.owns(x)); return o ? [{ o, credits: x.credits }] : [] })[0]
-      if (match) { own.set(match.o.id, (own.get(match.o.id) ?? 0) + match.credits); continue }
+      if (match) {
+        own.set(match.o.id, (own.get(match.o.id) ?? 0) + match.credits)
+        lost += t.credits - match.credits
+        continue
+      }
       const free = at && at.area.rule?.type === 'units'
       const group = !at ? PREREQUISITES : free ? ANY : at.program.name
-      const name = !at ? PREREQUISITES : free ? (at.area.rule?.type === 'units' && at.area.rule.filter?.level_min ? 'Upper division electives' : 'Free electives') : at.area.name
+      const name = !at ? PREREQUISITES : free ? (at.area.rule?.type === 'units' && at.area.rule.filter?.level_min ? 'Upper division electives' : FREE) : at.area.name
       const key = `${group}/${name}`
       const row = rest.get(key) ?? { group, name, credits: 0, codes: [], like: at && !free ? options(at.area.rule) : [] }
       row.credits += t.credits
       if (!at) row.codes.push(t.slot ?? t.code)
       rest.set(key, row)
     }
+    // Electives make up for them, unless the degree is already past its minimum.
+    const short = Math.min(lost, least - earned - todo.reduce((n, t) => n + t.credits, -lost))
+    if (short > 0) {
+      const free = rest.get(`${ANY}/${FREE}`) ?? { group: ANY, name: FREE, credits: 0, codes: [], like: [] }
+      rest.set(`${ANY}/${FREE}`, { ...free, credits: free.credits + short })
+    }
     return { own, rest }
   }
-  const all = totals(stillNeeded(start))
-  const left = totals(stillNeeded(input(finished, s.profile.transferCredits ?? 0)))
+  const earned = earnedCredits(credited(rulesOf({ ...s, attempts: finished })).attempts) + (s.profile.transferCredits ?? 0)
+  const all = totals(stillNeeded(start), 0)
+  const left = totals(stillNeeded(input(finished, s.profile.transferCredits ?? 0)), earned)
   const part = (name: string, whole = 0, open = 0): Part => ({ name, need: Math.max(whole, open), done: Math.max(0, whole - open) })
 
   const programs = owners.map((o) => ({ id: o.id, ...part(o.name, all.own.get(o.id), left.own.get(o.id)) }))
@@ -76,7 +91,6 @@ export function needsOf(s: Planned): Needs | null {
   const add = (ps: Part[]) => ps.reduce((n, p) => ({ need: n.need + p.need, done: n.done + p.done }), { need: 0, done: 0 })
   const others = { name: 'Electives and others', ...add(listed.flatMap((g) => g.parts)), groups: listed }
   const { need, done } = add([...programs, others])
-  const earned = earnedCredits(credited(rulesOf(s)).attempts) + (s.profile.transferCredits ?? 0)
   return { programs, others, need, done, extra: Math.max(0, earned - done) }
 }
 

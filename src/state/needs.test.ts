@@ -58,6 +58,12 @@ describe('what the degree needs', () => {
       expect(n.need, p.code).toBeLessThan(150)
     }
   })
+  it('makes up the credits when a smaller course from the major can stand in', () => {
+    // Managerial economics is ECON 201 (4 credits) or BUS 207 (3). Counted as BUS 207, the degree takes one more credit of electives.
+    const costly = { ...DEMO_CATALOG, courses: DEMO_CATALOG.courses.map((c) => (c.code === 'ECON 201' ? { ...c, credits: 9 } : c.code === 'BUS 207' ? { ...c, prereq: { type: 'all' as const, of: ['MACM 101', 'MACM 201', 'CMPT 225', 'CMPT 120'].map((course) => ({ type: 'course' as const, course })) } } : c)) }
+    setCatalog(costly)
+    try { for (const a of [[], [took('HIST 101')], SAMPLE_ATTEMPTS]) { const n = read(a, ['sfu-major', 'bus-major']); expect(n.need).toBeGreaterThanOrEqual(120); expect(n.done).toBeLessThanOrEqual(n.need) } } finally { setCatalog(DEMO_CATALOG) }
+  })
   it('has nothing to say without a program', () => {
     expect(needsOf({ attempts: [], programs: ['sfu-major'], coop: {}, overrides: {}, auto: AUTO_OFF, admittedTo: {}, profile: SAMPLE_PROFILE })).toBeNull()
   })

@@ -22,6 +22,10 @@ export type Context = {
   noCredit?: Record<string, NoCredit[]>
   /** Courses whose units never count toward a degree, such as co-op work terms. */
   noDegreeUnits?: string[]
+  /** The course on record that stops this one earning credit. `credited` works it out, so only the audit has it. */
+  spent?: (code: string) => string | undefined
+  /** Counts a required course as missing even when it would earn no credit, for adding up what a degree takes. */
+  allMissing?: true
 }
 
 export const statusOf = (a: Attempt, min?: Grade): Status => {
@@ -52,6 +56,8 @@ export function evaluate(rule: Rule, ctx: Context): Result {
         .map((a) => ({ a, status: statusOf(a, rule.min_grade) }))
         .sort((x, y) => rank(y.status) - rank(x.status))[0]
       if (!best) {
+        const by = ctx.spent?.(rule.course)
+        if (by) return one('needs_advisor', `SFU gives no credit for ${rule.course} after ${by}. Ask an advisor what counts instead`, rule.course)
         const when = rule.concurrent ? 'in the same term or earlier' : 'first'
         return one('missing', `Needs ${rule.course} ${when}`, rule.course)
       }
@@ -151,6 +157,12 @@ function closedTo(rule: Rule, ctx: Context): boolean {
 }
 
 function nOf(n: number, all: Rule[], ctx: Context): Result {
+  // A course that would earn no credit isn't worth asking about while another choice is open.
+  if (ctx.spent) {
+    const open = nOf(n, all, { ...ctx, spent: undefined })
+    const closed = all.filter((r) => r.type === 'course' && evaluate(r, { ...ctx, spent: undefined }).status === 'missing' && ctx.spent!(r.course))
+    if (open.status !== 'missing' || all.filter((r) => r.type !== 'note').length - closed.length >= n) return open
+  }
   // A note is advice, so it can't stand in for a real choice.
   const of = all.filter((r) => r.type !== 'note')
   // Between routes that aren't met, explain one the student could take, not one meant for someone else.
