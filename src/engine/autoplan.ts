@@ -94,7 +94,7 @@ export function autoPlan(input: PlanInput): Plan {
 
 /** What the degree still needs beyond finished and current courses, whatever the student has drafted. Choices are stand-ins. */
 export function stillNeeded(input: PlanInput): Todo[] {
-  return workLeft({ ...input, ctx: { ...input.ctx, attempts: input.ctx.attempts.filter((a) => a.state !== 'draft') } }).todo
+  return workLeft({ ...input, ctx: { ...input.ctx, allMissing: true, attempts: input.ctx.attempts.filter((a) => a.state !== 'draft') } }).todo
 }
 
 /** Which terms the student could graduate in, given everything else they chose. */
@@ -133,6 +133,8 @@ function workLeft({ programs: all, find, ctx, overrides, start, end }: PlanInput
   const now = (): Context => ({ ...ctx, attempts: [...base, ...todo] })
   const isShort = (rule: Rule) => short(evaluate(rule, now()))
   const has = (code: string) => attemptsOf(code, now()).length > 0
+  /** Courses that would earn no credit aren't worth planning. The audit says to ask about them. */
+  const { spent } = credited(ctx)
   /** Subjects the student's programs mention. Another faculty's course is a poor pick when one of these would do. */
   const familiar = new Set(programs.flatMap((p) => leavesOf(p.areas)).flatMap((a) => (a.rule ? subjectsIn(a.rule) : [])))
   /** The requirement being worked on. */
@@ -201,11 +203,11 @@ function workLeft({ programs: all, find, ctx, overrides, start, end }: PlanInput
   const work = (rule: Rule, area: string): boolean => {
     if (!isShort(rule)) return false
     switch (rule.type) {
-      case 'course': return add(rule.course, rule.min_grade ?? 'D')
+      case 'course': return !spent?.(rule.course) && add(rule.course, rule.min_grade ?? 'D')
       case 'all': return rule.of.map((r) => work(r, area)).some(Boolean)
       case 'n_of':
       case 'any': {
-        const real = rule.of.filter((r) => r.type !== 'note')
+        const real = rule.of.filter((r) => r.type !== 'note' && !(r.type === 'course' && spent?.(r.course)))
         const single = real.filter((r) => r.type === 'course' && isShort(r)) as Extract<Rule, { type: 'course' }>[]
         const best = cheapest(real).filter((r) => isShort(r) && cost(r) < Infinity)
         if (best[0]?.type !== 'course') return best.some((r) => work(r, area))
@@ -246,7 +248,7 @@ function workLeft({ programs: all, find, ctx, overrides, start, end }: PlanInput
     const uncovered = groups.filter((g) => !mine.some((a) => matches(a, g)))
     const full = limits.filter((l) => mine.filter((a) => matches(a, l.filter)).length >= (l.max_courses ?? Infinity))
     const pick = filter.courses.map(stand)
-      .filter((a) => matches(a, filter) && !has(a.code) && !full.some((l) => matches(a, l.filter)))
+      .filter((a) => matches(a, filter) && !has(a.code) && !spent?.(a.code) && !full.some((l) => matches(a, l.filter)))
       .map((a) => ({ a, score: helps(a) + (uncovered.some((g) => matches(a, g)) ? 50 : 0) - before(a.code) * 2 }))
       .sort((x, y) => y.score - x.score)[0]
     if (!pick) return false
@@ -277,8 +279,8 @@ function workLeft({ programs: all, find, ctx, overrides, start, end }: PlanInput
     const { rule, name, shared } = next.area
     from = next.id
     // The record has enough courses, but other areas are using them, so this one needs more of its own.
-    const spent = !shared && rule!.type === 'courses_from' && !isShort(rule!)
-    if (!(spent ? fill(rule as Extract<Rule, { type: 'courses_from' }>, name) : work(rule!, name))) stuck.add(next.id)
+    const taken = !shared && rule!.type === 'courses_from' && !isShort(rule!)
+    if (!(taken ? fill(rule as Extract<Rule, { type: 'courses_from' }>, name) : work(rule!, name))) stuck.add(next.id)
   }
   // A GPA depends on grades, which planning can't change.
   return { base, todo, gaps: left.filter((l) => !onlyGrades(l.area.rule!)).map((l) => l.area.name) }
