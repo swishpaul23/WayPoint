@@ -1,7 +1,7 @@
 import { creditsOf } from '../data/catalog'
 import { stillToChoose, tally, unfinished, type AuditArea, type AuditProgram } from '../engine/audit'
 import type { Status } from '../engine/types'
-import { AREA_STATUS, STATUS } from './status'
+import { areaStatus, STATUS } from './status'
 
 export type GraphNode = {
   id: string
@@ -143,7 +143,7 @@ function layoutProgram(p: AuditProgram, closed: Set<string>, width: number) {
 
 /** Credits where the area is a number of credits, else how it stands. */
 const countOf = (a: AuditArea) => a.children.length ? `${tally(a.children).done} of ${tally(a.children).total} done`
-  : a.need ? `${a.done}/${a.need}${unfinished(a) ? ', rules left' : ''}` : AREA_STATUS[a.status]
+  : a.need ? `${a.done}/${a.need}${unfinished(a) ? ', rules left' : ''}` : areaStatus(a)
 
 function rowsOf(a: AuditArea): Pick<GraphNode, 'id' | 'label' | 'code' | 'status' | 'tone'>[] {
   const rows: Pick<GraphNode, 'id' | 'label' | 'code' | 'status' | 'tone'>[] = a.courses.map((c) => ({

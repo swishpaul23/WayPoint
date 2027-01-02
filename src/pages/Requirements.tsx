@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { AddMenu } from '../components/AddMenu'
+import { AreaTile } from '../components/AreaTile'
 import { Glide } from '../components/Glide'
 import { Icon } from '../components/Icon'
 import { RequirementGraph } from '../components/RequirementGraph'
-import { AREA_STATUS, STATUS } from '../components/status'
+import { areaStatus, STATUS } from '../components/status'
 import { useCourse } from '../components/useCourse'
 import { CATALOG, creditsOf, findCourse, programTitle } from '../data/catalog'
 import { DEGREE_CREDITS, GRAD_GPA } from '../data/sample'
@@ -93,11 +94,16 @@ function Checklist() {
 
 function Area({ program, area }: { program: string; area: AuditArea }) {
   const askAdvisor = useAskAdvisor()
+  const { derived } = useStore()
+  const [tile, setTile] = useState(false)
+  const chosen = derived.sources.filter((p) => area.declares?.includes(p.id))
   const left = stillToChoose(area, creditsOf)
   return (
     <details className="area" open={area.status !== 'met'}>
-      <summary><span className="chev"><Icon name="chevron" /></span><span className="grow">{area.name}{unfinished(area) && <span className="muted small"> Credits done, but not every rule is met</span>}</span>{area.need > 0 && <><span className="area-bar"><i style={{ width: `${(area.done / area.need) * 100}%` }} /></span><span className="small num">{area.done}/{area.need}</span></>}<span className={`status ${area.status === 'missing' ? 'none' : STATUS[area.status].tone}`}>{AREA_STATUS[area.status]}</span></summary>
+      <summary><span className="chev"><Icon name="chevron" /></span><span className="grow">{area.name}{unfinished(area) && <span className="muted small"> Credits done, but not every rule is met</span>}</span>{area.need > 0 && <><span className="area-bar"><i style={{ width: `${(area.done / area.need) * 100}%` }} /></span><span className="small num">{area.done}/{area.need}</span></>}<span className={`status ${area.status === 'missing' ? 'none' : STATUS[area.status].tone}`}>{areaStatus(area)}</span></summary>
       {area.courses.map((c) => <Course key={c.code} program={program} area={area} c={c} />)}
+      {chosen.length > 0 && <div className="area-row"><span className="dot done" /><span className="grow">{chosen.map((p) => p.name).join(' and ')}</span><button type="button" className="link" onClick={() => setTile(true)}>See its courses</button></div>}
+      {tile && <AreaTile area={area} onClose={() => setTile(false)} />}
       {left > 0 && <div className="area-row"><span className="dot none" /><span className="grow">{left} credits still to choose</span><Link className="link" to="/app/courses">Find a course</Link></div>}
       {area.reasons.map((r) => (
         <div className="area-row" key={r.text}><span className={`dot ${STATUS[r.status].tone}`} /><span className="grow">{r.text}</span>{r.status === 'needs_advisor' && <button type="button" className="link" onClick={() => askAdvisor(`Hi, I have a question about ${area.name.toLowerCase()}. My planning tool can’t check this rule: ${r.text.replace(/\bAsk (an advisor )?what can take its place( here)?/, 'What can take its place$2?')}`)}>Ask an advisor</button>}</div>

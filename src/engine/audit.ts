@@ -1,7 +1,7 @@
 import { beats, failed, levelOf, matches } from './grades'
 import { credited } from './credit'
 import { place, type Goal, type Item } from './place'
-import { attemptsOf, evaluate, rank, statusOf, type Context } from './rules'
+import { attemptsOf, evaluate, minGradeIn, rank, statusOf, type Context } from './rules'
 import type { Attempt, Filter, Grade, Mark, Reason, Rule, Status } from './types'
 
 export type Area = {
@@ -47,6 +47,8 @@ export type AuditArea = {
   minGrade?: Grade
   reasons: Reason[]
   children: AuditArea[]
+  /** Ids of the programs that meet it. Set when it's about declaring one, like a concentration, and not about courses. */
+  declares?: string[]
 }
 
 export type AuditProgram = { id: string; name: string; calendarTerm: string; need: number; done: number; status: Status; areas: AuditArea[] }
@@ -256,7 +258,7 @@ function auditOnce(programs: Program[], record: Context, overrides: Record<strin
 /** What one area looks like with exactly these courses in it. */
 function readLeaf(area: Area, mine: Attempt[], ctx: Context, takenBy?: (code: string) => string | undefined): AuditArea {
   const reasons: Reason[] = []
-  const courses: AuditCourse[] = mine.map((a) => ({
+  const courses: AuditCourse[] = needed(area, mine, ctx).map((a) => ({
     code: a.code, title: a.title, credits: a.credits, grade: a.grade, status: statusOf(a, area.minGrade),
   }))
   for (const code of area.required ?? []) {
@@ -284,10 +286,33 @@ function readLeaf(area: Area, mine: Attempt[], ctx: Context, takenBy?: (code: st
   const required = courses.filter((c) => area.required?.some((r) => sameCourse(r, c.code, ctx))).map((c) => c.status)
   return {
     id: area.id, name: area.name, need, done: Math.min(need, have('met')), courses, children: [], minGrade: area.minGrade,
+    ...(area.rule?.type === 'program' && area.rule.programs && { declares: area.rule.programs }),
     status: weakest([units, ...required, ...(rule ? [rule.status] : [])]),
     // A course's own row already says it's missing or what grade it needs.
     reasons: [...reasons, ...(rule?.reasons ?? [])].filter((r) => !area.shared || !r.course || !courses.some((c) => c.code === r.course)),
   }
+}
+
+/**
+ * Leaves out courses a shared area would be just as done without. With BUS 232 finished, a planned STAT 270
+ * isn't for the statistics requirement. Finished courses always stay, except one with a grade too low to count.
+ */
+function needed(area: Area, mine: Attempt[], ctx: Context): Attempt[] {
+  const { rule } = area
+  if (!area.shared || !rule) return mine
+  const status = evaluate(rule, ctx).status
+  if (!['met', 'in_progress', 'planned'].includes(status)) return mine
+  const spare = (a: Attempt) => statusOf(a, minGradeIn(rule, a)) !== 'met' && statusOf(a, minGradeIn(rule, a)) !== 'needs_advisor'
+  const order: Status[] = ['low_grade', 'planned', 'in_progress']
+  let rest = ctx
+  const gone = new Set<Attempt>()
+  for (const a of mine.filter(spare).sort((x, y) => order.indexOf(statusOf(x, minGradeIn(rule, x))) - order.indexOf(statusOf(y, minGradeIn(rule, y))))) {
+    const without = { ...rest, attempts: rest.attempts.filter((x) => x.code !== a.code) }
+    if (evaluate(rule, without).status !== status) continue
+    rest = without
+    gone.add(a)
+  }
+  return mine.filter((a) => !gone.has(a))
 }
 
 /** Gives every course a rule insists on its own row, with that course's own minimum grade. */

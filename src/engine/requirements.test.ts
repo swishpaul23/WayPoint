@@ -69,6 +69,20 @@ describe('Business major with Finance', () => {
   it('needs a declared concentration', () => {
     expect(open(run(finance, ['bus-major']))).toEqual(['bus-major/concentration missing'])
   })
+  it('marks the concentration as something to declare, not a course', () => {
+    expect(find(run(finance)['bus-major']!, 'concentration')).toMatchObject({ status: 'met', declares: expect.arrayContaining(['bus-finance']) })
+  })
+  it('ties only one of BUS 232, ECON 233 or STAT 270 to statistics', () => {
+    const plan = (code: string): Attempt => ({ code, title: code, credits: 3, term: '2027-7', state: 'draft', atSfu: true })
+    const now = (code: string): Attempt => ({ ...plan(code), term: '2027-1', state: 'enrolled' })
+    const codes = (as: Attempt[]) => find(run(as)['bus-major']!, 'ld-stats').courses.map((c) => c.code)
+    expect(codes([...finance, plan('ECON 233'), plan('STAT 270')])).toEqual(['BUS 232'])
+    expect(codes([...without('BUS 232'), now('ECON 233'), plan('STAT 270')])).toEqual(['ECON 233'])
+    expect(codes([...without('BUS 232'), plan('ECON 233'), plan('STAT 270')])).toHaveLength(1)
+    expect(codes([...finance, took('ECON 233', '', 3, 'D')])).toEqual(['BUS 232'])
+    // A grade that's too low still shows when nothing else counts.
+    expect(codes([...without('BUS 232'), took('BUS 232', '', 3, 'D')])).toEqual(['BUS 232'])
+  })
   it('checks the business GPA apart from the others', () => {
     const r = run(finance.map((a) => (a.code.startsWith('BUS') && a.grade === 'B' ? { ...a, grade: 'C' as Grade } : a)))
     expect(open(r)).toEqual(['bus-major/bus-gpa low_grade'])
